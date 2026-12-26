@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clawd Cubic</title>
+<meta name="description" content="A pixel companion for the HoloCubic desk display. It acts out the time, the weather, the festivals and what Claude Code is doing.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 -10 60 60'%3E%3Cpath fill='%23f78263' d='M10 2h44v28H10zM2 14h60v8H2z'/%3E%3Cpath fill='%23ce5942' d='M14 30h4v8h-4zM22 30h4v8h-4zM38 30h4v8h-4zM46 30h4v8h-4z'/%3E%3Cpath d='M18 10h4v8h-4zM42 10h4v8h-4z'/%3E%3C/svg%3E">
+<style>
+/* The films have a pure black background, as on the device, so a black page makes their edges disappear. */
+:root{color-scheme:dark;--text:#dfe7f1;--soft:#95a3b8;--line:#263040;--skin:#f78263;--shade:#ce5942;--glass:191 232 255;--wire:#5a6b85;
+  --day:#363c98 27.08%,#ffd9a0 0 31.25%,#8ccbf0 0 70.83%,#ffb46a 0 75%,#363c98 0}
+/* The digit colours of package/flat.lua, one family per sky: face, lower part. */
+[data-sky]{--dig:#fff;--low:#a8cce6}
+[data-sky=cloudy],[data-sky=fog]{--dig:#d6e0ee;--low:#a3b1c8}
+[data-sky=drizzle],[data-sky=rain]{--dig:#9ccbf5;--low:#70a0cd}
+[data-sky=storm]{--dig:#9c9cf0;--low:#7777c9}
+[data-sky=snow]{--dig:#8fb2ff;--low:#5e8cf0}
+[data-sky=wind]{--dig:#f0c98a;--low:#c99c61}
+[data-sky=hot]{--dig:#ffc24a;--low:#ea9636}
+[data-sky=night]{--dig:#aeb8ff;--low:#7480ee}
+[data-sky=lost]{--dig:#d48cff;--low:#9d62ce}
+[data-sky=dusk]{--dig:#ffd9a0;--low:#d99a7b}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:#000;color:var(--text);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+.wrap{max-width:1264px;margin:0 auto;padding:0 32px}
+h1,h2,h3,h4,p,ul{margin:0;padding:0}
+ul{list-style:none}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #bfe8ff;outline-offset:4px}
+[hidden]{display:none!important}
+.px{display:block;height:calc(12px*var(--k));width:auto;max-width:none;shape-rendering:crispEdges}
+.px .a{fill:var(--dig)}
+.px .b{fill:var(--low)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* top bar */
+.bar{display:flex;justify-content:flex-end;gap:24px;padding-top:20px;font-size:14px;color:var(--soft)}
+.bar :is(a,button){padding:4px 0;text-decoration:none}
+.bar :is(a,button):hover{color:#fff}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px;min-height:500px}
+.hero h1 .px{--k:7}
+.hero .lead{max-width:30em;margin-top:28px;font-size:18px;text-wrap:pretty}
+.bar,.hero>div:first-child,.day{position:relative;z-index:1}
+.hero h1 .px path,.read path{transition:fill .5s}
+.stage{height:480px;position:relative;display:grid;place-items:center;perspective:1300px}
+.light{position:absolute;image-rendering:pixelated;pointer-events:none}
+.cube{grid-area:1/1;width:0;height:0;position:relative;transform-style:preserve-3d;transform:rotateX(calc(-10deg + var(--ty,0deg))) rotateY(calc(-24deg + var(--tx,0deg)));transition:transform .25s ease-out}
+.box{position:absolute;transform-style:preserve-3d;transform:translateY(var(--y,0px))}
+.box i{position:absolute;width:var(--w);height:var(--h);translate:-50% -50%;border:1px solid rgb(var(--glass)/.3)}
+.box i:nth-child(1){transform:rotateY(180deg) translateZ(calc(var(--d)/2))}
+.box i:nth-child(2){width:var(--d);transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.box i:nth-child(3){height:var(--d);transform:rotateX(-90deg) translateZ(calc(var(--h)/2))}
+.box i:nth-child(4){height:var(--d);transform:rotateX(90deg) translateZ(calc(var(--h)/2))}
+.box i:nth-child(5){width:var(--d);transform:rotateY(90deg) translateZ(calc(var(--w)/2))}
+.box i:nth-child(6){transform:translateZ(calc(var(--d)/2))}
+.prism{--w:372px;--h:290px;--d:290px;--y:-24px}
+.prism i{background:linear-gradient(130deg,rgb(var(--glass)/.09),transparent 42%)}
+.prism i:nth-child(4){background:rgb(var(--glass)/.07)}
+.prism i:nth-child(5){background:linear-gradient(200deg,rgb(var(--glass)/.13),transparent 60%)}
+.foot{--w:396px;--h:40px;--d:314px;--y:142px}
+.foot i{background:#10151d;border-color:#2b3646}
+.foot i:nth-child(4){background:radial-gradient(closest-side,color-mix(in srgb,var(--glow,var(--low)) 45%,#10151d),#10151d)}
+.foot i:nth-child(5){background:#0a0e14}
+.image .film{filter:url(#see-through);position:absolute;width:352px;translate:-50% calc(-50% - 24px);pointer-events:none}
+
+/* the day */
+.day{padding:8px 0 72px}
+.read{display:flex;align-items:center;gap:24px;min-height:76px}
+.read .clock{height:51px;width:auto;flex:none}
+.read>.px{--k:4;flex:none}
+.read .clock .a{fill:var(--dig)}
+.read .clock .b{fill:var(--low)}
+.read small{display:flex;gap:16px;font-size:14px;color:var(--soft)}
+.read small button{text-decoration:underline;text-underline-offset:3px}
+.track{position:relative;margin-top:44px;height:16px;background:linear-gradient(90deg,var(--day))}
+.track input{position:absolute;inset:-36px 0 -12px;width:100%;height:auto;margin:0;opacity:0;cursor:grab}
+.track input:active{cursor:grabbing}
+.track svg{position:absolute;bottom:100%;left:calc(var(--at)*100%);width:50px;margin-left:-25px;pointer-events:none}
+.track:has(:focus-visible){outline:2px solid #bfe8ff;outline-offset:4px}
+.moments{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:20px;font-size:15px;color:var(--soft)}
+.moments button{padding:4px 0}
+.moments b{margin-right:.5em;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.moments button:hover,.moments [aria-pressed=true],.moments [aria-pressed=true] b{color:var(--skin)}
+
+/* the festivals, soonest first: what stands beside the clock in that week, on a line of ground */
+.year{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));margin-top:32px;font-size:15px;line-height:1.45;color:var(--soft)}
+.year button{display:flex;flex-direction:column;text-align:left}
+.year i{display:flex;align-items:flex-end;width:100%;height:80px;margin-bottom:10px;border-bottom:2px solid var(--line)}
+.year svg{transition:translate .15s ease-out}
+.year button:hover svg{translate:0 -6px}
+.year :is(b,span){padding-right:12px}
+.year b{font-weight:600;color:var(--text)}
+.year button:hover b,.year [aria-pressed=true] b,.year .on{color:var(--skin)}
+.year [aria-pressed=true] i{border-color:var(--skin)}
+
+/* the films. Their art is on a grid of 2 pixels, so they are sharp at 160, 320, 480 and 640 wide: the sizes of every layout on a desktop, where the column is 976 */
+.body{display:grid;grid-template-columns:188px minmax(0,1fr);gap:0 36px;border-top:1px solid var(--line)}
+.index{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:56px 0 24px;font-size:15px}
+.index a{display:flex;justify-content:space-between;gap:12px;padding:6px 0;color:var(--soft);text-decoration:none}
+.index a span{font-variant-numeric:tabular-nums}
+.index .gap{margin-top:18px}
+.index a:hover{color:#fff}
+.index a[aria-current]{color:var(--skin)}
+section{padding:56px 0 24px}
+section h2 .px{--k:3}
+section>p{max-width:40em;margin:12px 0 28px;color:var(--soft);text-wrap:pretty}
+.film{position:relative;display:block;width:100%;aspect-ratio:4/3}
+.film :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.still .film:has(canvas) img{visibility:hidden}
+button.film{border-radius:2px}
+button.film::after{content:"";position:absolute;inset:0;border:1px solid rgb(var(--glass)/.45);opacity:0;transition:opacity .15s}
+button.film:hover::after{opacity:1}
+.name .px,dialog h3 .px{--k:2}
+.text{margin:0 8.5%}
+.text p{margin-top:6px;font-size:15px;line-height:1.5;text-wrap:pretty}
+.text small{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--soft)}
+.name{margin-top:2px}
+
+/* the layouts, see ROWS */
+.row+.row{margin-top:36px}
+.part{margin-top:44px}
+.part{margin-bottom:18px;font-size:17px;line-height:1.4}
+section>p+.part{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:36px 8px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 16px}
+.small{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 3.2px}
+.small .text{margin-right:4px}
+.small p{font-size:14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px 16px}
+:is(.list li,.loop li+li){display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center}
+:is(.list li,.loop li+li) .text{margin:0}
+/* one film large, the others beside it */
+.feature{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.feature ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:8px}
+.feature li .name{margin:0 8.5%}
+.feature p{font-size:17px}
+/* one after the other, on a line */
+.axis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px}
+.axis li{position:relative;display:grid;grid-row:span 4;grid-template-rows:subgrid;align-content:start}
+.axis li:nth-child(n+4){margin-top:44px}
+.at{align-self:end;margin:0 8.5% 12px;font-size:15px;line-height:1.4;text-wrap:balance}
+.at .clock{display:block;height:34px}
+.at .a{fill:var(--dig)}
+.at .b{fill:var(--low)}
+.line{position:relative;height:2px;margin:3px -8px 11px 0;background:var(--wire)}
+.line::before{content:"";position:absolute;left:8.5%;top:-3px;width:8px;height:8px;background:var(--text)}
+.axis li:first-child .line{margin-left:8.5%}
+.axis li:first-child .line::before{left:0}
+.axis li:last-child .line{margin-right:0}
+.tip{position:absolute;width:8px;height:14px;top:-6px;right:0;fill:var(--wire);shape-rendering:crispEdges}
+.axis li:not(:last-child) .line .tip{display:none}
+/* the same on the strip of the day: each piece runs from its own time to that of the next film */
+.hours .line,.hours li:first-child .line{height:8px;margin:0 -8px 8px 0;background:linear-gradient(var(--to,90deg),var(--day)) var(--from) 0/var(--long) 100%}
+.hours li:is(:nth-child(3n),:last-child) .line{margin-right:0}
+.hours .line::before{display:none}
+/* one film, and back and forth to each of the others */
+.loop{display:grid;grid-template-columns:minmax(0,320fr) minmax(0,600fr);column-gap:56px}
+.loop li:first-child{display:grid;grid-template-rows:1fr auto 1fr}
+.loop li:first-child .film{grid-row:2}
+.loop li:first-child .text{grid-row:3}
+.loop li+li{grid-column:2;position:relative;padding:4px 0}
+.loop li+li::before{content:"";position:absolute;left:-29px;top:0;bottom:0;width:2px;background:var(--wire)}
+.loop li:nth-child(2)::before{top:calc(50% - 1px)}
+.loop li:last-child::before{bottom:calc(50% - 1px)}
+.wire{position:absolute;top:calc(50% - 1px);height:2px;background:var(--wire)}
+.loop li:first-child .wire{left:100%;width:28px}
+.loop li:first-child .tip{right:auto;left:0;scale:-1 1}
+.loop li+li .wire{right:100%;width:28px}
+
+/* Clawd, off the strip and onto the title of the section you are reading. Drawn in the pixels of the device at half size: he is 88 wide, 72 high, and 0,0 is the top left of his body */
+.walker{--s:.5;position:absolute;z-index:1;left:0;top:0;width:calc(120px*var(--s));height:calc(72px*var(--s));pointer-events:none}
+.walker>svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%}
+.walker .him{pointer-events:auto;cursor:pointer}
+.walker :is(.act,.shut){visibility:hidden}
+.walker .up{animation:breathe 3s steps(1) infinite}
+.walker .open{animation:blink 4.6s steps(1) infinite}
+.walker .shut{animation:wink 4.6s steps(1) infinite}
+@keyframes breathe{50%{transform:translateY(2px)}}
+@keyframes blink{0%,94%{visibility:visible}95%,100%{visibility:hidden}}
+@keyframes wink{0%{visibility:hidden}95%,100%{visibility:visible}}
+@keyframes flip{0%{visibility:visible}50%,100%{visibility:hidden}}
+@keyframes float{0%{opacity:0;transform:translate(0,0)}8%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translate(var(--x,0px),-52px)}}
+@keyframes tap{50%{transform:translateY(-6px)}}
+.track.away svg{visibility:hidden}
+.track.away::after{content:"";position:absolute;left:calc(var(--at)*100%);top:-8px;bottom:-4px;width:4px;margin-left:-2px;background:#fff}
+section h2 svg{position:relative}
+.still .walker *{animation-play-state:paused!important}
+
+/* what he does on each title, see ACTS */
+.walker .types .arm{animation:tap .36s steps(1) infinite}
+.walker .types .r{animation-delay:-.18s}
+.walker .taps .r{animation:tap 1.2s steps(1) infinite}
+.walker .bubble{animation:gum 5s steps(1) infinite}
+@keyframes gum{0%{transform:translate(44px,40px) scale(0)}10%{transform:translate(38px,34px) scale(.25)}24%{transform:translate(32px,28px) scale(.5)}40%{transform:translate(26px,22px) scale(.8)}58%{transform:translate(20px,16px) scale(1.1)}72%{transform:translate(19px,15px) scale(1.15)}76%{transform:translate(20px,16px) scale(1.1)}80%,100%{transform:translate(44px,40px) scale(0)}}
+.walker .rice{animation:rice 6s steps(1) infinite}
+@keyframes rice{0%{visibility:visible}33.4%,100%{visibility:hidden}}
+.walker .mouth{animation:mouth 5s steps(1) infinite}
+@keyframes mouth{40%{visibility:visible}66%{visibility:hidden}}
+.walker .yawns .open{animation:awake 5s steps(1) infinite}
+.walker .yawns .shut{animation:mouth 5s steps(1) infinite}
+@keyframes awake{0%{visibility:visible}40%{visibility:hidden}66%{visibility:visible}}
+.walker .yawns .arm{animation:reach 5s steps(1) infinite}
+@keyframes reach{36%{transform:translateY(-8px)}42%{transform:translateY(-18px)}64%{transform:translateY(-8px)}68%{transform:none}}
+.walker .hops .him{animation:hops 2.6s linear infinite}
+@keyframes hops{0%,70%,100%{transform:none}76%{transform:translateY(-14px)}84%{transform:translateY(-22px)}92%{transform:translateY(-14px)}}
+@keyframes orbit{0%{transform:translate(110px,-10px)}18%{transform:translate(60px,-34px)}36%{transform:translate(-8px,-14px)}50%{transform:translate(30px,-26px)}58%,86%{transform:translate(44px,-6px)}100%{transform:translate(110px,-10px)}}
+
+/* one film, large */
+dialog{width:min(640px,100vw - 24px,(100dvh - 220px)*4/3);min-width:min(320px,100vw - 24px);max-width:none;max-height:none;padding:0;background:#000;color:var(--text);border:1px solid rgb(var(--glass)/.35);overflow:hidden}
+dialog::backdrop{background:rgb(0 0 0/.82)}
+.about{padding:4px 28px 0;min-height:112px}
+.about p{margin-top:6px}
+.about small{display:block;margin-top:2px;font-size:14px;color:var(--soft)}
+.keys{display:flex;gap:24px;padding:12px 28px 20px;font-size:15px;color:var(--soft)}
+.keys button{padding:4px 0}
+.keys button:hover{color:#fff}
+.keys button:last-child{margin-left:auto}
+
+footer{border-top:1px solid var(--line);margin-top:48px;padding:28px 0 56px;font-size:14px;color:var(--soft)}
+footer p{max-width:52em}
+footer p+p{margin-top:6px}
+
+@media (max-width:1180px){.hero h1 .px{--k:5}}
+@media (max-width:1100px){.year{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:20px}.small{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .wrap{padding:0 20px}
+  .hero{grid-template-columns:minmax(0,1fr);gap:0;padding-top:28px}
+  .hero .lead{margin-top:20px;font-size:17px}
+  .stage{height:400px}
+  .cube{scale:.8}
+  .body{display:block;border:0}
+  .index{z-index:2;margin:0 -20px;padding:0;background:#000;border-block:1px solid var(--line);overflow:auto hidden;scrollbar-width:none}
+  .index ul{display:flex;gap:22px;padding:0 20px;width:max-content}
+  .index .gap{margin-top:0}
+  .index a{padding:12px 0}
+  .index a span{display:none}
+  html{scroll-padding-top:48px}
+  section{padding-top:40px}
+}
+@media (max-width:620px){
+  .hero h1 .px{--k:4}
+  .walker{--s:.375}
+  section h2 .px{--k:2}
+  .stage{height:330px}
+  .cube{scale:.66}
+  .read{flex-wrap:wrap;gap:8px 16px;align-content:flex-start;min-height:118px}
+  .read .clock{height:34px}
+  .read>.px{--k:3}
+  .read div{display:contents}
+  .read p{flex-basis:100%}
+  .year{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 4px}
+  :is(.grid,.feature li) .name .px{--k:1.5}
+  .duo,.feature,.loop{grid-template-columns:minmax(0,1fr)}
+  .small,.list{grid-template-columns:minmax(0,1fr);gap:14px}
+  :is(.list li,.small li,.loop li+li){display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center}
+  .small .text{margin:0}
+  .loop li+li{grid-column:1}
+  .loop li:first-child{display:block;margin-bottom:14px}
+  .loop :is(li+li::before,.wire){display:none}
+  .feature ul{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .feature p{font-size:15px}
+  /* the line runs down the left */
+  .axis{grid-template-columns:minmax(0,1fr)}
+  .axis li,.axis li:nth-child(n+4){grid-row:auto;margin:0;padding:0 0 20px 20px;grid-template:"film at" auto "film text" 1fr/132px minmax(0,1fr);column-gap:12px}
+  .axis .film{grid-area:film;align-self:start}
+  .axis .at{grid-area:at;margin:0 0 6px;font-weight:600}
+  .axis .text{grid-area:text;margin:0}
+  .axis li .line,.axis li:first-child .line{position:absolute;left:3px;top:0;bottom:0;width:2px;height:auto;margin:0}
+  .axis li .line::before,.axis li:first-child .line::before{left:-3px;top:8px}
+  .axis li:first-child .line{top:8px}
+  .axis li:first-child .line::before{top:0}
+  .axis li:last-child .line{bottom:20px}
+  .line .tip{top:auto;right:-3px;bottom:-4px;rotate:90deg}
+  .hours li .line,.hours li:first-child .line{--to:180deg;left:0;top:0;width:8px;background-position:0 var(--from);background-size:100% var(--long)}
+  .about,.keys{padding-inline:20px}
+}
+@media (max-width:360px){.cube{scale:.54}.name .px{--k:1.5}.feature li .name .px{--k:1.25}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cube,button.film::after,.year svg{transition:none}.year button:hover svg{translate:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <a id="repo" hidden>GitHub</a>
+    <button id="pause"></button>
+    <button id="lang"></button>
+  </div>
+  <header class="hero">
+    <div><h1 id="title" data-sky="clear"></h1><p class="lead" id="lead"></p></div>
+    <div class="stage" id="stage" data-sky="clear"><canvas class="light" id="light" aria-hidden="true"></canvas>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><!-- black is see-through in the prism --><filter id="see-through" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 9 9 9 0 -.4"/></filter></svg>
+      <div class="cube">
+      <div class="box foot"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="box prism"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div><div class="cube image">
+      <div class="film"><img id="live" alt="" width="320" height="240"></div>
+    </div></div>
+  </header>
+  <div class="day">
+    <div class="read" id="read"></div>
+    <div class="track" id="track">
+      <svg viewBox="2 2 60 36" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f78263" d="M10 2h44v28H10zM2 14h60v8H2z"/><path fill="#ffb294" d="M10 2h44v2H10z"/><path fill="#ce5942" d="M10 28h44v2H10zM2 21h8v1H2zM54 21h8v1h-8zM14 30h4v8h-4zM22 30h4v8h-4zM38 30h4v8h-4zM46 30h4v8h-4z"/><path id="eyes"/></svg>
+      <input id="time" type="range" min="0" max="1439" step="1">
+    </div>
+    <div class="moments" id="moments"></div>
+    <div class="year" id="year" role="group"></div>
+  </div>
+  <div class="body">
+    <nav class="index" id="index"></nav>
+    <main id="main"></main>
+  </div>
+  <footer id="foot"></footer>
+</div>
+<div class="walker" id="walker" aria-hidden="true" hidden></div>
+<dialog id="big" aria-labelledby="bigname">
+  <div class="film"><img id="bigfilm" alt="" width="320" height="240"></div>
+  <div class="about" id="about"></div>
+  <div class="keys"><button id="prev"></button><button id="next" autofocus></button><button id="close"></button></div>
+</dialog>
+<noscript><p class="wrap">This page needs JavaScript.</p></noscript>
+
+<!-- Written by tools/build_gallery.py from actions.md, actions.zh-CN.md, sim/gallery.sh and sim/calendar.lua. Don't edit it here. -->
+<script type="application/json" id="data">{"sections": [
+{"key": "Scenes", "title": ["Scenes", "场景"], "col": ["Scene", "场景"], "items": [
+{"name": "clear", "film": "stand_clear", "sky": "clear", "text": ["Strolls and sips a drink.", "散步，喝饮料。"], "when": ["Clear", "晴"]},
+{"name": "partly", "film": "stand_partly", "sky": "partly", "text": ["Looks around.", "左右看看。"], "when": ["Partly cloudy", "多云"]},
+{"name": "cloudy", "film": "stand_cloudy", "sky": "cloudy", "text": ["Looks around and waves now and then.", "左右看看，偶尔挥手。"], "when": ["Overcast", "阴"]},
+{"name": "fog", "film": "stand_fog", "sky": "fog", "text": ["Looks around while fog drifts past.", "左右看看，雾从前面飘过。"], "when": ["Fog", "雾"]},
+{"name": "drizzle", "film": "stand_drizzle", "sky": "drizzle", "text": ["Holds an umbrella and feels for rain.", "打伞，伸手接雨。"], "when": ["Drizzle", "小雨"]},
+{"name": "rain", "film": "stand_rain", "sky": "rain", "text": ["Same as drizzle.", "和小雨相同。"], "when": ["Rain", "雨"]},
+{"name": "storm", "film": "stand_storm", "sky": "storm", "text": ["Jumps at the lightning, curls up, then peeks with one eye.", "被闪电吓得跳起来，缩成一团，再偷偷睁一只眼。"], "when": ["Thunderstorm", "雷雨"]},
+{"name": "snow", "film": "stand_snow", "sky": "snow", "text": ["Snow piles up on its head until it shakes it off.", "头上慢慢积雪，一阵抖掉。"], "when": ["Snow", "雪"]},
+{"name": "wind", "film": "stand_wind", "sky": "wind", "text": ["Leans into the wind and gets a leaf in the face.", "顶着风站，被一片树叶糊脸。"], "when": ["Strong wind", "大风"]},
+{"name": "hot", "film": "stand_hot", "sky": "hot", "text": ["Slowly melts, then springs back.", "慢慢融化，再弹回来。"], "when": ["Heat", "高温"]},
+{"name": "night", "film": "stand_night", "sky": "night", "text": ["Watches the moon in its real phase, with a shooting star now and then.", "看月亮，圆缺跟着真实月相，偶尔有流星。"], "when": ["Night", "夜晚"]},
+{"name": "lost", "film": "stand_lost", "sky": "lost", "text": ["Bumps a question-mark block; what drops is never the weather.", "顶问号方块，掉下来的总不是天气。"], "when": ["No forecast", "天气走丢了"]}]},
+{"key": "Festival weeks", "title": ["Festival weeks", "节日周"], "col": ["When", "什么时候"], "items": [
+{"name": "spring", "film": "spring_stand", "sky": "partly", "text": ["Lanterns hang on both sides of the clock, and fireworks go off in the sky.", "时钟两边挂上灯笼，天上放烟花。"], "when": ["Lunar New Year, from the eve to the 6th day of the new year", "春节，除夕到初六"]},
+{"name": "valentine", "film": "valentine_stand", "sky": "partly", "text": ["A rose, a box of chocolates and hearts floating up. On the day, a headband with hearts on springs.", "一枝玫瑰，一盒巧克力，爱心往天上飘。当天戴弹簧爱心发箍。"], "when": ["Valentine's Day, February 8–14", "情人节，2 月 8～14 日"]},
+{"name": "easter", "film": "easter_stand", "sky": "partly", "text": ["An egg wobbles until a chick looks out, and a rabbit peeks over the clock. On the day, rabbit ears.", "一颗蛋晃着晃着探出只小鸡，兔子从时钟后面偷看。当天戴兔耳朵。"], "when": ["Easter, the six days before and Easter Sunday", "复活节，前六天到复活节当天"]},
+{"name": "koinobori", "film": "koinobori_stand", "sky": "partly", "text": ["Carp streamers flutter in the wind, and one that got away swims across the sky. On the day, a paper helmet.", "鲤鱼旗迎风飘，有一条溜走了，从天上游过去。当天戴纸头盔。"], "when": ["Children's Day, April 29 – May 5, as in Japan", "日本儿童节，4 月 29 日～5 月 5 日"]},
+{"name": "midautumn", "film": "midautumn_stand", "sky": "partly", "text": ["The jade rabbit pounds its mortar next to a mooncake while a big full moon rises. On the day, rabbit ears.", "玉兔在月饼对面捣药，一轮大圆月升起来。当天戴兔耳朵。"], "when": ["Mid-Autumn, the six days before and the day itself", "中秋节，前六天到中秋当天"]},
+{"name": "coder", "film": "coder_stand", "sky": "partly", "text": ["An old computer types away, the coffee steams, and noughts and ones rain down. On the day, headphones.", "老电脑自己敲着代码，咖啡冒着热气，天上掉下 0 和 1。当天戴耳机。"], "when": ["Programmers' Day, October 18–24, because of 1024", "程序员节，10 月 18～24 日，取 1024 的意思"]},
+{"name": "halloween", "film": "halloween_stand", "sky": "partly", "text": ["A jack-o'-lantern glows, and a little ghost comes up from behind the clock. On the day, a witch's hat.", "南瓜灯亮着，小幽灵从时钟后面冒出来。当天戴女巫帽。"], "when": ["Halloween, October 25–31", "万圣节，10 月 25～31 日"]},
+{"name": "christmas", "film": "christmas_stand", "sky": "partly", "text": ["A tree and presents, and Santa's sleigh flies past. A Santa hat on the 24th and 25th.", "圣诞树和礼物摆在两边，圣诞老人驾着雪橇飞过。24、25 日戴圣诞帽。"], "when": ["Christmas, December 20–26", "圣诞节，12 月 20～26 日"]},
+{"name": "birthday", "film": "birthday_stand", "sky": "partly", "text": ["A cake with candles, and balloons floating up. On the day, a party hat.", "蛋糕上点着蜡烛，气球往天上飘。当天戴派对帽。"], "when": ["Your birthday, the six days before and the day itself", "你的生日，前六天到生日当天"]}]},
+{"key": "Idle: poses and sleep", "title": ["Idle: poses and sleep", "待机：姿势和睡觉"], "col": ["Scenes", "哪些场景"], "items": [
+{"name": "stand", "film": "stand_partly", "sky": "partly", "text": ["Stands and does the weather's own idle action.", "站着，做天气自己的待机动作。"], "when": ["All", "全部"]},
+{"name": "sit", "film": "sit_rain", "sky": "rain", "text": ["Sits on the edge of the clock, swings its legs and looks at its feet.", "坐在时钟边上晃腿，低头看自己的脚。"], "when": ["clear, partly, cloudy, fog, drizzle, rain, snow, night", "晴、多云、阴、雾、雨、雪、夜晚"]},
+{"name": "flop", "film": "flop", "sky": "cloudy", "text": ["Lies on its belly, drums along with the colon and sighs now and then.", "趴着，跟着冒号的节拍敲数字，偶尔叹口气。"], "when": ["clear, partly, cloudy, fog, night", "晴、多云、阴、雾、夜晚"]},
+{"name": "belly", "film": "belly", "sky": "partly", "text": ["Lies on its back and kicks its legs when happy.", "四脚朝天，高兴了蹬两下腿。"], "when": ["partly, cloudy, fog, night", "多云、阴、雾、夜晚"]},
+{"name": "back", "film": "back", "sky": "night", "text": ["Watches the sky with its back to you and glances over its shoulder; at night it points at shooting stars.", "背对你看天，不时回头瞄一眼；夜里有流星时抬手指。"], "when": ["partly, cloudy, fog, night (most often at night)", "多云、阴、雾、夜晚（夜晚更常见）"]},
+{"name": "mood.sleeping", "film": "mood.sleeping", "sky": "night", "text": ["Sleeps in a nightcap.", "戴着睡帽睡觉。"], "when": ["At night, when nothing is going on", "夜里没有事时"]}]},
+{"key": "Events: messages from Claude Code", "title": ["Events: messages from Claude Code", "事件：Claude Code 的消息"], "col": ["When", "什么时候"], "items": [
+{"name": "mood.thinking", "film": "mood.thinking", "sky": "partly", "text": ["A thought bubble appears.", "头上冒出思考气泡。"], "when": ["Claude is thinking, compacting its memory, or waiting for the model or a background task", "Claude 在思考、整理记忆，或在等模型、等后台任务"]},
+{"name": "tool.read", "film": "tool.read", "sky": "partly", "text": ["Reads a book line by line and turns the page.", "看书，一行行看完再翻页。"], "when": ["Reading and searching files", "读文件、搜索"]},
+{"name": "tool.term", "film": "tool.term", "sky": "partly", "text": ["Runs on a treadmill in front of a terminal.", "在跑步机上跑，前面摆着终端。"], "when": ["Running commands, and any tool not sorted elsewhere", "跑命令，以及没有归类的工具"]},
+{"name": "tool.web", "film": "tool.web", "sky": "partly", "text": ["Surfs.", "冲浪。"], "when": ["Looking things up on the web, MCP tools", "查网页、MCP 工具"]},
+{"name": "tool.pen", "film": "tool.pen", "sky": "partly", "text": ["Types on a laptop while code floats up.", "敲笔记本电脑，代码往上飘。"], "when": ["Editing code, and starting sub-agents", "改代码，以及派分身"]},
+{"name": "mood.waiting", "film": "mood.waiting", "sky": "partly", "text": ["The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark.", "时钟沉下去，它走到前面挥手。Claude 提问时，感叹号换成问号。"], "when": ["Claude needs your approval or an answer", "等你确认或回答"]},
+{"name": "mood.watch", "film": "mood.watch", "sky": "partly", "text": ["Sits down and keeps an eye on its pocket watch, waving now and then.", "坐下来看怀表，偶尔朝你挥挥手。"], "when": ["Still waiting after 1 minute", "等了 1 分钟以上"]},
+{"name": "mood.asleep", "film": "mood.asleep", "sky": "partly", "text": ["Has nodded off, but holds up the sign. It droops, and Clawd pulls it up again.", "睡着了，手里还举着牌子。牌子慢慢往下掉，又被它拽上去。"], "when": ["Still waiting after 5 minutes", "等了 5 分钟以上"]},
+{"name": "mood.nod", "film": "mood.nod", "sky": "partly", "text": ["Nods twice and smiles. The clock stays where it is.", "点两下头，笑一笑，时钟不动。"], "when": ["Done in under a minute", "不到 1 分钟就完成"]},
+{"name": "mood.done", "film": "mood.done", "sky": "partly", "text": ["Jumps with its arms up under falling confetti.", "举手蹦跳，撒彩纸。"], "when": ["Done in 1 to 20 minutes, or nobody knows how long it took", "1～20 分钟完成，或不知道用了多久"]},
+{"name": "mood.beat", "film": "mood.beat", "sky": "partly", "text": ["Jumps for joy until its legs give way, next to all the cups.", "高兴得直蹦，然后腿一软瘫在地上，旁边是一摞杯子。"], "when": ["Done after 20 minutes or more", "20 分钟以上才完成"]},
+{"name": "mood.cancelled", "film": "mood.cancelled", "sky": "partly", "text": ["Shrugs, shuts the laptop and walks off with it.", "耸耸肩，合上电脑，夹着走了。"], "when": ["You stopped the turn", "你中途取消"]},
+{"name": "mood.error", "film": "mood.error", "sky": "partly", "text": ["Lies flat with crossed-out eyes.", "趴在地上，眼睛变成叉。"], "when": ["Error", "出错"]}]},
+{"key": "Events: how the work is going", "title": ["Events: how the work is going", "事件：工作进展"], "col": ["When", "什么时候"], "items": [
+{"name": "work.wall", "film": "work.wall", "sky": "partly", "text": ["A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end.", "时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。"], "when": ["Claude has a plan", "Claude 有计划"]},
+{"name": "work.cups", "film": "work.cups", "sky": "partly", "text": ["Coffee mugs pile up right of the clock.", "时钟右边的咖啡杯越摞越高。"], "when": ["After 2, 5, 10, 15, 20 and 30 minutes", "第 2、5、10、15、20、30 分钟"]},
+{"name": "work.tired", "film": "work.tired", "sky": "partly", "text": ["Can hardly keep its eyes open, nods off and starts up again.", "眼皮打架，睡过去又惊醒。"], "when": ["From 10 to 20 minutes", "10～20 分钟"]},
+{"name": "work.band", "film": "work.band", "sky": "partly", "text": ["Has tied on a headband and is wide awake.", "绑上头带，又精神了。"], "when": ["After 20 minutes", "20 分钟以上"]},
+{"name": "work.crew", "film": "work.crew", "sky": "partly", "text": ["Small Clawds drop in, up to three, and carry bricks if there is a wall. They float along when Clawd surfs.", "天上掉下几只小 Clawd，最多三只。有墙时帮忙搬砖，冲浪时跟着漂。"], "when": ["One for each sub-agent", "每个分身一只"]}]},
+{"key": "Random: gestures", "title": ["Random: gestures", "随机：小动作"], "col": ["Scenes", "场景"], "items": [
+{"name": "glance", "film": "glance", "sky": "partly", "text": ["Tilts its head, looks at you and blinks.", "歪着头看你，眨眨眼。"], "when": ["partly, cloudy, fog, drizzle, rain, snow, night", "多云、阴、雾、雨、雪、夜晚"]},
+{"name": "yawn", "film": "yawn", "sky": "night", "text": ["Yawns with a tear in its eye.", "打个大哈欠，挤出一滴眼泪。"], "when": ["All that take gestures; more often at night", "能演小动作的场景都有，夜晚更常见"]},
+{"name": "scratch", "film": "scratch", "sky": "cloudy", "text": ["Scratches its head with either hand.", "挠头，左右手都可能。"], "when": ["clear (left hand only), partly, cloudy, fog, night", "晴（只用左手）、多云、阴、雾、夜晚"]},
+{"name": "fly", "film": "fly", "sky": "partly", "text": ["Follows a bug that circles it, lands on its head and flies off. When Clawd is on its back, the bug lands on a foot.", "盯着一只小虫绕圈，小虫落到头上，又飞走。四脚朝天时落在脚上。"], "when": ["partly, cloudy, fog, night", "多云、阴、雾、夜晚"]},
+{"name": "glasses", "film": "glasses", "sky": "clear", "text": ["Lowers its sunglasses for a look at you.", "拉下墨镜瞄你一眼。"], "when": ["clear", "晴"]},
+{"name": "stretch", "film": "stretch", "sky": "snow", "text": ["Raises both arms, stretches up and slumps back.", "举起双手伸懒腰，再一下子松下来。"], "when": ["partly, cloudy, fog, snow, night", "多云、阴、雾、雪、夜晚"]},
+{"name": "sneeze", "film": "sneeze", "sky": "rain", "text": ["Holds it back, then sneezes. Its sunglasses slip down if it wears any.", "憋了一会儿，打个喷嚏。戴着墨镜时会被震下来。"], "when": ["All that take gestures; less often", "能演小动作的场景都有，次数较少"]},
+{"name": "stomp", "film": "stomp", "sky": "partly", "text": ["Jumps on the two digits under its feet; they sink and spring back.", "跳起来一踩，脚下两个数字沉下去再弹回来。"], "when": ["All that take gestures; less often, and only while standing", "能演小动作的场景都有，次数较少，站着时才演"]}]},
+{"key": "Random: stories for one sky", "title": ["Random: stories for one sky", "随机：天气专属故事"], "col": ["Scene", "场景"], "items": [
+{"name": "sunspot", "film": "sunspot", "sky": "clear", "text": ["Naps in a patch of sun; it moves away, so Clawd gets up and follows.", "追着一块阳光睡午觉，阳光挪走了，又爬起来追过去。"], "when": ["clear", "晴"]},
+{"name": "plane", "film": "plane", "sky": "partly", "text": ["Throws a paper plane that flies a loop and hits it.", "扔出纸飞机，飞了一圈，戳中自己。"], "when": ["partly", "多云"]},
+{"name": "doze", "film": "doze", "sky": "cloudy", "text": ["Nods off standing up, nearly falls off the clock, then acts as if nothing happened.", "站着打瞌睡，差点栽下时钟，惊醒后假装没事。"], "when": ["cloudy", "阴"]},
+{"name": "torch", "film": "torch", "sky": "fog", "text": ["Finds a bug with its flashlight, and the bug shines one back.", "用手电照到一只虫子，虫子也掏出手电照它。"], "when": ["fog", "雾"]},
+{"name": "catch", "film": "catch", "sky": "drizzle", "text": ["Catches a raindrop in its mouth, and the next one in the eye.", "张嘴接雨滴，接到一滴，下一滴砸进眼睛。"], "when": ["drizzle", "小雨"]},
+{"name": "boat", "film": "boat", "sky": "rain", "text": ["Boards a paper boat that goes soggy and sinks.", "跳上纸船，船泡软了，慢慢沉下去。"], "when": ["rain", "雨"]},
+{"name": "zap", "film": "zap", "sky": "storm", "text": ["Lightning blackens a digit and Clawd wipes it clean.", "闪电把数字熏黑，它拿布擦干净。"], "when": ["storm", "雷雨"]},
+{"name": "snowman", "film": "snowman", "sky": "snow", "text": ["Gives a snowman a hat, and the wind blows it onto Clawd's own head.", "给雪人戴上帽子，风又把帽子吹到自己头上。"], "when": ["snow", "雪"]},
+{"name": "kite", "film": "kite", "sky": "wind", "text": ["Flies a kite, gets lifted by it, and drops when the string snaps.", "放风筝，反被风筝拽上天，线断了摔下来。"], "when": ["wind", "大风"]},
+{"name": "lolly", "film": "lolly", "sky": "hot", "text": ["One bite and the ice lolly drops and melts. Clawd wilts too.", "冰棍刚咬一口就掉了，化成一滩，它也蔫了。"], "when": ["hot", "高温"]},
+{"name": "firefly", "film": "firefly", "sky": "night", "text": ["Can't catch a firefly; once it gives up, the firefly lands on its head.", "怎么跳都抓不到萤火虫，不追了，它自己落到头上。"], "when": ["night", "夜晚"]}]},
+{"key": "Random: general stories", "title": ["Random: general stories", "随机：通用故事"], "col": ["Scene", "场景"], "items": [
+{"name": "vacuum", "film": "vacuum", "sky": "partly", "text": ["Takes a ride on a robot vacuum, bumps into something, hops off and waves goodbye.", "搭扫地机器人兜风，撞了一下，下车挥手告别。"], "when": ["All", "全部"]},
+{"name": "cookie", "film": "cookie", "sky": "cloudy", "text": ["Fights a bug over a cookie until it snaps, and each gets half.", "和虫子抢饼干，饼干断成两半，一人一半。"], "when": ["All", "全部"]},
+{"name": "flower", "film": "flower", "sky": "partly", "text": ["Waters a flower until it blooms, sniffs it, and sneezes off all the petals.", "浇水浇出一朵花，凑近一闻，喷嚏把花瓣全打飞了。"], "when": ["All", "全部"]},
+{"name": "gum", "film": "gum", "sky": "cloudy", "text": ["Blows a gum bubble big enough to lift it, until it pops all over its face.", "泡泡糖越吹越大，带着它离地，然后破了糊一脸。"], "when": ["All", "全部"]},
+{"name": "peek", "film": "peek", "sky": "partly", "text": ["Hides behind the clock, peeks out on both sides, then jumps out.", "躲到时钟后面，左右探头，再突然跳出来。"], "when": ["All", "全部"]},
+{"name": "box", "film": "box", "sky": "cloudy", "text": ["Gets covered by a cardboard box and sneaks around under it.", "被纸箱扣住，顶着箱子偷偷挪过去，再挪回来。"], "when": ["All", "全部"]},
+{"name": "dance", "film": "dance", "sky": "partly", "text": ["Puts on headphones, dances, and strikes a pose.", "戴上耳机跳舞，最后摆个姿势。"], "when": ["All", "全部"]},
+{"name": "ball", "film": "ball", "sky": "partly", "text": ["Borrows half of the colon as a ball, heads it a few times and kicks it out of sight until it drops back into place.", "借冒号的上半个当球，顶几下，一脚踢没影，等它掉回原位。"], "when": ["All", "全部"]},
+{"name": "peephole", "film": "peephole", "sky": "cloudy", "text": ["Hides behind the clock and looks at you through the holes in the digits.", "躲到时钟后面，从数字的洞里偷看你。"], "when": ["All, if the time has a 0, 6, 8 or 9", "全部，时间里要有 0、6、8 或 9"]}]},
+{"key": "Clock: the hop at the minute", "title": ["Clock: the hop at the minute", "定时：整分钟的跳"], "col": ["How often", "多久一次"], "items": [
+{"name": "hop", "film": "hop", "sky": "partly", "text": ["Hops while the digits flip.", "跳起来，等数字翻过去。"], "when": ["Usually", "平时"]},
+{"name": "spin", "film": "spin", "sky": "clear", "text": ["Spins in the air and lands with a smile.", "转着圈跳，落地笑一下。"], "when": ["A few times an hour; clear, partly, cloudy, fog, night, lost", "每小时几次；晴、多云、阴、雾、夜晚、天气走丢了"]},
+{"name": "late", "film": "late_cloudy", "sky": "cloudy", "text": ["Is busy humming and forgets, gets knocked into the air, is dizzy, then cross.", "光顾着哼歌忘了跳，被数字顶飞，头晕，然后生气。"], "when": ["A few times a day; clear, partly, cloudy, fog, night", "每天几次；晴、多云、阴、雾、夜晚"]}]},
+{"key": "Clock: certain times of day", "title": ["Clock: certain times of day", "定时：特定时刻"], "col": ["When", "什么时候"], "items": [
+{"name": "wakeup", "film": "wakeup", "sky": "partly", "text": ["Opens one eye, shuts it again, then gets up after all: off with the nightcap, a long stretch and two hops.", "睁开一只眼，又闭上，最后还是起来了：摘掉睡帽，伸个大懒腰，蹦两下。"], "when": ["7:00, if it was asleep", "7:00，前提是它在睡觉"]},
+{"name": "chime", "film": "chime", "sky": "partly", "text": ["Taps the hour with a mallet. The digits give a little and notes float up.", "用小木槌敲一下小时，数字微微一沉，飘出几个音符。"], "when": ["On the hour, 8:00 to 22:00, except for lunch and the end of the workday", "8 点到 22 点的整点，午饭和下班除外"]},
+{"name": "twin", "film": "twin", "sky": "partly", "text": ["Counts the digits with a nod for each, finds all four the same, and hops back over them in delight.", "逐个点头数数字，发现四个全一样，高兴得从数字上蹦回来。"], "when": ["11:11 and 22:22", "11:11、22:22"]},
+{"name": "lunch", "film": "lunch", "sky": "partly", "text": ["Sits down with three rice balls and has a leisurely lunch.", "坐下来，摆开三个饭团，慢慢吃。"], "when": ["12:00 to 12:20", "12:00～12:20"]},
+{"name": "offwork", "film": "offwork", "sky": "partly", "text": ["Hits Enter, slams the laptop shut and throws it over its shoulder, then hops and whistles.", "敲下回车，啪地合上电脑，往肩后一扔，蹦两下，吹起口哨。"], "when": ["18:00 to 18:10, Monday to Friday", "18:00～18:10，周一到周五"]},
+{"name": "bedtime", "film": "bedtime", "sky": "night", "text": ["Yawns, tosses its nightcap up and catches it on its head, then sits there getting sleepier.", "打个大哈欠，把睡帽抛起来用头接住，然后坐着越来越困。"], "when": ["22:50 to 23:00", "22:50～23:00"]}]},
+{"key": "Clock: settling in", "title": ["Clock: settling in", "定时：持续一阵"], "col": ["How often", "多久一次"], "items": [
+{"name": "lunch.bite", "film": "lunch.bite", "sky": "partly", "text": ["Takes a bite and chews.", "咬一口，嚼一嚼。"], "when": ["6 times, spread over the lunch", "6 次，分散在整顿饭里"]},
+{"name": "lunch.gulp", "film": "lunch.gulp", "sky": "partly", "text": ["Stuffs the rest into its cheeks and takes the next rice ball from the plate.", "把剩下的全塞进腮帮子，再从盘里拿下一个。"], "when": ["Twice", "2 次"]},
+{"name": "lunch.tea", "film": "lunch.tea", "sky": "partly", "text": ["Takes a sip of hot tea and sighs.", "喝口热茶，舒服地叹口气。"], "when": ["Now and then", "偶尔"]},
+{"name": "lunch.offer", "film": "lunch.offer", "sky": "partly", "text": ["Holds the rice ball out to you, thinks again, and hugs it.", "把饭团递给你，想了想，又抱回去了。"], "when": ["Less often", "较少"]},
+{"name": "lunch.daze", "film": "lunch.daze", "sky": "partly", "text": ["Stares into space until a grain of rice drops.", "望着天发呆，直到掉了一粒米。"], "when": ["Now and then", "偶尔"]},
+{"name": "lunch.last", "film": "lunch.last", "sky": "partly", "text": ["Finishes everything, then finds one last grain on its cheek.", "全部吃完，发现脸上还粘着一粒米。"], "when": ["12:19:46", "12:19:46"]},
+{"name": "bedtime.yawn", "film": "bedtime.yawn", "sky": "night", "text": ["Yawns.", "打哈欠。"], "when": ["Now and then", "偶尔"]},
+{"name": "bedtime.nod", "film": "bedtime.nod", "sky": "night", "text": ["Nods off, nearly tips over, and wakes with a start.", "点着头睡过去，差点歪倒，一下惊醒。"], "when": ["More often", "较常见"]},
+{"name": "bedtime.slip", "film": "bedtime.slip", "sky": "night", "text": ["The nightcap slides over its eyes, and it pushes it back up.", "睡帽滑下来盖住眼睛，再推回去。"], "when": ["Less often", "较少"]},
+{"name": "bedtime.sheep", "film": "bedtime.sheep", "sky": "night", "text": ["Counts sheep. The third one does it.", "数羊，数到第三只就睡着了。"], "when": ["Less often", "较少"]},
+{"name": "bedtime.last", "film": "bedtime.last", "sky": "night", "text": ["Yawns once more and falls asleep, just in time for 23:00.", "再打一个哈欠，睡着，正好 23:00。"], "when": ["22:59:48", "22:59:48"]}]},
+{"key": "Touch", "title": ["Touch", "互动"], "col": ["How", "怎么触发"], "items": [
+{"name": "pet", "film": "pet", "sky": "partly", "text": ["Bounces happily, with hearts.", "开心地蹦，冒出爱心。"], "when": ["Press Up or Down on the home page", "在主页按上或下"]},
+{"name": "tilt", "film": "tilt", "sky": "partly", "text": ["Leans and slides downhill, then walks back once level.", "歪着身子滑下去，放平后走回来。"], "when": ["Tilt the device", "倾斜设备"]}]}],
+"years": {
+"2026": [["valentine", 208, 214, -6], ["spring", 216, 222, -1], ["easter", 330, 405, -6], ["koinobori", 429, 505, -6], ["midautumn", 919, 925, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2027": [["spring", 205, 209, -1], ["valentine", 210, 214, -4], ["easter", 322, 328, -6], ["koinobori", 429, 505, -6], ["midautumn", 909, 915, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2028": [["spring", 125, 131, -1], ["valentine", 208, 214, -6], ["easter", 410, 416, -6], ["koinobori", 429, 505, -6], ["midautumn", 927, 1003, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2029": [["valentine", 208, 211, -6], ["spring", 212, 213, -1], ["valentine", 214, 214, 0], ["spring", 215, 218, 2], ["easter", 326, 401, -6], ["koinobori", 429, 505, -6], ["midautumn", 916, 922, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2030": [["spring", 202, 208, -1], ["valentine", 209, 214, -5], ["easter", 415, 421, -6], ["koinobori", 429, 505, -6], ["midautumn", 906, 912, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2031": [["spring", 122, 128, -1], ["valentine", 208, 214, -6], ["easter", 407, 413, -6], ["koinobori", 429, 505, -6], ["midautumn", 925, 1001, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2032": [["valentine", 208, 209, -6], ["spring", 210, 212, -1], ["valentine", 213, 214, -1], ["spring", 215, 216, 4], ["easter", 322, 328, -6], ["koinobori", 429, 505, -6], ["midautumn", 913, 919, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2033": [["spring", 130, 205, -1], ["valentine", 208, 214, -6], ["easter", 411, 417, -6], ["koinobori", 429, 505, -6], ["midautumn", 902, 908, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2034": [["valentine", 208, 214, -6], ["spring", 218, 224, -1], ["easter", 403, 409, -6], ["koinobori", 429, 505, -6], ["midautumn", 921, 927, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2035": [["spring", 207, 210, -1], ["valentine", 211, 214, -3], ["easter", 319, 325, -6], ["koinobori", 429, 505, -6], ["midautumn", 910, 916, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2036": [["spring", 127, 202, -1], ["valentine", 208, 214, -6], ["easter", 407, 413, -6], ["koinobori", 429, 505, -6], ["midautumn", 928, 1004, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2037": [["valentine", 208, 213, -6], ["spring", 214, 220, -1], ["easter", 330, 405, -6], ["koinobori", 429, 505, -6], ["midautumn", 918, 924, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2038": [["spring", 203, 208, -1], ["valentine", 209, 214, -5], ["easter", 419, 425, -6], ["koinobori", 429, 505, -6], ["midautumn", 907, 913, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2039": [["spring", 123, 129, -1], ["valentine", 208, 214, -6], ["easter", 404, 410, -6], ["koinobori", 429, 505, -6], ["midautumn", 926, 1002, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2040": [["valentine", 208, 210, -6], ["spring", 211, 212, -1], ["valentine", 213, 214, -1], ["spring", 215, 217, 3], ["easter", 326, 401, -6], ["koinobori", 429, 505, -6], ["midautumn", 914, 920, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2041": [["spring", 131, 206, -1], ["valentine", 208, 214, -6], ["easter", 415, 421, -6], ["koinobori", 429, 505, -6], ["midautumn", 904, 910, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2042": [["spring", 121, 127, -1], ["valentine", 208, 214, -6], ["easter", 331, 406, -6], ["koinobori", 429, 505, -6], ["midautumn", 922, 928, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2043": [["valentine", 208, 208, -6], ["spring", 209, 211, -1], ["valentine", 212, 214, -2], ["spring", 215, 215, 5], ["easter", 323, 329, -6], ["koinobori", 429, 505, -6], ["midautumn", 911, 917, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2044": [["spring", 129, 204, -1], ["valentine", 208, 214, -6], ["easter", 411, 417, -6], ["koinobori", 429, 505, -6], ["midautumn", 929, 1005, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2045": [["valentine", 208, 214, -6], ["spring", 216, 222, -1], ["easter", 403, 409, -6], ["koinobori", 429, 505, -6], ["midautumn", 919, 925, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2046": [["spring", 205, 209, -1], ["valentine", 210, 214, -4], ["easter", 319, 325, -6], ["koinobori", 429, 505, -6], ["midautumn", 909, 915, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2047": [["spring", 125, 131, -1], ["valentine", 208, 214, -6], ["easter", 408, 414, -6], ["koinobori", 429, 505, -6], ["midautumn", 928, 1004, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2048": [["valentine", 208, 212, -6], ["spring", 213, 219, -1], ["easter", 330, 405, -6], ["koinobori", 429, 505, -6], ["midautumn", 916, 922, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2049": [["spring", 201, 207, -1], ["valentine", 208, 214, -6], ["easter", 412, 418, -6], ["koinobori", 429, 505, -6], ["midautumn", 905, 911, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]],
+"2050": [["spring", 122, 128, -1], ["valentine", 208, 214, -6], ["easter", 404, 410, -6], ["koinobori", 429, 505, -6], ["midautumn", 924, 930, -6], ["coder", 1018, 1024, -6], ["halloween", 1025, 1031, -6], ["christmas", 1220, 1226, -5]]},
+"icons": {
+"birthday": [34, 36, [["#4adeff", "M8 6h2v10h-2zM8 22h2v2h-2zM16 22h2v2h-2zM24 22h2v2h-2zM4 30h2v2h-2zM12 30h2v2h-2zM20 30h2v2h-2zM28 30h2v2h-2z"], ["#5af2a4", "M24 6h2v10h-2z"], ["#acbee6", "M0 34h34v2h-34z"], ["#ff7d9c", "M8 18h2v2h-2zM14 18h2v2h-2zM20 18h2v2h-2zM24 18h2v2h-2zM6 20h22v2h-22zM6 22h2v2h-2zM10 22h6v2h-6zM18 22h6v2h-6zM26 22h2v2h-2zM4 26h2v2h-2zM10 26h2v2h-2zM16 26h2v2h-2zM22 26h2v2h-2zM28 26h2v2h-2zM2 28h30v2h-30zM2 30h2v2h-2zM6 30h6v2h-6zM14 30h6v2h-6zM22 30h6v2h-6zM30 30h2v2h-2zM2 32h30v2h-30z"], ["#ff9929", "M8 4h2v2h-2zM24 4h2v2h-2z"], ["#ffd239", "M8 0h2v4h-2zM24 0h2v4h-2zM16 2h2v2h-2zM16 6h2v10h-2z"], ["#fff2cd", "M16 4h2v2h-2z"], ["#ffffff", "M6 16h22v2h-22zM6 18h2v2h-2zM10 18h4v2h-4zM16 18h4v2h-4zM22 18h2v2h-2zM26 18h2v2h-2zM2 24h30v2h-30zM2 26h2v2h-2zM6 26h4v2h-4zM12 26h4v2h-4zM18 26h4v2h-4zM24 26h4v2h-4zM30 26h2v2h-2z"]]],
+"christmas": [30, 44, [["#298d5a", "M8 14h2v2h-2zM20 14h2v2h-2zM4 24h4v2h-4zM22 24h4v2h-4zM0 36h6v2h-6zM24 36h6v2h-6z"], ["#4adeff", "M10 20h2v2h-2zM22 34h2v2h-2z"], ["#5aca6a", "M14 6h2v2h-2zM12 8h6v2h-6zM10 10h10v2h-10zM8 12h6v2h-6zM16 12h6v2h-6zM10 14h10v4h-10zM8 18h14v2h-14zM6 20h4v2h-4zM12 20h12v2h-12zM4 22h14v2h-14zM20 22h6v2h-6zM8 24h14v4h-14zM6 28h18v2h-18zM4 30h10v2h-10zM16 30h10v2h-10zM2 32h4v2h-4zM8 32h20v2h-20zM0 34h22v2h-22zM24 34h6v2h-6zM6 36h6v2h-6zM14 36h10v2h-10z"], ["#ac6939", "M12 38h6v6h-6z"], ["#ffd239", "M14 0h2v2h-2zM10 2h10v2h-10zM12 4h6v2h-6zM12 6h2v2h-2zM16 6h2v2h-2zM14 12h2v2h-2zM14 30h2v2h-2z"], ["#ffffff", "M18 22h2v2h-2zM6 32h2v2h-2zM12 36h2v2h-2z"]]],
+"coder": [38, 46, [["#313852", "M6 4h26v2h-26zM6 6h2v2h-2zM12 6h20v2h-20zM6 8h26v2h-26zM6 10h2v2h-2zM24 10h8v2h-8zM6 12h26v4h-26zM6 16h4v2h-4zM16 16h16v2h-16zM6 18h26v2h-26zM6 20h2v4h-2zM10 20h22v2h-22zM12 22h20v2h-20zM6 24h26v2h-26z"], ["#5af2a4", "M8 10h16v2h-16zM10 16h6v2h-6zM6 30h2v2h-2z"], ["#8399bd", "M22 30h10v2h-10zM4 40h2v2h-2zM8 40h2v2h-2zM12 40h2v2h-2zM16 40h2v2h-2zM20 40h2v2h-2zM24 40h2v2h-2zM28 40h2v2h-2zM32 40h2v2h-2zM10 44h18v2h-18z"], ["#acbee6", "M0 38h38v2h-38zM0 40h4v2h-4zM6 40h2v2h-2zM10 40h2v2h-2zM14 40h2v2h-2zM18 40h2v2h-2zM22 40h2v2h-2zM26 40h2v2h-2zM30 40h2v2h-2zM34 40h4v2h-4zM0 42h38v2h-38zM0 44h10v2h-10zM28 44h10v2h-10z"], ["#dec68b", "M34 0h2v34h-2zM2 34h34v2h-34z"], ["#ffd239", "M8 6h4v2h-4zM8 20h2v2h-2z"], ["#fff2cd", "M2 0h32v4h-32zM2 4h4v22h-4zM32 4h2v22h-2zM2 26h32v4h-32zM2 30h4v2h-4zM8 30h14v2h-14zM32 30h2v2h-2zM2 32h32v2h-32z"], ["#ffffff", "M8 22h4v2h-4z"]]],
+"easter": [34, 24, [["#298d5a", "M20 16h2v8h-2zM4 18h2v6h-2zM28 18h2v6h-2zM12 20h2v4h-2z"], ["#4adeff", "M22 0h6v2h-6zM20 2h10v2h-10zM18 4h14v2h-14zM16 8h18v2h-18zM20 10h2v2h-2zM24 10h2v2h-2zM28 10h2v2h-2zM32 10h2v2h-2zM18 12h2v2h-2zM22 12h2v2h-2zM26 12h2v2h-2zM30 12h4v2h-4zM18 16h2v4h-2zM22 16h10v2h-10zM22 18h6v2h-6zM30 18h2v2h-2zM22 20h2v2h-2zM26 20h2v2h-2z"], ["#5aca6a", "M8 16h2v8h-2zM32 16h2v8h-2zM16 18h2v6h-2zM0 20h2v4h-2zM24 20h2v4h-2z"], ["#8b5de6", "M18 10h2v2h-2zM22 10h2v2h-2zM26 10h2v2h-2zM30 10h2v2h-2zM20 12h2v2h-2zM24 12h2v2h-2zM28 12h2v2h-2z"], ["#ff7d9c", "M6 2h6v2h-6zM4 4h10v2h-10zM2 6h14v2h-14zM0 10h18v2h-18zM0 12h2v2h-2zM4 12h2v2h-2zM8 12h2v2h-2zM12 12h2v2h-2zM16 12h2v2h-2zM0 14h4v2h-4zM6 14h2v2h-2zM10 14h2v2h-2zM14 14h4v2h-4zM0 18h4v2h-4zM6 18h2v6h-2zM10 18h6v2h-6zM2 20h2v2h-2zM10 20h2v4h-2zM14 20h2v2h-2z"], ["#ffd239", "M2 12h2v2h-2zM6 12h2v2h-2zM10 12h2v2h-2zM14 12h2v2h-2zM4 14h2v2h-2zM8 14h2v2h-2zM12 14h2v2h-2z"], ["#ffffff", "M18 6h14v2h-14zM2 8h14v2h-14zM18 14h16v2h-16zM0 16h8v2h-8zM10 16h8v2h-8z"]]],
+"halloween": [32, 28, [["#298d5a", "M16 0h4v2h-4zM14 2h4v2h-4z"], ["#d56518", "M12 4h2v2h-2zM18 4h2v2h-2zM10 6h2v2h-2zM20 6h2v2h-2zM2 8h28v2h-28zM0 10h6v2h-6zM8 10h16v2h-16zM26 10h6v2h-6zM0 12h4v2h-4zM10 12h12v2h-12zM28 12h4v2h-4zM0 14h2v2h-2zM12 14h8v2h-8zM30 14h2v2h-2zM0 16h14v2h-14zM18 16h14v2h-14zM0 18h32v2h-32zM0 20h2v2h-2zM6 20h2v2h-2zM12 20h2v2h-2zM18 20h2v2h-2zM24 20h2v2h-2zM30 20h2v2h-2zM0 22h4v2h-4zM28 22h4v2h-4zM2 24h6v2h-6zM12 24h2v2h-2zM18 24h2v2h-2zM24 24h6v2h-6zM6 26h20v2h-20z"], ["#ff9929", "M6 4h6v2h-6zM14 4h4v2h-4zM20 4h6v2h-6zM2 6h8v2h-8zM12 6h8v2h-8zM22 6h8v2h-8z"], ["#ffd239", "M6 10h2v2h-2zM24 10h2v2h-2zM4 12h6v2h-6zM22 12h6v2h-6zM2 14h10v2h-10zM20 14h10v2h-10zM14 16h4v2h-4zM2 20h4v2h-4zM8 20h4v2h-4zM14 20h4v2h-4zM20 20h4v2h-4zM26 20h4v2h-4zM4 22h24v2h-24zM8 24h4v2h-4zM14 24h4v2h-4zM20 24h4v2h-4z"]]],
+"koinobori": [30, 72, [["#4adeff", "M20 46h2v8h-2zM12 48h4v8h-4z"], ["#5a8dee", "M16 44h6v2h-6zM26 44h4v2h-4zM4 46h16v2h-16zM22 46h8v2h-8zM2 48h2v2h-2zM8 48h4v8h-4zM16 48h4v6h-4zM22 48h6v4h-6zM22 52h8v2h-8zM2 54h2v2h-2zM16 54h6v2h-6zM26 54h4v2h-4zM4 56h12v2h-12z"], ["#8399bd", "M4 14h12v2h-12zM2 16h2v2h-2zM8 16h4v8h-4zM16 16h6v2h-6zM16 18h4v6h-4zM26 18h4v2h-4zM22 20h8v2h-8zM2 22h2v2h-2zM22 22h6v4h-6zM4 24h16v2h-16zM16 26h14v2h-14zM26 28h4v2h-4z"], ["#ac6939", "M0 10h2v62h-2z"], ["#d5deee", "M12 16h4v8h-4zM20 18h2v8h-2z"], ["#ff554a", "M10 28h12v2h-12zM4 30h8v2h-8zM16 30h4v8h-4zM2 32h2v2h-2zM8 32h4v6h-4zM26 32h4v2h-4zM22 34h8v2h-8zM22 36h6v2h-6zM2 38h2v2h-2zM8 38h20v2h-20zM4 40h6v2h-6zM22 40h8v2h-8zM26 42h4v2h-4z"], ["#ff7d9c", "M12 30h4v8h-4zM20 30h2v8h-2z"], ["#ff9929", "M0 0h2v2h-2zM4 4h2v2h-2zM0 8h2v2h-2z"], ["#ffd239", "M0 4h2v2h-2z"], ["#ffffff", "M4 16h4v2h-4zM2 18h2v2h-2zM6 18h2v2h-2zM2 20h6v2h-6zM4 22h4v2h-4zM4 32h4v2h-4zM2 34h2v2h-2zM6 34h2v2h-2zM2 36h6v2h-6zM4 38h4v2h-4zM4 48h4v2h-4zM2 50h2v2h-2zM6 50h2v2h-2zM2 52h6v2h-6zM4 54h4v2h-4z"]]],
+"midautumn": [34, 34, [["#acbee6", "M6 32h22v2h-22z"], ["#d56518", "M10 4h14v2h-14zM8 6h4v2h-4zM22 6h4v2h-4zM8 8h2v2h-2zM24 8h2v2h-2zM6 10h2v10h-2zM26 10h2v10h-2zM8 20h2v2h-2zM24 20h2v2h-2zM8 22h4v2h-4zM22 22h4v2h-4zM10 24h14v2h-14z"], ["#ff9929", "M8 0h4v2h-4zM14 0h6v2h-6zM22 0h4v2h-4zM6 2h22v2h-22zM4 4h6v2h-6zM24 4h6v2h-6zM2 6h6v2h-6zM12 6h10v2h-10zM26 6h6v2h-6zM4 8h4v2h-4zM10 8h6v2h-6zM18 8h6v2h-6zM26 8h4v2h-4zM2 10h4v10h-4zM8 10h4v2h-4zM14 10h2v2h-2zM18 10h2v2h-2zM22 10h4v2h-4zM28 10h4v10h-4zM8 12h6v2h-6zM20 12h6v2h-6zM8 14h2v2h-2zM24 14h2v2h-2zM8 16h6v2h-6zM20 16h6v2h-6zM8 18h4v2h-4zM14 18h2v2h-2zM18 18h2v2h-2zM22 18h4v2h-4zM4 20h4v2h-4zM10 20h6v2h-6zM18 20h6v2h-6zM26 20h4v2h-4zM2 22h6v2h-6zM12 22h10v2h-10zM26 22h6v2h-6zM4 24h6v2h-6zM24 24h6v2h-6zM6 26h22v2h-22zM8 28h4v2h-4zM14 28h6v2h-6zM22 28h4v2h-4z"], ["#ffd239", "M16 8h2v4h-2zM12 10h2v2h-2zM20 10h2v2h-2zM14 12h6v2h-6zM10 14h14v2h-14zM14 16h6v2h-6zM12 18h2v2h-2zM16 18h2v4h-2zM20 18h2v2h-2z"], ["#ffffff", "M0 30h34v2h-34z"]]],
+"spring": [30, 62, [["#ac6939", "M10 0h20v2h-20zM28 2h2v60h-2z"], ["#bd2839", "M8 12h2v2h-2zM16 12h2v2h-2zM6 14h2v2h-2zM14 14h2v2h-2zM20 14h2v10h-2zM4 16h2v6h-2zM12 16h2v6h-2zM6 22h2v2h-2zM14 22h2v2h-2zM8 24h2v2h-2zM16 24h2v2h-2z"], ["#ff554a", "M4 12h4v2h-4zM10 12h6v2h-6zM18 12h4v2h-4zM2 14h4v2h-4zM8 14h6v2h-6zM16 14h4v2h-4zM22 14h2v10h-2zM0 16h4v6h-4zM6 16h6v6h-6zM14 16h6v6h-6zM2 22h4v2h-4zM8 22h6v2h-6zM16 22h4v2h-4zM4 24h4v2h-4zM10 24h6v2h-6zM18 24h4v2h-4zM8 30h2v10h-2zM16 30h2v10h-2z"], ["#ffd239", "M12 2h2v6h-2zM8 8h10v2h-10zM6 10h14v2h-14zM6 26h14v2h-14zM8 28h10v2h-10zM12 30h2v14h-2z"]]],
+"valentine": [18, 50, [["#298d5a", "M2 22h4v2h-4zM4 24h4v2h-4zM12 28h4v2h-4zM10 30h4v2h-4z"], ["#4adeff", "M4 38h10v8h-10zM6 46h6v2h-6z"], ["#5a8dee", "M14 38h2v8h-2zM12 46h2v2h-2z"], ["#5aca6a", "M4 14h2v2h-2zM12 14h2v2h-2zM8 16h2v6h-2zM2 20h4v2h-4zM0 22h2v2h-2zM6 22h4v2h-4zM2 24h2v2h-2zM8 24h2v2h-2zM4 26h6v2h-6zM12 26h4v2h-4zM8 28h4v2h-4zM16 28h2v2h-2zM8 30h2v2h-2zM14 30h2v2h-2zM8 32h6v2h-6zM8 34h2v2h-2z"], ["#bd2839", "M4 2h10v2h-10zM2 4h2v4h-2zM12 4h4v4h-4zM6 6h4v2h-4zM2 8h4v2h-4zM10 8h6v2h-6zM4 10h8v2h-8z"], ["#ff554a", "M4 0h10v2h-10zM2 2h2v2h-2zM14 2h2v2h-2zM0 4h2v6h-2zM4 4h8v2h-8zM16 4h2v6h-2zM4 6h2v2h-2zM10 6h2v2h-2zM6 8h4v2h-4zM0 10h4v2h-4zM12 10h6v2h-6zM2 12h14v2h-14zM6 14h6v2h-6z"], ["#ffffff", "M4 36h10v2h-10zM2 38h2v8h-2zM4 46h2v2h-2zM4 48h10v2h-10z"]]]},
+"hats": {
+"valentine": [["#ff7e9c", "M8 -4h72v4h-72z"], ["#a8bce0", "M18 -6h4v2h-4zM20 -8h4v2h-4zM20 -10h4v2h-4zM22 -12h4v2h-4z"], ["#ff5548", "M18 -22h4v2h-4zM24 -22h4v2h-4zM16 -20h14v2h-14zM16 -18h2v2h-2z"], ["#ffffff", "M18 -18h2v2h-2z"], ["#ff5548", "M20 -18h10v2h-10zM16 -16h14v2h-14zM18 -14h10v2h-10zM20 -12h6v2h-6zM22 -10h2v2h-2z"], ["#a8bce0", "M66 -6h4v2h-4zM68 -8h4v2h-4zM64 -10h4v2h-4zM66 -12h4v2h-4z"], ["#ff5548", "M60 -22h4v2h-4zM66 -22h4v2h-4zM58 -20h14v2h-14zM58 -18h2v2h-2z"], ["#ffffff", "M60 -18h2v2h-2z"], ["#ff5548", "M62 -18h10v2h-10zM58 -16h14v2h-14zM60 -14h10v2h-10zM62 -12h6v2h-6zM64 -10h2v2h-2z"]],
+"easter": [["#ffffff", "M20 -24h8v4h-8zM60 -24h8v4h-8zM16 -20h4v20h-4z"], ["#ff7e9c", "M20 -20h8v20h-8z"], ["#ffffff", "M28 -20h4v20h-4zM56 -20h4v20h-4z"], ["#ff7e9c", "M60 -20h8v20h-8z"], ["#ffffff", "M68 -20h4v20h-4zM16 0h16v4h-16zM56 0h16v4h-16z"]],
+"koinobori": [["#ffd23f", "M0 -24h4v4h-4z"], ["#ff9a2e", "M40 -24h8v4h-8z"], ["#ffd23f", "M84 -24h4v4h-4zM0 -20h8v4h-8z"], ["#ff9a2e", "M36 -20h16v4h-16z"], ["#ffd23f", "M80 -20h8v4h-8zM4 -16h8v4h-8z"], ["#5f8ee8", "M32 -16h8v4h-8z"], ["#ff9a2e", "M40 -16h8v4h-8z"], ["#5f8ee8", "M48 -16h8v4h-8z"], ["#ffd23f", "M76 -16h8v4h-8zM8 -12h8v4h-8z"], ["#5f8ee8", "M28 -12h32v4h-32z"], ["#ffd23f", "M72 -12h8v4h-8zM12 -8h8v4h-8z"], ["#5f8ee8", "M20 -8h48v4h-48z"], ["#ffd23f", "M68 -8h8v4h-8z"], ["#5f8ee8", "M4 -4h80v4h-80zM0 0h88v4h-88z"]],
+"midautumn": [["#ffffff", "M20 -24h8v4h-8zM60 -24h8v4h-8zM16 -20h4v20h-4z"], ["#ff7e9c", "M20 -20h8v20h-8z"], ["#ffffff", "M28 -20h4v20h-4zM56 -20h4v20h-4z"], ["#ff7e9c", "M60 -20h8v20h-8z"], ["#ffffff", "M68 -20h4v20h-4zM16 0h16v4h-16zM56 0h16v4h-16z"]],
+"coder": [["#d3deec", "M2 -8h86v6h-86zM-6 -4h8v18h-8z"], ["#8a5ce6", "M-8 12h14v24h-14z"], ["#ffffff", "M-8 12h14v4h-14z"], ["#5bf0a4", "M-4 22h4v6h-4z"], ["#d3deec", "M86 -4h8v18h-8z"], ["#8a5ce6", "M84 12h14v24h-14z"], ["#ffffff", "M84 12h14v4h-14z"], ["#5bf0a4", "M88 22h4v6h-4z"]],
+"halloween": [["#8a5ce6", "M60 -24h12v4h-12zM36 -20h28v4h-28z"], ["#5b36a8", "M64 -20h4v4h-4z"], ["#8a5ce6", "M32 -16h28v4h-28z"], ["#5b36a8", "M60 -16h4v4h-4z"], ["#8a5ce6", "M28 -12h36v4h-36z"], ["#5b36a8", "M64 -12h4v4h-4z"], ["#ff9a2e", "M28 -8h40v4h-40z"], ["#8a5ce6", "M24 -4h44v4h-44z"], ["#5b36a8", "M68 -4h4v4h-4z"], ["#8a5ce6", "M-8 0h104v4h-104z"], ["#ffd23f", "M40 -8h12v4h-12z"]],
+"christmas": [["#ff5548", "M36 -24h24v4h-24zM32 -20h40v4h-40zM28 -16h48v4h-48zM24 -12h36v4h-36z"], ["#b8283c", "M60 -12h4v4h-4z"], ["#ff5548", "M64 -12h16v4h-16zM20 -8h36v4h-36z"], ["#b8283c", "M56 -8h8v4h-8z"], ["#ff5548", "M64 -8h16v4h-16z"], ["#ffffff", "M12 -4h52v8h-52zM68 -2h12v12h-12z"]],
+"birthday": [["#ff7e9c", "M40 -24h8v4h-8zM36 -20h16v4h-16z"], ["#4fdcff", "M36 -16h16v4h-16z"], ["#ffd23f", "M32 -12h24v4h-24z"], ["#4fdcff", "M28 -8h32v4h-32z"], ["#ffd23f", "M24 -4h40v4h-40z"], ["#4fdcff", "M20 0h48v4h-48z"]]},
+"font": {" ": "6000000000000000000000000000000000000", "!": "4000400400400400400400400000400000000", "\"": "6000500500500000000000000000000000000", "#": "7000480480fc0480480480fc0480480000000", "$": "6200700a80a00a00700280280a80700200000", "%": "8000440a404800801002002404a0440000000", "&": "7000300480480300640940880880740000000", "'": "4000400400400000000000000000000000000", "(": "6100200200400400400400400200200100000", ")": "6400200200100100100100100200200400000", "*": "6000000000000200a80700a80200000000000", "+": "6000000000000200200f80200200000000000", ",": "4000000000000000000000000000400400800", "-": "6000000000000000000f80000000000000000", ".": "4000000000000000000000000000400000000", "/": "6080080100100200200200400400800800000", "0": "6000700880880980a80c80880880700000000", "1": "6000200600200200200200200200700000000", "2": "6000700880080080100200400800f80000000", "3": "6000700880080080300080080880700000000", "4": "6000100300300500500900f80100100000000", "5": "6000f80800800800f00080080880700000000", "6": "6000700880800800f00880880880700000000", "7": "6000f80080080100100200200200200000000", "8": "6000700880880880700880880880700000000", "9": "6000700880880880780080080880700000000", ":": "4000000000000400000000000000400000000", ";": "4000000000000400000000000000400400800", "<": "5000000000100200400800400200100000000", "=": "6000000000000000f80000f80000000000000", ">": "5000000000800400200100200400800000000", "?": "6000700880080080100200200000200000000", "@": "80003804409a0aa0aa0aa0aa0b604003c0000", "A": "80001001002802804407c0440820820000000", "B": "7000f80840840840f80840840840f80000000", "C": "7000380440800800800800800440380000000", "D": "7000f00880840840840840840880f00000000", "E": "7000fc0800800800f80800800800fc0000000", "F": "7000fc0800800800f80800800800800000000", "G": "70003804408008008008c08404403c0000000", "H": "7000840840840840fc0840840840840000000", "I": "4000e00400400400400400400400e00000000", "J": "6000080080080080080080880880700000000", "K": "7000840880900a00c00a00900880840000000", "L": "6000800800800800800800800800f80000000", "M": "8000820820c60c60aa0aa0920920920000000", "N": "7000840c40a40a409409408c08c0840000000", "O": "8000380440820820820820820440380000000", "P": "7000f80840840840f80800800800800000000", "Q": "80003804408208208208208a04403a0000000", "R": "7000f80840840840f80900880880840000000", "S": "7000780840800400300080040840780000000", "T": "8000fe0100100100100100100100100000000", "U": "7000840840840840840840840840780000000", "V": "8000820820440440440280280100100000000", "W": "a000888888888550550550220220220000000", "X": "8000820440440280100280440440820000000", "Y": "8000820440440280280100100100100000000", "Z": "7000fc0040080100200200400800fc0000000", "[": "6700400400400400400400400400400700000", "\\": "6800800400400200200200100100080080000", "]": "6700100100100100100100100100100700000", "^": "6000200500880000000000000000000000000", "_": "6000000000000000000000000000000000f80", "`": "5000400200000000000000000000000000000", "a": "6000000000000700080780880880780000000", "b": "6000800800800f00880880880880f00000000", "c": "6000000000000700880800800880700000000", "d": "6000080080080780880880880880780000000", "e": "6000000000000700880f80800880700000000", "f": "5000300400400f00400400400400400000000", "g": "6000000000000780880880880880780080700", "h": "6000800800800b00c80880880880880000000", "i": "4000400000000c00400400400400e00000000", "j": "4000200000000e00200200200200200200c00", "k": "6000800800800880b00c00a00900880000000", "l": "4000c00400400400400400400400600000000", "m": "8000000000000ec0920920920920920000000", "n": "6000000000000b00c80880880880880000000", "o": "6000000000000700880880880880700000000", "p": "6000000000000f00880880880880f00800800", "q": "6000000000000780880880880880780080080", "r": "5000000000000b00c00800800800800000000", "s": "6000000000000700880600100880700000000", "t": "5000400400400f00400400400400300000000", "u": "6000000000000880880880880980680000000", "v": "6000000000000880880500500200200000000", "w": "8000000000000920920aa0aa0440440000000", "x": "6000000000000880500200200500880000000", "y": "6000000000000880880880500500200200c00", "z": "6000000000000f80100200400800f80000000", "{": "7180200200200200400200200200200180000", "|": "4400400400400400400400400400400400000", "}": "7600100100100100080100100100100600000", "~": "6000000000000400a80100000000000000000", "一": "c000000000000000ffe000000000000000000", "专": "c0407fc080080ffe1003fc008190060018000", "事": "c040ffe2482487fc044ffe0447fc0401c0000", "互": "cffe1001001fc2042084087f0010010ffe000", "件": "c2902904fe510c104105fe410410410410000", "作": "c24024047e4a0d2043e42042043e420420000", "倾": "c23e20853e522dea52a52a56a588414422000", "分": "c110110208208404bfa088088108208c30000", "到": "cfe210a20a44afaa10a10afea1021e2e0e000", "刻": "c102fea20a44af8a10a22ac4a082342c2e000", "前": "c208110ffe0007d44547d44547d44444cc000", "动": "c01079007e012f922124124929a2ea204c000", "势": "c210fbc214354e24252442ffc084104618000", "午": "c4007fc440840040ffe040040040040040000", "周": "c3fe2222fa2222fa2022fa28a4fa40280e000", "和": "c0c071e112112fd211231259295211e100000", "场": "c4fc408410e204fe42a44a692c1202204c000", "天": "c7fc040040040ffe0400a00a0110208c06000", "姿": "c44027e0922104288c6080ffe1081f0e0e000", "字": "c040ffe802bfa010020040ffe0400401c0000", "定": "c040ffe8020007fc04024027c2405c083e000", "小": "c0400400402482444444428420400401c0000", "就": "c214f92010ffe8908a8fa8228aaaaaa64e000", "屋": "c7fe4027fe4007fe4885f44205fc420bfe000", "展": "c7fe4027fe4887fe4887fe51050a564982000", "属": "c7fe4027fe4205fc5245fc4207fea2aaf6000", "工": "c7fc040040040040040040040040040ffe000", "干": "c7fc040040040040ffe040040040040040000", "待": "c21047c8102104fec044fe44442440441c000", "息": "c0803f82083f82083f82083f854452a8fa000", "持": "c41047ce104104fe604cfe444424404c1c000", "摸": "c4485fee484fc4846fcc845fe430448d86000", "故": "c220220fbe244224224fa88a88908a8fc6000", "数": "c950590fde324594954214fd4248394c62000", "整": "c110ffe5547d4388554ffe04027c240ffe000", "斜": "c3044a4814f04244224f0621cae4a04204000", "日": "c7fc4044044044047fc4044044044047fc000", "时": "c004f0497e904904f44924924904f0401c000", "景": "c7fc4047fc4047fc040ffe4047fc248cc6000", "月": "c3fc2042043fc2042043fc20440440481c000", "机": "c278248f48248248648748a4824a24a28e000", "气": "c4007fc8007f8000ff800800800a00a004000", "活": "c40c2f00108105fe0100104fc4848848fc000", "消": "c4922540108fe4820fe0824fe482882886000", "演": "c8105fe1028fc4100fc0944fc4948fc986000", "点": "c04007e0400407fc4044047fc000524892000", "特": "c210a7cf10a102fe304efe24422420421c000", "生": "c4404407fc4408400407fc040040040ffe000", "用": "c7fc4444447fc4444447fc44444444484c000", "的": "c220420fbe8c2882892f8a88a882882f8c000", "睡": "ce0ca70a10efea54afee54a54afee1007c000", "续": "c41047c810afec424a8848efe010224cc2000", "翻": "c1b6e12adafb6712a92fb6adaf92a92fb6000", "节": "c110ffe1100007fc084084084098080080000", "觉": "c484248ffe802bfa2082482480a0122e3e000", "跳": "cf289289aaf6c228228b6caaaa28b4ac8e000", "进": "c8484481fe048c485fe448448488a009fe000", "通": "c8fc4280100fec924fe4924fe492a009fe000", "钟": "c4106108fee92492492efe410410610410000", "阵": "ce20afea40a90c90afea10a10efe810810000", "随": "ce10b7ea90a3cc64bbcaa4abcea494093e000", "页": "cffe0407fc4044444444444440a0318c06000", "饭": "c40e6f0a800804fe4c24a2494488694562000", "：": "c000000300300000000000000300300000000"}}</script>
+
+<script>
+// Text is always [English, Chinese]. Strings under `px` are drawn in the device's pixel font;
+// run tools/build_gallery.py after changing one, so that the page has the characters it needs.
+const T = {
+  title: { px: ["Clawd Cubic", "Clawd 小屋"] },
+  lead: ["A pixel companion for the HoloCubic desk display. Clawd stands on the clock and acts out the time, the weather, the festivals and what Claude Code is doing on your computer.",
+    "住在 HoloCubic 桌面小屏里的像素伙伴。Clawd 站在时钟上，跟着时间、天气、节日和电脑上 Claude Code 的状态演小剧场。"],
+  lang: ["中文", "English"], pause: ["Pause films", "暂停动图"], play: ["Play films", "播放动图"],
+  now: ["Right now", "现在"], then: ["At this time of day", "到这个时候"], back: ["Back to now", "回到现在"], time: ["Time of day", "一天中的时间"],
+  year: ["Festivals, soonest first", "节日，近的在前"], nowIn: ["Right now, festival week: ", "现在，节日周："], today: ["Today", "就是今天"], week: ["This week", "就在这一周"], days: [n => n > 1 ? `In ${n} days` : "Tomorrow", n => `还有 ${n} 天`],
+  yours: ["You set the day", "日期由你来填"], birthday: { px: ["Birthday", "生日"] }, date: { px: ["", "月日"] },
+  index: ["Films", "动图目录"], prev: ["Previous", "上一个"], next: ["Next", "下一个"], close: ["Close", "关闭"],
+  foot: [["Every film is recorded from the app’s real code, so the clock in it shows the time of the recording. On-screen text is in Chinese.", "An unofficial fan project. Pixel font: Fusion Pixel, SIL OFL 1.1."],
+    ["动图都由应用的真实代码录制，所以画面里的时钟是录制时设定的时间。", "非官方粉丝作品。像素字体：Fusion Pixel，SIL OFL 1.1。"]],
+};
+// Titles and notes for the sections of actions.md, by English heading, in the order shown here; gap: the index leaves a space before it; rows: its layouts, see ROWS. A section that is missing here still appears, at the end.
+const SECTIONS = {
+  "Scenes": { id: "weather", px: ["Weather", "天气"], note: ["Each sky brings its own digits, outfit and way of passing the time. Without a forecast, Clawd ends up in a half-loaded game world.", "每种天气都有自己的数字颜色、装扮和待机动作。查不到天气时，Clawd 会掉进一个没加载完的游戏世界。"] },
+  "Festival weeks": { id: "festivals", px: ["Festivals", "节日"], note: ["Every festival lasts a week, with decorations beside the clock and now and then a visitor in the sky. On the day itself Clawd usually dresses up and the visitor comes more often. That is the day you see here.", "每个节日过一周：时钟两边摆上装饰，天上偶尔有东西经过。到了当天，Clawd 多半会打扮起来，天上也更热闹。这里录的都是当天。"] },
+  "Events: messages from Claude Code": { id: "claude", gap: true, px: ["While Claude works", "Claude 干活时"], note: ["One look at the desk tells you whether Claude is reading, running commands, waiting for you or done.", "看一眼桌面就知道 Claude 在读文件、跑命令、等你确认，还是已经做完了。"],
+    rows: [["loop", "mood.thinking tool.*", ["Think, act, think again", "想一步，做一步"]], ["axis", "mood.waiting mood.watch mood.asleep", ["Waiting for you", "等你回话"]], ["axis", "mood.nod mood.done mood.beat", ["Done", "做完了"]], ["list", "mood.cancelled mood.error", ["Cut short", "没做完"]]] },
+  "Events: how the work is going": { id: "progress", px: ["How it is going", "工作进展"], note: ["Bricks for the steps of the plan, coffee mugs for the time, small Clawds for the sub-agents: progress you can see from across the room.", "砖墙是计划的进度，咖啡杯是用掉的时间，小 Clawd 是派出去的分身，离得远也看得出进展。"],
+    rows: [["duo", "work.wall work.crew"], ["axis", "work.cups work.tired work.band", ["As the minutes add up", "时间一长"]]] },
+  "Random: general stories": { id: "stories", gap: true, px: ["Stories", "小故事"], note: ["When nothing else is going on, a story of 7 to 10 seconds plays every few minutes, whatever the weather.", "没有别的事时，每隔几分钟演一段 7～10 秒的小故事，什么天气都可能演到。"],
+    rows: [["feature"]] },
+  "Random: stories for one sky": { id: "sky-stories", px: ["Stories for one sky", "天气专属故事"], note: ["You only see these when the weather outside is right.", "外面是这种天气时才看得到。"],
+    rows: [["duo", "snowman kite"]] },
+  "Clock: certain times of day": { id: "times", gap: true, px: ["At set times", "到点就演"], note: ["Clawd keeps to a schedule, from getting up at seven to putting on its nightcap at ten to eleven.", "Clawd 有自己的作息：早上七点起床，晚上十点五十戴上睡帽。"],
+    rows: [["day"]] },
+  "Clock: settling in": { id: "lunch-bedtime", px: ["Lunch and bedtime", "午饭和睡前"], note: ["Lunch takes twenty minutes and going to bed takes ten, with something small happening every now and then.", "午饭要吃二十分钟，睡前要坐十分钟，中间不时有点小动静。"],
+    rows: [["small", "lunch.*", ["Lunch, 12:00 to 12:20", "午饭，12:00～12:20"]], ["small", "bedtime.*", ["Bedtime, 22:50 to 23:00", "睡前，22:50～23:00"]]] },
+  "Random: gestures": { id: "gestures", gap: true, px: ["Gestures", "小动作"], note: ["Every minute or two, on top of whatever pose and outfit Clawd is in.", "每一两分钟一次，叠加在当时的姿势和装扮上。"],
+    rows: [["list"]] },
+  "Idle: poses and sleep": { id: "poses", px: ["Poses and sleep", "姿势和睡觉"], note: ["Clawd changes its pose every few minutes and sleeps from 23:00 to 7:00.", "每几分钟换一个姿势，23 点到早上 7 点睡觉。"] },
+  "Clock: the hop at the minute": { id: "minute", px: ["When the minute turns", "数字翻页时"], note: ["Clawd is standing on the digits when they flip, so it has to jump. Now and then it forgets.", "数字翻页时 Clawd 正站在上面，得跳开。偶尔会忘。"] },
+  "Touch": { id: "touch", px: ["Touch", "摸摸和倾斜"], note: ["The buttons and the tilt sensor reach Clawd too.", "按键和倾斜，Clawd 都有反应。"],
+    rows: [["duo"]] },
+};
+const MOMENTS = [[420, "7:00", ["Gets up", "起床"]], [540, "9:00", ["Strikes the hour", "整点敲钟"]], [671, "11:11", ["Counts the digits", "数数字"]], [720, "12:00", ["Lunch", "午饭"]],
+  [1080, "18:00", ["Off work", "下班"]], [1370, "22:50", ["Bedtime", "准备睡觉"]], [1380, "23:00", ["Asleep", "睡着了"]]];
+
+const $ = id => document.getElementById(id), DATA = JSON.parse($("data").textContent), root = document.documentElement;
+const keep = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+let L = Number(keep("lang") ?? (/^zh/i.test(navigator.language) ? 1 : 0));
+let still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+const order = Object.keys(SECTIONS), rank = s => (order.indexOf(s.key) + 1 || 99);
+const sections = DATA.sections.map((s, i) => ({ id: "s" + i, px: s.title, ...SECTIONS[s.key], ...s })).sort((a, b) => rank(a) - rank(b));
+const films = sections.flatMap(s => s.items.map(f => ({ ...f, col: s.col }))), byName = Object.fromEntries(films.map(f => [f.name, f]));
+const MEDIA = JSON.parse($("media")?.textContent ?? "{}");                 // only in the single file that build_gallery.py --single writes
+const src = f => MEDIA[f.film] ? "data:image/gif;base64," + MEDIA[f.film] : `media/${f.film}.gif`;
+const setHash = url => { try { history.replaceState(null, "", url); } catch {} };   // some previews don't allow it
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
+
+// ------------------------------------------------------------ pixels
+// rows of bits -> two SVG paths: the upper part and the darker lower part, like the digits on the device
+function paths(cells, split) {
+  const d = ["", ""];
+  for (const [x0, rows, width] of cells) rows.forEach((bits, y) => {
+    for (let x = 0; x < width; x++) {
+      let n = 0; while (x + n < width && bits >> (width - 1 - x - n) & 1) n++;
+      if (n) d[y < split ? 0 : 1] += `M${x0 + x} ${y}h${n}v1h-${n}z`;
+      x += n;
+    }
+  });
+  return `<path class="a" d="${d[0]}"/><path class="b" d="${d[1]}"/>`;
+}
+const hex = s => s.match(/.{3}/g).map(h => parseInt(h, 16));
+function pixels(text, full = text) {
+  let x = 0; const cells = [];
+  for (const c of text) { const g = DATA.font[c] ?? DATA.font["?"]; cells.push([x, hex(g.slice(1)), 12]); x += parseInt(g[0], 16); }
+  return `<span class="vh">${full}</span><svg class="px" viewBox="0 0 ${x} 12" aria-hidden="true">${paths(cells, 7)}</svg>`;
+}
+// the 10x17 digits of package/flat.lua
+const DIGITS = [
+  "1fe3ff3ff3873873873873873873873873873873873ff3ff1fe",
+  "0780f81f81f80380380380380380380380380380383ff3ff3ff",
+  "3fe3ff3ff0070070070071ff3ff3fe3803803803803ff3ff3ff",
+  "3fe3ff3ff0070070070070fe0fe0fe0070070070073ff3ff3fe",
+  "3873873873873873873873ff3ff1ff007007007007007007007",
+  "3ff3ff3ff3803803803803fe3ff3ff0070070070073ff3ff3fe",
+  "1ff3ff3ff3803803803803fe3ff3ff3873873873873ff3ff1fe",
+  "3ff3ff3ff00700700700700f01e01c03c038038038038038038",
+  "1fe3ff3ff3873873873871fe1fe1fe3873873873873ff3ff1fe",
+  "1fe3ff3ff3873873873873ff3ff1ff0070070070073ff3ff3fe"].map(hex);
+const hhmm = m => `${String(m / 60 | 0).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+function clock(m) {
+  const cells = [], t = hhmm(m), dot = [0, 0, 0, 0, 7, 7, 7, 0, 0, 0, 7, 7, 7, 0, 0, 0, 0];
+  let x = 0; for (const c of t) { cells.push(c === ":" ? [x, dot, 3] : [x, DIGITS[c], 10]); x += c === ":" ? 5 : 12; }
+  return `<svg class="clock" viewBox="0 0 ${x - 2} 17" shape-rendering="crispEdges" role="img" aria-label="${t}">${paths(cells, 10)}</svg>`;
+}
+
+// ------------------------------------------------------------ pausing: a canvas with the current frame covers the film
+function freeze(img) {
+  img.parentNode.querySelector("canvas")?.remove();
+  if (!still || !img.naturalWidth) return;
+  const c = el("canvas", { width: 320, height: 240 }); c.getContext("2d").drawImage(img, 0, 0); img.after(c);
+}
+const watch = img => { img.addEventListener("load", () => freeze(img)); return img; };
+function setStill(on) {
+  still = on; root.classList.toggle("still", on); $("pause").textContent = T[on ? "play" : "pause"][L];
+  document.querySelectorAll("#live,#main img").forEach(freeze);
+}
+
+// ------------------------------------------------------------ the year: the festivals, each at its next date
+const FESTIVALS = films.filter(f => DATA.icons[f.name]), called = f => f.when[L].split(/, |，/)[0];
+const dayOf = (y, md, more = 0) => new Date(y, (md / 100 | 0) - 1, md % 100 + more);
+const daysTo = d => { const n = new Date(); return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5); };
+// [{ f, day, on }], soonest first. day: the festival itself, none for a birthday and after the last year in the tables; on: its week has begun
+function festivals() {
+  const y = new Date().getFullYear(), next = {};
+  for (const Y of [y, y + 1]) for (const [n, from, to, k] of DATA.years[Y] ?? []) if (!next[n] && daysTo(dayOf(Y, to)) >= 0) next[n] = { day: dayOf(Y, from, -k), on: daysTo(dayOf(Y, from)) <= 0 };
+  return FESTIVALS.map(f => ({ f, ...next[f.name] })).sort((a, b) => (a.day ?? 9e15) - (b.day ?? 9e15));
+}
+const dated = d => d.toLocaleDateString(["en-US", "zh-CN"][L], { month: ["short", "long"][L], day: "numeric" });
+function icon(n) {
+  const [w, h, parts] = DATA.icons[n];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${parts.map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("")}</svg>`;
+}
+let fest = null, year = festivals();                                       // fest: the one that was clicked
+function showYear() {
+  year = festivals();
+  $("year").replaceChildren(...year.map(o => {
+    const b = el("button", { onclick: () => { live = false; fest = o.f; minute = nowMinute(); showDay(); } }, el("i", { innerHTML: icon(o.f.name) }), el("b", { textContent: called(o.f) }),
+      el("span", { className: o.on ? "on" : "", textContent: o.on ? T[daysTo(o.day) ? "week" : "today"][L] : o.day ? dated(o.day) : T.yours[L] }));
+    b.dataset.name = o.f.name; return b;
+  }));
+}
+
+// ------------------------------------------------------------ the light: what the foot of the cube sheds on the desk, in dots of two colours, and the stars. Next to nothing of it is behind the glass, or the glass would not look clear
+// [inner colour, outer colour, how far it reaches, stars] by minute of the day, in step with the strip below, and for the festivals
+const SKYLIGHT = { night: ["#7480ee", "#363c98", .9, 1], dawn: ["#ffd9a0", "#c8623c", 1, 0], day: ["#bfe8ff", "#3e8fc8", .85, 0], dusk: ["#ffb46a", "#b8283c", 1, 0] };
+const HOURS = [[0, "night"], [372, "night"], [412, "dawn"], [470, "day"], [1000, "day"], [1045, "dusk"], [1100, "night"], [1440, "night"]];
+const FESTIVE = { spring: ["#ffd23f", "#ff5548"], valentine: ["#ff7e9c", "#b8283c"], easter: ["#fff3cc", "#5cc86e"], koinobori: ["#4fdcff", "#5f8ee8"], midautumn: ["#fff3cc", "#ff9a2e"],
+  coder: ["#5bf0a4", "#2f8f5b"], halloween: ["#ff9a2e", "#5b36a8"], christmas: ["#ff5548", "#2f8f5b"], birthday: ["#ffd23f", "#8a5ce6"] };
+const numbers = ([a, b, reach, stars]) => [...[a, b].flatMap(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))), reach, stars];
+function lightAt(m, festival) {
+  if (FESTIVE[festival]) return numbers([...FESTIVE[festival], 1, 0]);
+  const i = HOURS.findIndex(h => h[0] > m), [m0, a] = HOURS[i - 1], [m1, b] = HOURS[i], q = (m - m0) / (m1 - m0), B = numbers(SKYLIGHT[b]);
+  return numbers(SKYLIGHT[a]).map((v, k) => v + (B[k] - v) * q);
+}
+const DOT = 4, SPREAD = [0, 2, 1, 3], BAYER = Array.from({ length: 64 }, (_, i) => {      // an 8x8 pattern: which dots light up first
+  let v = 0; for (let k = 0, x = i % 8, y = i >> 3; k < 3; k++, x >>= 1, y >>= 1) v = v * 4 + SPREAD[(x & 1 ^ y & 1) + (y & 1) * 2]; return (v + .5) / 64; });
+const STARS = Array.from({ length: 70 }, (_, i) => { const r = k => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; return [r(1), r(2), r(3), r(4)]; });
+let glow = null, tick = 0, dawning = 0;                                      // glow: the light as it is now, on its way to the one asked for
+function paint() {
+  const c = $("light"), stage = $("stage").getBoundingClientRect(), width = root.clientWidth, top = stage.top + scrollY, height = top + stage.height + 130;
+  const w = Math.floor(width / DOT), h = Math.ceil(height / DOT), [r1, g1, b1, r2, g2, b2, reach, stars] = glow;
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  Object.assign(c.style, { left: -stage.left + "px", top: -top + "px", width: w * DOT + "px", height: h * DOT + "px" });
+  const g = c.getContext("2d"), img = g.createImageData(w, h), d = img.data;
+  const one = (parseFloat(getComputedStyle(document.querySelector(".cube")).scale) || 1) / DOT, cx = (stage.left + stage.width / 2) / DOT, mid = (top + stage.height / 2) / DOT, cy = mid + 152 * one;      // one: a pixel of the cube at full size, cy: the middle of the foot
+  const away = (x, y) => Math.hypot((x - cx) / 450, (y - cy) / (y < cy ? 125 : 135)) / one / reach;      // 0 under the foot, 1 where the light ends
+  const words = [$("title").parentNode, $("pause"), $("lang"), $("read")].map(e => e.getBoundingClientRect());
+  const quiet = (x, y) => words.some(r => x * DOT > r.left - 16 && x * DOT < r.right + 8 && y * DOT > r.top + scrollY - 16 && y * DOT < r.bottom + scrollY + 12);      // no stars among the words
+  const put = (x, y, r, gr, b, a) => { const o = (y * w + x) * 4; d[o] = r; d[o + 1] = gr; d[o + 2] = b; d[o + 3] = a; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const far = away(x, y); if (far >= 1) continue;
+    const v = (1 - far) * (1 - far) * (y < cy && Math.abs(x - cx) < 225 * one ? .3 : 1.2), t = BAYER[y % 8 * 8 + x % 8];
+    if (v * 2.2 - .62 > t) put(x, y, r1, g1, b1, 130); else if (v * 1.7 > t) put(x, y, r2, g2, b2, 130);
+  }
+  if (stars > .02) STARS.forEach(([a, b, k, z], i) => {
+    if ((tick + i * 7) % 23 < 3) return;                                      // it twinkles
+    const x = a * w | 0, y = b * h * .8 | 0; if (k > stars || x < 1 || x > w - 2 || y < 1 || quiet(x, y) || away(x, y) < 1 || Math.hypot((x - cx) / 270, (y - mid) / 210) < one) return;
+    put(x, y, 200, 212, 255, 230 * stars); if (z > .86) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) put(x + i, y + j, 116, 128, 238, 150 * stars);
+  });
+  g.putImageData(img, 0, 0);
+  const rgb = (...v) => v.map(Math.round).join(" ");
+  $("stage").style.setProperty("--glow", `rgb(${rgb(r2, g2, b2)})`); $("stage").style.setProperty("--glass", rgb((r1 + 191) / 2, (g1 + 232) / 2, (b1 + 255) / 2));
+}
+function shine(to) {
+  cancelAnimationFrame(dawning);
+  if (!glow || still) { glow = to; return paint(); }
+  const from = glow, start = performance.now();
+  if (to.every((v, i) => Math.abs(v - from[i]) < .01)) return;
+  const step = now => { const q = Math.min(1, (now - start) / 450), e = q * (2 - q); glow = from.map((v, i) => v + (to[i] - v) * e); paint(); if (q < 1) dawning = requestAnimationFrame(step); };
+  dawning = requestAnimationFrame(step);
+}
+setInterval(() => { if (!still && glow?.[7] > .02 && scrollY < innerHeight && !document.hidden) { tick++; paint(); } }, 350);
+addEventListener("resize", () => glow && paint());
+
+// ------------------------------------------------------------ the day: what Clawd does at a given minute
+const DAY = ["clear", "dance", "plane", "cookie", "ball", "flower", "vacuum", "gum", "box", "sunspot", "peek"], NIGHT = ["night", "firefly", "back", "yawn"];
+const LUNCH = ["lunch.bite", "lunch.tea", "lunch.gulp", "lunch.daze", "lunch.offer"], BED = ["bedtime.nod", "bedtime.sheep", "bedtime.slip"];
+function filmAt(m, weekend, feast) {
+  const turn = (list, every) => list[Math.floor(m / every) % list.length];
+  if (m < 420 || m >= 1380) return "mood.sleeping";
+  if (m < 425) return "wakeup";
+  if (m === 671 || m === 672) return "twin";
+  if (m >= 720 && m < 740) return m < 722 ? "lunch" : m === 739 ? "lunch.last" : turn(LUNCH, 3);
+  if (m >= 1080 && m < 1090 && !weekend) return "offwork";
+  if (m >= 1370) return m < 1372 ? "bedtime" : m === 1379 ? "bedtime.last" : turn(BED, 2);
+  if (m >= 480 && m < 1080 && m % 60 < 2) return "chime";
+  return m < 1080 ? feast ?? turn(DAY, 12) : turn(NIGHT, 12);              // the festivals are filmed by day
+}
+const nowMinute = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+let minute = nowMinute(), live = true, showing = "";
+function showDay() {
+  const weekend = live && [0, 6].includes(new Date().getDay()), feast = live ? year.find(o => o.on)?.f : null;
+  const f = fest ?? byName[filmAt(minute, weekend, feast?.name)] ?? films[0], day = fest && year.find(o => o.f === fest).day;
+  const sky = fest ? f.sky : minute < 390 || minute >= 1080 ? "night" : minute < 450 || minute >= 1020 ? "dusk" : f.sky, asleep = minute < 420 || minute >= 1380;
+  if (showing !== f.film) {
+    showing = f.film; const next = new Image(); next.src = src(f);
+    next.decode().catch(() => {}).then(() => { if (showing === f.film) { $("live").src = next.src; $("stage").dataset.sky = f.sky; } });
+  }
+  $("live").alt = f.text[L]; $("title").dataset.sky = ["night", "dusk"].includes(sky) ? sky : "clear";
+  shine(lightAt(minute, fest?.name ?? (f === feast ? f.name : "")));
+  $("time").value = minute; $("time").setAttribute("aria-valuetext", hhmm(minute) + (fest ? "" : " " + f.text[L])); $("track").style.setProperty("--at", minute / 1439);
+  $("eyes").setAttribute("d", asleep ? "M16 15h8v2h-8zM40 15h8v2h-8z" : "M18 10h4v8h-4zM42 10h4v8h-4z");
+  $("read").dataset.sky = sky;
+  $("read").innerHTML = fest ? pixels(day ? dated(day) : T.birthday.px[L]) : clock(minute);
+  const left = day && daysTo(day), when = fest ? (!day ? T.yours[L] : left > 0 ? T.days[L](left) : T[left ? "week" : "today"][L]) : live && f === feast ? T.nowIn[L] + called(f) : T[live ? "now" : "then"][L];
+  const label = el("small", {}, el("span", { textContent: when }), live ? null : el("button", { textContent: T.back[L], onclick: () => { live = true; fest = null; minute = nowMinute(); showDay(); $("time").focus({ preventScroll: true }); } }));
+  $("read").append(el("div", {}, label, el("p", { textContent: f.text[L] })));
+  [...$("moments").children].forEach((b, i) => b.setAttribute("aria-pressed", !live && !fest && MOMENTS[i][0] === minute));
+  [...$("year").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.name === fest?.name));
+}
+$("time").addEventListener("input", e => { live = false; fest = null; minute = +e.target.value; showDay(); });
+setInterval(() => { if (live && minute !== nowMinute()) { minute = nowMinute(); if (!minute) showYear(); showDay(); } }, 1000);
+
+// the cube turns a little with the pointer, like tilting the device
+if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
+  const cube = $("stage").style;
+  $("stage").addEventListener("pointermove", e => { const r = $("stage").getBoundingClientRect(); cube.setProperty("--tx", ((e.clientX - r.left) / r.width - .5) * 40 + "deg"); cube.setProperty("--ty", (.5 - (e.clientY - r.top) / r.height) * 16 + "deg"); });
+  $("stage").addEventListener("pointerleave", () => { cube.setProperty("--tx", "0deg"); cube.setProperty("--ty", "0deg"); });
+}
+
+// ------------------------------------------------------------ Clawd on the titles
+// Strings of pixels as in the Lua files: 0 is nothing, 1 the first colour. u: how big a pixel is.
+const art = (str, x, y, u, ...colours) => colours.map((c, k) => `<path fill="${c}" d="${str.split(" ").flatMap((row, j) => [...row.matchAll(new RegExp(`${k + 1}+`, "g"))].map(m => `M${x + m.index * u} ${y + j * u}h${m[0].length * u}v${u}h-${m[0].length * u}z`)).join("")}"/>`).join("");
+const box = (x, y, w, h, c) => `<path fill="${c}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`;
+const HEART = "01010 11111 01110 00100", ZED = "1111 0010 0100 1111", RICE = ["00011000 00111100 00111100 01111110 01122110 11222211 11222211", "00011000 00110000 00110000 01110000 01122010 11222211 11222211", "00000000 00100000 01100000 01100000 01120000 11220000 11222000"];
+const later = (what, name, dur, delay, more = "") => `<g style="animation:${name} ${dur}s ${/float|orbit/.test(name) ? "steps(14)" : "steps(1)"} ${-delay}s infinite;${more}">${what}</g>`;
+const note = (x, y, c) => box(x, y + 14, 8, 6, c) + box(x + 6, y, 4, 16, c) + box(x + 6, y, 10, 4, c);
+// What he does on each title. on: over his body and moving with it, off: beside him, eyes: "shut" or "happy" or none, al, ar: how far his arms are lowered, cls: for the styles
+const ACTS = {
+  weather: () => ({ eyes: "none", on: box(0, 14, 88, 4, "#000") + box(10, 14, 28, 16, "#000") + box(50, 14, 28, 16, "#000") + box(14, 18, 8, 4, "#fff") + box(54, 18, 8, 4, "#fff") }),
+  festivals: () => { const n = year.map(o => o.f.name).find(n => DATA.hats[n]); return { on: (DATA.hats[n] ?? []).map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("") }; },
+  claude: () => ({ cls: "types", al: 14, ar: 14, off: box(6, 28, 76, 40, "#d3deec") + box(10, 32, 68, 32, "#8498ba") + box(38, 42, 12, 12, "#fff") + box(-6, 68, 100, 4, "#fff") }),
+  progress: () => ({ on: box(0, 6, 88, 6, "#5f8ee8") + box(38, 6, 12, 6, "#fff") + box(88, 4, 6, 8, "#5f8ee8") + later(box(94, 6, 10, 4, "#5f8ee8") + box(92, 12, 4, 8, "#5f8ee8"), "breathe", .8, 0) }),
+  stories: () => ({ cls: "gum", off: `<g class="bubble">${art("0011100 0122110 1211111 1111111 1111111 0111110 0011100", 0, 0, 6, "#ff7e9c", "#fff")}</g>` }),
+  "sky-stories": () => ({ off: later(later(box(-3, -3, 6, 6, "#ffd23f") + box(-1, -7, 2, 14, "#ffd23f") + box(-7, -1, 14, 2, "#ffd23f"), "flip", .9, 0), "orbit", 7, 0) }),
+  times: () => ({ cls: "taps", off: [["#5bf0a4", -10], ["#ffd23f", 12], ["#4fdcff", -4]].map(([c, x], k) => later(note(96, -6, c), "float", 3.6, k * 1.2, `--x:${x}px`)).join("") }),
+  "lunch-bedtime": () => ({ cls: "eats", ar: -8, off: RICE.map((r, k) => `<g class="act rice" style="animation-delay:${k * 2 - 6}s">${art(r, 84, 0, 4, "#fff", "#343b52")}</g>`).join("") }),
+  gestures: () => ({ cls: "yawns", on: `<g class="act mouth">${box(36, 34, 16, 14, "#000")}</g>` }),
+  poses: () => ({ eyes: "shut", al: 14, ar: 14, on: box(18, -6, 54, 8, "#fff") + box(22, -14, 46, 8, "#5f8ee8") + box(30, -22, 38, 8, "#5f8ee8") + box(44, -28, 34, 8, "#5f8ee8") + box(70, -26, 14, 10, "#5f8ee8") + box(78, -20, 10, 10, "#fff"),
+    off: [0, 1, 2].map(k => later(art(ZED, 98, -8, 4, "#a8bce0"), "float", 4.2, k * 1.4, "--x:26px")).join("") }),
+  minute: () => ({ cls: "hops" }),
+  touch: () => ({ eyes: "happy", off: [[-14, -12], [38, 0], [90, 12]].map(([x, d], k) => later(art(HEART, x, -22, 4, "#ff7e9c"), "float", 2.7, k * .9, `--x:${d}px`)).join("") }),
+};
+function him({ on = "", off = "", eyes = "", al = 0, ar = 0, cls = "" } = {}) {
+  const arm = (x, y, side) => `<g class="arm ${side}">${box(x, 24 + y, 18, 16, "#f78263") + box(x, 38 + y, 18, 2, "#ce5942")}</g>`;
+  const shut = box(12, 24, 16, 4, "#000") + box(60, 24, 16, 4, "#000"), happy = [12, 60].map(x => box(x, 22, 4, 4, "#000") + box(x + 4, 18, 8, 4, "#000") + box(x + 12, 22, 4, 4, "#000")).join("");
+  const look = eyes === "none" ? "" : eyes === "shut" ? shut : eyes === "happy" ? happy : `<g class="open">${box(16, 16, 8, 16, "#000") + box(64, 16, 8, 16, "#000")}</g><g class="shut">${shut}</g>`;
+  return `<svg viewBox="-16 0 120 72" shape-rendering="crispEdges" class="${cls}"><g class="him">${[8, 24, 56, 72].map(x => box(x, 54, 8, 18, "#ce5942")).join("")}
+    <g class="up">${arm(-16, al, "l") + arm(86, ar, "r") + box(0, 0, 88, 56, "#f78263") + box(0, 0, 88, 4, "#ffb294") + box(0, 52, 88, 4, "#ce5942") + look + on}</g></g>${off}</svg>`;
+}
+
+const walker = $("walker");
+let here = null, spot = "track", flight = null, waiting = 0, asked = null;       // here: the section you are reading, spot: where he stands, "track" or the id of a section
+// The section you are reading: the last whose title is above a line a third of the way down. On the last screen the line moves to the bottom, or the last sections would never be reached.
+function reading() {
+  const left = root.scrollHeight - innerHeight - scrollY, line = innerHeight * (.36 + .6 * Math.max(0, 1 - left / (innerHeight * .6)));
+  return sections.findLast(s => $("s-" + s.id).querySelector("h2").getBoundingClientRect().top < line) ?? sections[0];
+}
+// Where on a title he can stand: the most letters under his feet, as far right as possible. In pixels of the font.
+function footing(text, wide) {
+  const tops = []; for (const c of text) { const g = DATA.font[c] ?? DATA.font["?"], rows = hex(g.slice(1)); for (let x = 0; x < parseInt(g[0], 16); x++) tops.push(rows.findIndex(r => r >> (11 - x) & 1)); }
+  let best = { score: -1, x: (tops.length - wide) / 2, y: 0 };
+  for (let x = 0; x + wide <= tops.length; x++) {
+    const feet = [24, 40, 72, 88].flatMap(f => { const a = Math.round(x + f / 120 * wide); return [tops[a] ?? -1, tops[a + 1] ?? -1]; }).filter(t => t >= 0);
+    if (!feet.length) continue;
+    const y = Math.min(...tops.slice(Math.round(x + wide * .2), Math.round(x + wide * .8)).filter(t => t >= 0)), score = feet.filter(t => t === y).length;
+    if (score >= best.score) best = { score, x, y };
+  }
+  return best;
+}
+// His place in the document, and how big he is there
+function place(at) {
+  if (at === "track") { const r = $("track").querySelector("svg").getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, s: r.width / walker.offsetWidth }; }
+  const svg = $("s-" + at).querySelector("h2 svg"), r = svg.getBoundingClientRect(), k = r.height / 12, f = footing(sections.find(s => s.id === at).px[L], walker.offsetWidth / k);
+  return { x: r.left + scrollX + f.x * k, y: r.top + scrollY + f.y * k - walker.offsetHeight, s: 1 };
+}
+const moved = ({ x, y, s }) => `translate(${x}px,${y}px) scale(${s})`;
+function settle() {                                                       // stand still where he belongs
+  flight?.cancel(); flight = null;
+  const on = spot === "track"; walker.hidden = on; $("track").classList.toggle("away", !on);
+  if (on) return;
+  if (walker.dataset.act !== spot + L) { walker.dataset.act = spot + L; walker.innerHTML = him((ACTS[spot] ?? (() => ({})))()); }
+  walker.style.transform = moved(place(spot));
+}
+function hop(to) {
+  if (to === spot) return;
+  walker.hidden = false;
+  const now = walker.getBoundingClientRect(), from = flight ? { x: now.left + scrollX, y: now.top + scrollY, s: now.width / walker.offsetWidth } : place(spot);
+  const end = place(to), view = p => ({ ...p, y: Math.min(Math.max(p.y, scrollY - 90), scrollY + innerHeight + 30) });     // he comes in from the edge of the window and leaves by it
+  const a = view(from), b = view(end), far = Math.abs(b.y - a.y);
+  spot = to;
+  if (still || far < 1 && b.y !== end.y) return settle();
+  flight?.cancel(); $("track").classList.toggle("away", true);
+  delete walker.dataset.act; walker.innerHTML = him({ al: -16, ar: -16 });
+  const high = Math.min(90, 34 + far * .16), N = 20;
+  const f = flight = walker.animate(Array.from({ length: N + 1 }, (_, i) => { const q = i / N; return { transform: moved({ x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q * q * (3 - 2 * q) - high * 4 * q * (1 - q), s: a.s + (b.s - a.s) * q }) }; }), { duration: 420 + Math.min(380, far * .7) });
+  f.onfinish = () => {
+    if (flight !== f) return;
+    settle(); if (spot === "track" || b.y !== end.y) return;
+    // he lands, and the title gives a little
+    walker.firstElementChild.animate([{ transform: "scale(1.1,.78)" }, { transform: "scale(.96,1.06)", offset: .55 }, { transform: "none" }], 260);
+    const down = [{ transform: "translateY(4px)" }, { transform: "translateY(-1px)", offset: .6 }, { transform: "none" }];
+    $("s-" + spot).querySelector("h2 svg").animate(down, 260);
+  };
+}
+function follow() {
+  const s = reading();
+  if (s !== here) {
+    here = s;
+    document.querySelectorAll("#index a").forEach(a => {
+      if (a.hash !== "#s-" + s.id) return a.removeAttribute("aria-current");
+      a.setAttribute("aria-current", "true"); const ul = $("index"); if (ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: a.offsetLeft - 20 });
+    });
+  }
+  const to = $("track").getBoundingClientRect().top > 110 ? "track" : s.id;      // he only leaves the strip when it is about to go
+  if (to !== asked) { asked = to; clearTimeout(waiting); waiting = setTimeout(() => hop(to), 130); }      // not onto every title you rush past
+}
+addEventListener("scroll", follow, { passive: true });
+new ResizeObserver(() => { if (!flight) settle(); follow(); }).observe(document.body);
+walker.addEventListener("click", e => {                                    // petting works here too
+  if (still || flight || !e.target.closest(".him")) return;
+  const svg = walker.firstElementChild, h = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  h.innerHTML = [-14, 38, 90].map(x => art(HEART, x, -30, 4, "#ff7e9c")).join(""); svg.append(h);
+  svg.animate([0, -14, 0, -9, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 520 });
+  h.animate([{ transform: "translateY(10px)", opacity: 1 }, { transform: "translateY(-34px)", opacity: 0 }], { duration: 800, easing: "steps(10)" }).onfinish = () => h.remove();
+});
+
+// ------------------------------------------------------------ one film, large
+let open = 0;
+function show(f) {
+  open = films.indexOf(f); setHash("#" + f.name);
+  $("bigfilm").src = src(f); $("bigfilm").alt = f.text[L];
+  const h = el("h3", { id: "bigname", innerHTML: pixels(f.name) });
+  $("about").dataset.sky = f.sky;
+  $("about").replaceChildren(h, el("p", { textContent: f.text[L] }), el("small", { textContent: f.col[L] + (L ? "：" : ": ") + f.when[L] }));
+  if (!$("big").open) $("big").showModal();
+}
+const step = d => show(films[(open + d + films.length) % films.length]);
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1); $("close").onclick = () => $("big").close();
+$("big").addEventListener("keydown", e => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+$("big").addEventListener("click", e => { if (e.target === $("big")) $("big").close(); });
+$("big").addEventListener("close", () => { $("bigfilm").removeAttribute("src"); setHash(location.pathname + location.search); });
+const fromHash = () => { const f = byName[decodeURIComponent(location.hash.slice(1))]; if (f) show(f); };
+addEventListener("hashchange", fromHash);
+
+// ------------------------------------------------------------ the films of a section, laid out by what they have to tell
+const film = (f, onclick = () => show(byName[f.name]), more) => {
+  const b = el("button", { className: "film", onclick }, watch(el("img", { loading: "lazy", alt: "", width: 320, height: 240, src: src(f) })), more);
+  b.setAttribute("aria-label", f.name); return b;
+};
+const when = f => f.col[0] === "Scene" && f.when[0] === f.name || f.when[0] === "All" ? "" : f.when[L];     // nothing where it would only repeat the name, or say "always"
+const words = (f, tag, more = when(f), name = f.name) => el("div", { className: "text" }, el(tag, { className: "name", innerHTML: pixels(name, f.name) }), el("p", { textContent: f.text[L] }), more ? el("small", { textContent: more }) : null);
+const item = (f, ...kids) => { const li = el("li", {}, ...kids); li.dataset.sky = f.sky; return li; };
+const list = (cls, kids) => el("ul", { className: "row " + cls }, ...kids);
+const line = cls => el("i", { className: cls, innerHTML: '<svg class="tip" viewBox="0 0 4 7" aria-hidden="true"><path d="M0 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z"/></svg>' });
+const startOf = f => { const t = /(\d+):(\d\d)/.exec(f.when[0]); return t && t[1] * 60 + +t[2]; };      // the first time in its "when"
+const plain = cls => (fs, tag) => list(cls, fs.map(f => item(f, film(f), words(f, tag))));
+let first = null;                                                         // the story shown large: any of them, then the one that was clicked
+const ROWS = {
+  grid: plain("grid"), duo: plain("duo"), list: plain("list"),
+  small: (fs, tag) => list("small", fs.map(f => item(f, film(f), words(f, tag, when(f), f.name.split(".").pop())))),      // the title above says the first half of the name
+  loop: (fs, tag) => list("loop", fs.map((f, i) => { const li = item(f, film(f, undefined, line("wire")), words(f, tag)); if (!i) li.style.gridRow = `1/span ${fs.length - 1}`; return li; })),
+  axis: (fs, tag) => list("axis", fs.map(f => { const [at, more = ""] = f.when[L].split(/；|; /); return item(f, el("div", { className: "at", textContent: at }), line("line"), film(f), words(f, tag, more)); })),
+  day: (fs, tag) => list("axis hours", fs.map((f, i) => {
+    const a = startOf(f), long = Math.max(1, (fs[i + 1] ? startOf(fs[i + 1]) : 1440) - a), piece = line("line");
+    piece.style.cssText = `--from:${a / (1440 - long) * 100}%;--long:${1440 / long * 100}%`; piece.replaceChildren();
+    return item(f, el("div", { className: "at", innerHTML: clock(a) }), piece, film(f), words(f, tag));
+  })),
+  feature: (fs, tag) => {
+    const large = el("div"), pick = f => { first = f.name; large.dataset.sky = f.sky; large.replaceChildren(film(f), words(f, tag)); };
+    const thumb = f => {                                                  // a click swaps it with the large one
+      const li = item(f, film(f, () => { const other = thumb(byName[first]); pick(f); li.replaceWith(other); other.firstChild.focus({ preventScroll: true }); }), el("div", { className: "name", innerHTML: pixels(f.name, "") }));
+      li.title = f.text[L]; return li;
+    };
+    first ??= fs[Math.random() * fs.length | 0].name; pick(byName[first]); large.setAttribute("aria-live", "polite");
+    return el("div", { className: "row feature" }, large, el("ul", {}, ...fs.filter(f => f.name !== first).map(thumb)));
+  },
+};
+// rows: [[layout, names, title]]. The names can end in *; without names it takes all that are left. Films that no row takes follow in a grid, so a new action always shows up.
+function layout(s) {
+  let left = s.items.map(f => byName[f.name]); const out = [];
+  for (const [kind, names, title] of [...s.rows ?? [], ["grid"]]) {
+    const wants = names?.split(" ").map(n => n.endsWith("*") ? f => f.name.startsWith(n.slice(0, -1)) : f => f.name === n) ?? [() => true];
+    const fs = wants.flatMap(w => left.filter(w)).filter(f => kind !== "day" || startOf(f) !== null);
+    if (!fs.length) continue;
+    if (kind === "day") fs.sort((a, b) => startOf(a) - startOf(b));
+    left = left.filter(f => !fs.includes(f));
+    if (title) out.push(el("h3", { className: "part", textContent: title[L] }));
+    out.push(ROWS[kind](fs, title ? "h4" : "h3"));
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ the page in one language
+function render() {
+  root.lang = L ? "zh-CN" : "en"; document.title = T.title.px[L];
+  $("title").innerHTML = pixels(T.title.px[L]); $("lead").textContent = T.lead[L];
+  for (const k of ["lang", "prev", "next", "close"]) $(k).textContent = T[k][L];
+  $("time").setAttribute("aria-label", T.time[L]); $("index").setAttribute("aria-label", T.index[L]); $("year").setAttribute("aria-label", T.year[L]);
+  showYear();
+  $("moments").replaceChildren(...MOMENTS.map(([m, t, name]) => el("button", { onclick: () => { live = false; fest = null; minute = m; showDay(); } }, el("b", { textContent: t }), name[L])));
+  $("index").replaceChildren(el("ul", {}, ...sections.map(s => el("li", { className: s.gap ? "gap" : "" }, el("a", { href: "#s-" + s.id }, s.px[L], el("span", { textContent: s.items.length }))))));
+  $("main").replaceChildren(...sections.map(s => {
+    const h = el("h2", { innerHTML: pixels(s.px[L]) }); h.dataset.sky = "clear";
+    return el("section", { id: "s-" + s.id }, h, el("p", { textContent: s.note?.[L] ?? "" }), ...layout(s));
+  }));
+  $("foot").replaceChildren(...T.foot[L].map(t => el("p", { textContent: t })));
+  setStill(still); showDay(); here = null; follow(); settle();
+}
+watch($("live"));
+$("lang").onclick = () => {                                              // the other language is longer or shorter: keep what you are reading where it is
+  const id = "s-" + here.id, top = () => $(id).querySelector("h2").getBoundingClientRect().top, was = spot === "track" ? null : top();
+  L = 1 - L; keep("lang", L); render();
+  if (was !== null) scrollBy({ top: top() - was, behavior: "instant" });
+};
+$("pause").onclick = () => setStill(!still);
+const pages = location.hostname.match(/^(.+)\.github\.io$/);               // on GitHub Pages, link back to the repository
+if (pages) { $("repo").href = `https://github.com/${pages[1]}/${location.pathname.split("/")[1]}`; $("repo").hidden = false; }
+render(); fromHash();
+if (/^#s-/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+</script>
+</body>
+</html>

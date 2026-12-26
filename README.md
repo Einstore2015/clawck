@@ -1,0 +1,111 @@
+# Clawd Cubic
+
+English | [简体中文](README.zh-CN.md)
+
+A pixel-art companion for the HoloCubic desktop display. Clawd stands on top of the clock and acts out little scenes that follow the real time and weather. The app also shows the clock, the weather, your to-dos and what Claude Code is doing on your computer.
+
+On-screen text and the settings page are in Chinese.
+
+## Using it
+
+| Button | Action |
+| --- | --- |
+| Left / Right | Switch pages: home, Claude sessions, weather, to-dos |
+| Up / Down | Pet Clawd; on the to-do page, move the cursor |
+| Hold Up / Down | On the to-do page, check or uncheck an item |
+| HOME | Exit |
+
+The default city is "蘑菇王国" (Mushroom Kingdom). It doesn't exist, so there is never a forecast and Clawd lives in the "lost weather" scene described below. Set a real city to see real weather.
+To-dos, the city, your birthday and the notification light are set on a web page at `http://<device IP>/clawd-cubic`. The app has to be open on the device.
+
+## Idle stories
+
+A short story of 7–9 seconds plays every 2–5 minutes while idle. The director (`director.lua`) draws the next one: chance = weight × freshness. A story that has just played sits out for a while and then gradually recovers, so the same one doesn't keep coming back.
+See [Action design](docs/animation.md) for how the actions are organised, and how to add your own.
+Claude activity, changing pages, tilting the device or petting Clawd stops a story immediately. Stories never run across a minute change, and none play between 23:00 and 07:00, when Clawd is asleep.
+
+Some stories go by the clock instead: Clawd gets out of bed at 7:00, taps the hour with a mallet, has a leisurely lunch from 12:00 to 12:20, throws its laptop away at 18:00 on workdays, celebrates 11:11 and 22:22, and sits there in its nightcap from 22:50, getting sleepier until 23:00.
+
+On clear and partly cloudy nights Clawd watches the moon, which is in its real phase.
+
+Nine festivals, from Lunar New Year to Christmas and your own birthday, each get a [festival week](docs/animation.md#festival-weeks) with decorations beside the clock.
+
+Between stories, Clawd changes its pose every few minutes, and it hops out of the way when the minute turns. While Claude works, the scene follows the tool: a book for reading files, a treadmill for commands, surfing for the web, typing for edits.
+
+| Sitting in the snow | Fighting over a cookie | Forgetting to hop | Claude is searching the web |
+| --- | --- | --- | --- |
+| <img src="docs/media/sit_snow.gif" width="160" alt="Sitting in the snow"> | <img src="docs/media/cookie.gif" width="160" alt="Fighting over a cookie"> | <img src="docs/media/late_clear.gif" width="160" alt="Forgetting to hop"> | <img src="docs/media/tool.web.gif" width="160" alt="Surfing"> |
+
+To see them all, open the [gallery](docs/gallery.html) in a browser. The [action catalog](docs/actions.md) has the same list as text only.
+
+When there is no weather, Clawd moves to the "lost weather" scene. This happens when the city doesn't exist, when the first request fails or takes more than 8 seconds, or when the last successful update is over 3 hours old. It is a game world with a planet whose textures never finished loading and pixels drifting upwards. Clawd keeps bumping a question-mark block to knock some weather out of it, and the wrong thing always drops. Everything returns to normal as soon as the weather is back.
+
+## Connecting Claude Code
+
+```bash
+hooks/install.py --dry-run   # show what would be added
+hooks/install.py             # write to ~/.claude/settings.json, after backing it up
+hooks/install.py --remove    # uninstall
+```
+
+Copy `.env.example` to `.env` and set `CUBIC_HOST` to your device's IP address (or set the `CUBIC_HOST` environment variable to override `.env`). The hooks don't hold Claude up, even when the device is offline.
+They send only a hash of the session ID, the project folder name, the event name and the tool name. Prompts, commands, file paths and output are never sent.
+
+## Development
+
+```bash
+sim/test.sh            # run the automated tests on your computer
+sim/shots.sh           # render every scene to sim/shots/ (or name the ones you want)
+sim/films.sh           # record the stories as GIFs (or name any action, e.g. box:rain sit:snow yawn:night tool.term:clear)
+sim/gallery.sh         # record the GIFs in docs/ again and refresh docs/gallery.html
+tools/build_gallery.py --single   # export the gallery as one file with every GIF inside, to dist/clawd-cubic-gallery.html
+cp .env.example .env    # set CUBIC_HOST for the device scripts below
+tools/deploy.sh        # upload changed files and launch the app
+tools/shot.sh out.png  # capture what the device is showing
+tools/tour.sh          # cycle through the main states and weather on the device
+```
+
+You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, configured like the firmware with 32-bit integers and floats.
+
+| File | Contents |
+| --- | --- |
+| `package/main.lua` | Entry point: main loop, pages, buttons and tilt |
+| `package/gfx.lua` | Palette, font and output to the panel |
+| `package/hires.lua` | The 320x240 indexed-color canvas |
+| `package/flat.lua` | Draws everything: the four pages, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
+| `package/skits.lua` | Idle stories. Add one by adding a table entry; `weight` and `rest` (recovery time in seconds) are optional |
+| `package/director.lua` | The director: decides when to play and which story, and never draws |
+| `package/gestures.lua` | Small random gestures, on top of the current pose. Each lists the parts of the body it uses |
+| `package/moves.lua` | What else Clawd does between stories: resting poses, hops at the minute, one scene per kind of tool |
+| `package/progress.lua` | How the work is going: a brick per step of the plan, coffee mugs for the time, small Clawds for sub-agents, and how a wait or a turn ends |
+| `package/claude.lua` | Turns hook events and `POST status` into session state |
+| `package/weather.lua` | Weather and moon phase from Open-Meteo |
+| `package/festivals.lua` | Festival weeks: their dates, decorations and hats |
+| `package/moon.lua` | The moon: eight pictures, and a formula for the phase when the forecast has none |
+| `package/store.lua` | Settings and to-dos, saved on the device |
+| `package/web.lua` `web.html` | HTTP API and settings page |
+
+### HTTP API
+
+All paths start with `/clawd-cubic/api`. There is no authentication, so use it only on a local network you trust.
+
+`GET state` (`recent` lists the last 10 stories, `doing` the current pose, gesture, hop, tool and progress, `moon` the phase and whether it came from the forecast or the formula, `festival` today's festival), `GET shot`, `POST event`, `POST status`, `POST todos`, `POST config`, `POST show`.
+
+`POST status` tells how a session stands now, from any agent. Send it whenever something changes; every field but `s` may be missing:
+`{"s":"id","p":"project","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
+
+- `doing`: `thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`, or nothing between turns
+- `secs`: how long the turn has run; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
+- As a turn ends, once: `{"s":"id","ended":"done","secs":412}`, or `cancelled` or `error`. When the session closes: `{"s":"id","gone":true}`
+
+- Preview a scene: `POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
+- Play a story: `POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`. `skit` also takes the name of a resting pose or a gesture, if it fits the weather, or of a hop. Gestures wait a few seconds until Clawd has settled, hops wait for the next minute.
+- Show a tool scene: `POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`, with `read`, `term`, `web` or `pen`
+- Show progress: add `"plan":[3,8]`, `"turn":700` (seconds so far) or `"team":2` to that. With `"mood":"waiting"`, `"waited":61`; with `"mood":"done"`, `"took":1500`; or `"mood":"cancelled"`
+- Show the lost weather scene: `POST show {"preview":{"lost":true,"mood":"idle","seconds":60}}`. `sim/lost.lua` records the same scene with the network down.
+- Show a phase of the moon: `POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`. `0` is new, `0.25` first quarter, `0.5` full and `0.75` last quarter.
+- Show a festival: `POST show {"preview":{"kind":"partly","mood":"idle","festival":"halloween","seconds":60}}`, with `spring`, `valentine`, `easter`, `koinobori`, `midautumn`, `coder`, `halloween`, `christmas` or `birthday`. Add `"day":-3` for three days before the day itself. `"festival":false` shows none.
+
+## Credits
+
+The font is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) (SIL OFL 1.1, see `package/font/OFL.txt`), packed by `tools/build_font.py`.
