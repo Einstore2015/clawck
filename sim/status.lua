@@ -71,4 +71,61 @@ for i, kind in ipairs({ "clear", "partly", "fog", "rain", "storm", "snow" }) do
     st()
   end
 end
+
+-- long Chinese session title (>48 bytes, <=96 bytes) is preserved and scrolls cleanly without clipping bleed
+local function band(f, y0, y1, x0, x1)
+  local o = {}
+  for y = y0, y1 do o[#o + 1] = f:sub((y * 320 + x0) * 2 + 1, (y * 320 + x1) * 2) end
+  return table.concat(o)
+end
+local function blank(f, y0, y1, x0, x1, what)
+  n = n + 1
+  local s = band(f, y0, y1, x0, x1)
+  if s ~= string.rep("\0", #s) then error("bleed in " .. what) end
+end
+local title = "这是一个很长的中文会话标题用来测试跑马灯滚动效果"
+eq(#title > 48 and #title <= 96, true, "title length")
+eq(send({ s = "long", p = title, doing = "edit" }).ok, true, "long title status")
+eq(st().sessions[1].project, title, "long title preserved")
+-- Home page marquee (y = 208..231): label "改代码" at [26, 98), gap [98, 110), marquee [110, 294)
+eq(SIM.json("POST", "/api/show", { page = 1, preview = { kind = "clear", hour = 14, festival = false, seconds = 60 } }).ok, true, "home clear")
+run(500); local h0 = SIM.frame
+local h0_lbl, h0_box = band(h0, 208, 231, 26, 98), band(h0, 208, 231, 110, 294)
+blank(h0, 208, 231, 0, 26, "home left margin"); blank(h0, 208, 231, 98, 110, "home label gap"); blank(h0, 208, 231, 294, 320, "home right margin")
+run(3000); local h1 = SIM.frame
+local h1_lbl, h1_box = band(h1, 208, 231, 26, 98), band(h1, 208, 231, 110, 294)
+blank(h1, 208, 231, 0, 26, "home left margin t+3"); blank(h1, 208, 231, 98, 110, "home label gap t+3"); blank(h1, 208, 231, 294, 320, "home right margin t+3")
+eq(h0_lbl, h1_lbl, "home label untouched"); eq(h0_box ~= h1_box, true, "home marquee scrolls")
+-- Claude sessions list page marquee (row 1 y = 28..51): dot [26, 38), gap [38, 48), marquee [48, 212), gap [212, 224), label [224, 296)
+eq(SIM.json("POST", "/api/show", { page = 2 }).ok, true, "sessions page")
+run(500); local c0 = SIM.frame
+local c0_lbl, c0_box = band(c0, 28, 51, 224, 296), band(c0, 28, 51, 48, 212)
+blank(c0, 28, 51, 38, 48, "sessions left gap"); blank(c0, 28, 51, 212, 224, "sessions right gap"); blank(c0, 28, 51, 296, 320, "sessions right margin")
+run(3000); local c1 = SIM.frame
+local c1_lbl, c1_box = band(c1, 28, 51, 224, 296), band(c1, 28, 51, 48, 212)
+blank(c1, 28, 51, 38, 48, "sessions left gap t+3"); blank(c1, 28, 51, 212, 224, "sessions right gap t+3"); blank(c1, 28, 51, 296, 320, "sessions right margin t+3")
+eq(c0_lbl, c1_lbl, "sessions label untouched"); eq(c0_box ~= c1_box, true, "sessions marquee scrolls")
+send({ s = "long", gone = true })
+
+-- a long name starts from its beginning whenever it comes into view, whatever the time; HEAD is how its first 6 characters look
+local function page(p) eq(SIM.json("POST", "/api/show", { page = p, preview = { kind = "clear", hour = 14, festival = false, seconds = 600 } }).ok, true, "page " .. p); run(300) end
+local function list_box() return band(SIM.frame, 28, 51, 48, 192) end
+local function home_box() return band(SIM.frame, 208, 231, 110, 254) end
+send({ s = "short", p = "这是一个很长", doing = "edit" }); page(2); local HEAD = list_box(); send({ s = "short", gone = true })
+page(1)
+for i = 1, 6 do
+  run(1850 * i); send({ s = "at" .. i, p = title, doing = "edit" }); run(300)
+  eq(home_box() == HEAD, true, "starts from the beginning, arrival " .. i); send({ s = "at" .. i, gone = true })
+end
+send({ s = "roll", p = title, doing = "edit" }); run(4000); eq(home_box() == HEAD, false, "has scrolled")
+page(2); eq(list_box() == HEAD, true, "again on the sessions page"); run(4000); eq(list_box() == HEAD, false, "has scrolled there")
+page(1); eq(home_box() == HEAD, true, "again back home"); run(4000)
+send({ s = "roll", p = title, doing = "read" }); run(300); eq(home_box() == HEAD, false, "goes on when only the label changes")
+send({ s = "roll", p = title .. "二", doing = "read" }); run(300); eq(home_box() == HEAD, true, "again with a new name"); run(4000)
+send({ s = "roll", doing = "approval" }); run(3000); send({ s = "roll", doing = "edit" }); run(300); eq(home_box() == HEAD, true, "again after an alert")
+-- past 96 bytes a name is cut at a whole character and says so
+for _, q in ipairs({ { ("字"):rep(32), ("字"):rep(32) }, { ("字"):rep(33), ("字"):rep(31) .. "…" }, { "a" .. ("字"):rep(40), "a" .. ("字"):rep(30) .. "…" }, { ("x"):rep(97), ("x"):rep(93) .. "…" } }) do
+  send({ s = "roll", p = q[1], doing = "edit" }); eq(st().sessions[1].project, q[2], "cut name"); eq(#q[2] <= 96, true, "fits")
+end
+send({ s = "roll", gone = true })
 io.write("ok ", n, " status checks\n")

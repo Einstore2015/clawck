@@ -15,11 +15,13 @@ local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label =
   edit = { "working", "pen" }, writing = { "working", "pen", label = "写东西" }, working = { "working", "term", label = LABEL.working } }
 M.LABEL = LABEL
 
-local function clean(v, n)
+local function clean(v, n, tail)                             -- at most n bytes, whole characters; tail: what marks a cut
   v = tostring(type(v) == "string" and v or ""):gsub("%c", " ")
   if #v > n then
-    v = v:sub(1, n)
+    tail = tail or ""
+    v = v:sub(1, n - #tail)
     while #v > 0 and not u8.len(v) do v = v:sub(1, -2) end
+    v = v .. tail
   end
   return v
 end
@@ -48,7 +50,7 @@ local function find(e, gone)
     M.sessions[id] = s
   end
   s.n, s.seen = n or s.n, t
-  if e.p then s.name = clean(e.p, 48) end
+  if e.p then s.name = clean(e.p, 96, "…") end
   return s
 end
 -- The turn is over: how long it took decides how he celebrates.

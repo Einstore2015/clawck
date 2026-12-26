@@ -25,14 +25,21 @@ int32_t f(uint8_t *d, int32_t x, int32_t y, int32_t w, int32_t h, int32_t c) {
   return 0;
 }]=])
   local c_glyph2 = viper.compile_c([=[
-int32_t f(uint8_t *d, uint16_t *g, int32_t gi, int32_t x, int32_t y, int32_t px, int32_t c) {
-  int32_t i=0; int32_t j=0; int32_t r=0; int32_t o=0;
-  for (i=0;i<px;i++) {
-    r=g[gi*px+i];
+int32_t f(uint8_t *d, uint16_t *g, int32_t gi, int32_t x, int32_t y, int32_t clip, int32_t c) {
+  int32_t i=0; int32_t j=0; int32_t r=0; int32_t o=0; int32_t p=0;
+  int32_t x0=clip&1023; int32_t x1=clip>>10;
+  if (x0<0) { x0=0; }
+  if (x1>320) { x1=320; }
+  for (i=0;i<12;i++) {
+    r=g[gi*12+i];
     if (r!=0 && y+i*2>=0 && y+i*2<239) {
-      o=(y+i*2)*320+x;
-      for (j=0;j<px;j++) {
-        if ((r&(32768>>j))!=0 && x+j*2>=0 && x+j*2<319) { d[o+j*2]=c; d[o+j*2+1]=c; d[o+j*2+320]=c; d[o+j*2+321]=c; }
+      o=(y+i*2)*320;
+      for (j=0;j<12;j++) {
+        if ((r&(32768>>j))!=0) {
+          p=x+j*2;
+          if (p>=x0 && p<x1) { d[o+p]=c; d[o+p+320]=c; }
+          if (p+1>=x0 && p+1<x1) { d[o+p+1]=c; d[o+p+321]=c; }
+        }
       }
     }
   }
@@ -50,11 +57,19 @@ int32_t f(uint8_t *d, int32_t y0, int32_t y1, int32_t s) {
   return 0;
 }]=])
   local function rect(x, y, w, h, c) c_rect(fb, floor(x), floor(y), floor(w), floor(h), c) end
-  local function text(s, cx, y, c)
-    local x = floor(cx) - G.width(s)
-    for _, g in ipairs(G.glyphs(s)) do c_glyph2(fb, G.f12.buf, g[1], x, floor(y), 12, c); x = x + g[2] * 2 end
+  local function text_clip(s, x, y, x0, x1, c)
+    x, y, x0, x1 = floor(x), floor(y), floor(x0), floor(x1)
+    if x0 < 0 then x0 = 0 elseif x0 > 320 then x0 = 320 end
+    if x1 < 0 then x1 = 0 elseif x1 > 320 then x1 = 320 end
+    if x0 >= x1 then return end
+    local clip = x0 | (x1 << 10)
+    for _, g in ipairs(G.glyphs(s)) do
+      if x + 24 > x0 and x < x1 then c_glyph2(fb, G.f12.buf, g[1], x, y, clip, c) end
+      x = x + g[2] * 2
+    end
   end
-  return { rect = rect, text = text,
+  local function text(s, cx, y, c) text_clip(s, floor(cx) - G.width(s), y, 0, 320, c) end
+  return { rect = rect, text = text, text_clip = text_clip,
     clear = function() c_clear(fb, 19200) end,
     slip = function(y0, y1, s) c_slip(fb, y0, y1, s) end,
     present = function() G.present_with(function(out, pal) c_map(out, fb, pal, 76800) end) end,

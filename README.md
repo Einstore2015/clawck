@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A pixel-art companion for the HoloCubic desktop display. Clawd stands on top of the clock and acts out little scenes that follow the real time and weather. The app also shows the clock, the weather, your to-dos and what Claude Code is doing on your computer.
+A pixel-art companion for the HoloCubic desktop display. Clawd stands on top of the clock and acts out little scenes that follow the real time and weather. The app also shows the clock, the weather, your to-dos and what your coding agents are doing in [Kettu](https://www.kettu.sh/) on your computer.
 
 On-screen text and the settings page are in Chinese.
 
@@ -40,16 +40,13 @@ To see them all, open the [gallery](docs/gallery.html) in a browser. The [action
 
 When there is no weather, Clawd moves to the "lost weather" scene. This happens when the city doesn't exist, when the first request fails or takes more than 8 seconds, or when the last successful update is over 3 hours old. It is a game world with a planet whose textures never finished loading and pixels drifting upwards. Clawd keeps bumping a question-mark block to knock some weather out of it, and the wrong thing always drops. Everything returns to normal as soon as the weather is back.
 
-## Connecting Claude Code
+## Connecting Kettu
 
-```bash
-hooks/install.py --dry-run   # show what would be added
-hooks/install.py             # write to ~/.claude/settings.json, after backing it up
-hooks/install.py --remove    # uninstall
-```
+Install `bridges/kettu` as a local plugin in Kettu 0.1.98 or later (**Marketplace → Add → From a folder or file…**). Open the **Clawd Cubic** plugin page, enter and save **Device address** (for example `http://clocteck-cubic.local` or `http://192.168.1.x`) so Kettu allows LAN HTTP access, then click **Send test status**. To track multiple hosts on the same LAN (such as Windows and WSL), install the plugin on each host pointing to the same device.
 
-Copy `.env.example` to `.env` and set `CUBIC_HOST` to your device's IP address (or set the `CUBIC_HOST` environment variable to override `.env`). The hooks don't hold Claude up, even when the device is offline.
-They send only a hash of the session ID, the project folder name, the event name and the tool name. Prompts, commands, file paths and output are never sent.
+It requests only `sessions.summary` and `network.custom`, and sends only a hashed session ID, a display name, activity phase, elapsed seconds, plan counts and subagent count. The display name is the project name by default. If you set **Display name** to **Session title**, session titles are sent to the device instead, over unencrypted HTTP. Prompts, step text and conversation content never leave Kettu.
+
+Other agents can report through `POST status`, see [HTTP API](#http-api).
 
 ## Development
 
@@ -95,6 +92,7 @@ All paths start with `/clawd-cubic/api`. There is no authentication, so use it o
 `{"s":"id","p":"project","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
 
 - `doing`: `thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`, or nothing between turns
+- `p`: the name to show; past 96 bytes it is cut and ends in `…`
 - `secs`: how long the turn has run; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
 - As a turn ends, once: `{"s":"id","ended":"done","secs":412}`, or `cancelled` or `error`. When the session closes: `{"s":"id","gone":true}`
 

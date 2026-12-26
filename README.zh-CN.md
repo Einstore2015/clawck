@@ -5,7 +5,7 @@
 两份内容相同，修改时一起更新；不一致时以英文版为准。
 
 HoloCubic 桌面小屏上的像素风伙伴：Clawd 站在时钟上，跟着真实时间和天气演小剧场，
-同时显示时钟、天气、待办和电脑上 Claude Code 的状态。
+同时显示时钟、天气、待办和电脑上 [Kettu](https://www.kettu.sh/) 里 coding agent 的状态。
 
 ## 使用
 
@@ -43,16 +43,13 @@ Claude 有动静、翻页、倾斜或摸摸都会立刻中断；不会跨分钟�
 取不到天气时（城市不存在，首次请求失败或超过 8 秒没结果，或上次成功已过 3 小时），Clawd 会搬进“天气走丢了”的游戏世界：
 贴图没加载完的星球、往上飘的像素，Clawd 顶问号方块想顶出天气，掉出来的总不对。天气一回来就恢复。
 
-## 接通 Claude Code
+## 接通 Kettu
 
-```bash
-hooks/install.py --dry-run   # 看看会加什么
-hooks/install.py             # 写入 ~/.claude/settings.json，先自动备份
-hooks/install.py --remove    # 卸载
-```
+在 Kettu 0.1.98 或更高版本中，从 **扩展市场 → 添加 → 从文件夹或文件…** 安装 `bridges/kettu`。打开 **Clawd Cubic** 插件页，输入并保存 **设备地址**（例如 `http://clocteck-cubic.local` 或 `http://192.168.1.x`）以允许局域网 HTTP 访问，再点击 **发一条试试** 确认连通。同局域网多端（如 Windows 和 WSL）各自安装并指向同一设备即可自动汇总。
 
-将 `.env.example` 复制为 `.env`，把 `CUBIC_HOST` 设为你的设备 IP（也可用环境变量 `CUBIC_HOST` 临时覆盖）。钩子异步执行，设备不在线也不影响 Claude。
-只发送：会话 ID 的哈希、项目文件夹名、事件名、工具名。不发送提示词、命令、文件路径或输出。
+插件只申请 `sessions.summary` 和 `network.custom`，只发送会话 ID 哈希、显示名称、活动阶段、已用秒数、计划计数和分身数。显示名称默认是项目名；如果把 **显示名称** 设为 **对话标题**，会改为发送会话标题，经未加密的 HTTP 传到设备。提示词、步骤文字和对话内容不会离开 Kettu。
+
+其他 agent 可以用 `POST status` 上报，见 [HTTP 接口](#http-接口)。
 
 ## 开发
 
@@ -98,6 +95,7 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 `{"s":"id","p":"项目","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
 
 - `doing`：`thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`，回合之间不填
+- `p`：显示的名字，超过 96 字节会截断并以 `…` 结尾
 - `secs`：这一轮已经多少秒；`plan`：完成的步数和总步数；`team`：正在跑的分身数；`n`：只增不减的计数，用来丢掉迟到的消息
 - 一轮结束时发一次 `{"s":"id","ended":"done","secs":412}`，也可以是 `cancelled` 或 `error`。会话关闭时发 `{"s":"id","gone":true}`
 

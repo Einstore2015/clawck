@@ -1,0 +1,11 @@
+# Clawd Cubic
+
+In Kettu 0.1.98 or later, add this folder from **Marketplace → Add → From a folder or file…** (or install it through a Kettu agent). On the **Clawd Cubic** plugin page, enter and save **Device address** (for example `http://clocteck-cubic.local` or `http://192.168.1.x`) so Kettu allows LAN HTTP access to that origin. Choose **Display name** to show either **Project name** (default) or **Session title** (falls back to project name when empty). Choose **Send test status**, then **Sync active sessions** to refresh the display. Turn off **Sync session status** to stop sending. On multiple hosts on the same LAN (such as Windows and WSL), install the plugin on each host pointing to the same device to aggregate sessions automatically.
+
+Use a trusted LAN. HTTP is unencrypted. The device receives a truncated SHA-256 session ID, project name (or session title if **Display name** is set to **Session title**), activity or completion state, elapsed seconds, plan counts and subagent count, with a sequence number for ordering. Prompts, step text and conversation content stay in Kettu.
+
+## 中文
+
+在 Kettu 0.1.98 或更高版本中，从「扩展市场 → 添加 → 从文件夹或文件…」添加此目录（或通过 Kettu 助手直接安装）。打开 **Clawd Cubic** 插件页，输入并保存「设备地址」（例如 `http://clocteck-cubic.local` 或 `http://192.168.1.x`）以允许向该局域网地址发起 HTTP 请求。可在「显示名称」中选择「项目名」（默认）或「对话标题」（为空时回退到项目名）。点击「发一条试试」检查连接，点击「立即同步」刷新显示。关闭「同步会话状态」即可停止发送。同局域网多端（如 Windows 和 WSL）各自安装并指向同一设备即可自动汇总状态。
+
+请在可信局域网使用，HTTP 传输未加密。设备仅接收截短的会话 ID 哈希值、项目名（若「显示名称」设为「对话标题」，则会通过局域网明文 HTTP 发送会话标题）、活动或结束状态、已用秒数、计划进度计数、子代理数量和排序序号。不会发送提示词、步骤文本或对话内容。

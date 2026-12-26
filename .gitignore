@@ -12,6 +12,9 @@
 # Exported gallery
 dist/
 
+# Node / Kettu plugin local dev dependencies
+node_modules/
+
 # Python
 __pycache__/
 *.py[cod]

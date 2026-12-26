@@ -517,6 +517,23 @@ return function(G, claude, weather, store, hi, dir)
   local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
   local function left(s, x, y, c) text(s, x + G.width(s), y, c) end
   local function right(s, x, y, c) text(s, x - G.width(s), y, c) end
+  -- A name too long for its box scrolls. It starts from the beginning when it changes, or comes into view (where: which page), not when it only moves.
+  local rolls = setmetatable({}, { __mode = "k" })            -- session -> { name, page, when it started, when it was last drawn }
+  local function marquee(who, where, s, x0, x1, y, c, t)
+    local box = x1 - x0
+    if s == "" or box <= 0 then return end
+    local w = G.width(s) * 2
+    if w <= box then hi.text_clip(s, x0, y, x0, x1, c); return end
+    local r = rolls[who]
+    if not r or r.s ~= s or r.where ~= where or t - r.at > 1 then r = { s = s, where = where, from = t }; rolls[who] = r end
+    r.at = t
+    local period = w + 36
+    local phase = (t - r.from) % (1.2 + period / 32)
+    local off = phase > 1.2 and floor((phase - 1.2) * 16) * 2 or 0
+    local x = x0 - off
+    hi.text_clip(s, x, y, x0, x1, c)
+    if x + period < x1 then hi.text_clip(s, x + period, y, x0, x1, c) end
+  end
   local function small(t, p) p.u = 4; p.x, p.y = p.x or 160, p.y or 214; local B = clawd(p); if feast.hatted() then feast.hat(B, t) end return B end
   local function page_todo(t)
     local l, n = store.todos, 0
@@ -537,7 +554,7 @@ return function(G, claude, weather, store, hi, dir)
       local s, y = l[i], 28 + (i - 1) * 36
       local c, label = TINT[s.state] or SOFT, claude.describe(s)
       if (s.state == "idle" or s.state == "done" or s.state == "error") or t % 0.9 < 0.6 then R(26, y + 6, 12, 12, c) end
-      left(G.fit(s.name ~= "" and s.name or "session", 122 - G.width(label)), 48, y, WHITE); right(label, 296, y, c)
+      marquee(s, "list", s.name ~= "" and s.name or "session", 48, 296 - G.width(label) * 2 - 12, y, WHITE, t); right(label, 296, y, c)
     end
     layer(4); small(t, { eye = blink(t), ly = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 })
   end
@@ -771,9 +788,14 @@ return function(G, claude, weather, store, hi, dir)
     if alert then text(mood == "waiting" and (s and s.state == "waiting" and claude.describe(s) or claude.LABEL.waiting) or mood == "done" and "搞定了" or "出错了", 160, 208, alert.c)
     elseif ACT[act] then
       local label = s and s.state ~= "idle" and claude.describe(s) or claude.LABEL[mood]
-      local name = G.fit(s and s.name or "", 134 - G.width(label))
-      local w = G.width(label) + (name ~= "" and 6 or 0) + G.width(name)
-      left(label, 160 - w, 208, TINT[mood]); right(name, 160 + w, 208, WHITE)
+      local name = s and s.name or ""
+      local lw, nw = G.width(label), G.width(name)
+      local w = lw + (name ~= "" and 6 or 0) + nw
+      if w * 2 <= 268 then
+        left(label, 160 - w, 208, TINT[mood]); right(name, 160 + w, 208, WHITE)
+      else
+        left(label, 26, 208, TINT[mood]); marquee(s, "home", name, 26 + lw * 2 + 12, 294, 208, WHITE, t)
+      end
     else
       local lines = { now.mon .. "月" .. now.day .. "日 " .. ({ "周日", "周一", "周二", "周三", "周四", "周五", "周六" })[now.wday] }
       if env.lost then lines[2] = G.fit(store.city(), 66) .. " 天气走丢了" elseif weather.ok then lines[2] = weather.LABEL[weather.kind] .. " " .. weather.temp .. "°  " .. weather.days[1].lo .. "~" .. weather.days[1].hi .. "°" end
