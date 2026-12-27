@@ -84,7 +84,7 @@ Object.assign(exports, {
 })
 
 /** @typedef {[string, string]} Message */
-/** @typedef {{timer?: number, lastSend: number, ended?: number|string, hash?: Promise<string>}} Tracking */
+/** @typedef {{timer?: number, lastSend: number, sent?: Promise<Message|null>, ended?: number|string, hash?: Promise<string>}} Tracking */
 /** @type {Map<string, Tracking>} */
 const sessions = new Map()
 /** @type {Set<Set<string>>} Live events take precedence over pending list snapshots. */
@@ -126,6 +126,7 @@ function cancel(state) {
 }
 
 async function loadSettings() {
+  const old = config
   try {
     const [address, enabled, mode] = await Promise.all([
       kettu.call('settings.get', 'deviceUrl'),
@@ -140,21 +141,34 @@ async function loadSettings() {
   } catch {
     config = { url: '', enabled: false, endpoint: null, labelMode: 'project' }
   }
-  sessions.forEach(cancel)
-  sessions.clear()
+  await clearDevice(old)
   report(blocked())
 }
 
-/** @param {(n: number) => Promise<object>} makePayload @returns {Promise<Message|null>} */
-async function send(makePayload) {
-  const target = config
+/** Closes on the device what was sent under the old settings. Stops at the first failure: the device is not there.
+ * @param {typeof config} old */
+async function clearDevice(old) {
+  const tracked = [...sessions]
+  sessions.forEach(cancel)
+  sessions.clear()
+  for (const [id, state] of tracked) {
+    if (!state.sent) continue
+    await state.sent
+    if (await forward(id, state, buildGonePayload, old)) return
+  }
+}
+
+/** @param {(n: number) => Promise<object>} makePayload @param {typeof config} [target]
+ * @returns {Promise<Message|null>} */
+async function send(makePayload, target = config) {
+  const current = target === config
   if (!target.endpoint || !target.enabled) return blocked()
   counter = nextCounter(Date.now(), counter)
   /** @type {Message|null} */
   let error = null
   try {
     const payload = await makePayload(counter)
-    if (target !== config) return ['Settings changed', '设置已更改']
+    if (current && target !== config) return ['Settings changed', '设置已更改']
     const { status } = await kettu.call('network.fetch', target.endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -173,10 +187,11 @@ async function send(makePayload) {
   return error
 }
 
-/** @param {string} id @param {Tracking} state @param {(hash:string, n:number) => object} build */
-function forward(id, state, build) {
+/** @param {string} id @param {Tracking} state @param {(hash:string, n:number) => object} build
+ * @param {typeof config} [target] */
+function forward(id, state, build, target) {
   state.lastSend = Date.now()
-  return send(async n => {
+  return state.sent = send(async n => {
     state.hash ??= kettu.call('crypto.sha256', { data: id }).then(result => result.hex.slice(0, 12))
     try {
       return build(await state.hash, n)
@@ -184,7 +199,7 @@ function forward(id, state, build) {
       delete state.hash
       throw error
     }
-  })
+  }, target)
 }
 
 /** @param {SessionInfo} session @param {Tracking} state */

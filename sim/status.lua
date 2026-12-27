@@ -128,4 +128,22 @@ for _, q in ipairs({ { ("字"):rep(32), ("字"):rep(32) }, { ("字"):rep(33), ("
   send({ s = "roll", p = q[1], doing = "edit" }); eq(st().sessions[1].project, q[2], "cut name"); eq(#q[2] <= 96, true, "fits")
 end
 send({ s = "roll", gone = true })
+-- an error has its ten seconds, then a small cross in the corner, whatever the others do, until its session goes on or is forgotten
+SIM.json("POST", "/api/show", { page = 1, preview = false })
+local function cross() local function at(x) local i = (15 * 320 + x) * 2 + 1; return SIM.frame:sub(i, i + 1) end; return at(281) ~= "\0\0" and at(281) == at(293) and at(287) == "\0\0" end
+send({ s = "e", ended = "error" }); run(500); eq(st().mood, "error", "error"); eq(cross(), false, "not while it is on"); run(10000); eq(st().mood ~= "error", true, "had its moment"); eq(cross(), true, "leaves a cross")
+send({ s = "f", doing = "edit" }); run(500); eq(st().mood, "working", "another one is at work"); eq(cross(), true, "and the cross stays"); send({ s = "f", gone = true })
+run(240000); eq(cross(), true, "after minutes"); send({ s = "e", doing = "edit" }); run(500); eq(cross(), false, "goes on"); eq(st().mood, "working", "goes on"); send({ s = "e", gone = true })
+-- one that finishes while another is at work gets a nod, however long it took, and the other one's bricks and cups stay
+send({ s = "e", p = "one", doing = "edit", secs = 400, plan = { 2, 5 } }); send({ s = "f", p = "two", doing = "edit", secs = 1500, plan = { 1, 9 } }); run(25000); send({ s = "e", doing = "edit", secs = 425, plan = { 2, 5 } }); run(21000)
+send({ s = "e", doing = "edit", secs = 446, plan = { 2, 5 } }); send({ s = "f", ended = "done", secs = 1546 }); run(1500)
+eq(st().mood, "done", "shown at once"); eq(doing().act, "nod", "only a nod"); eq(doing().bricks, 2, "bricks stay"); eq(doing().cups, 2, "cups stay"); run(4000); eq(st().mood, "working", "back to work"); eq(doing().bricks, 2, "the same wall")
+send({ s = "e", ended = "done", secs = 451 }); run(500); eq(doing().act, "done", "the last one gets the party"); send({ s = "e", doing = "edit" }); run(500)
+send({ s = "f", doing = "edit" }); send({ s = "g", doing = "question" }); run(500); send({ s = "f", ended = "done", secs = 90 }); run(500); eq(st().mood, "waiting", "waiting for you comes first"); for _, x in ipairs({ "e", "f", "g" }) do send({ s = x, gone = true }) end
+do                                                         -- hours pass without a frame drawn
+  local real, t = millis, 0; millis = function() return t end
+  local c = dofile("/sd/apps/clawd-cubic/claude.lua")(SIM.utf8)
+  c.status({ s = "e", ended = "error" }); eq(c.failed(), false, "fresh"); t = 14400000; c.tick(1); eq(c.failed(), true, "four hours"); t = t + 1; c.tick(1); eq(c.failed(), false, "forgotten"); eq(#c.list(), 0, "forgotten")
+  millis = real
+end
 io.write("ok ", n, " status checks\n")

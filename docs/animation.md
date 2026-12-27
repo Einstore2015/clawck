@@ -207,7 +207,7 @@ From the top, the first one that applies gets the body:
 - **Anything higher interrupts anything lower at once**, and what was interrupted is not made up for. An interrupted story still counts as played.
 - **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, when a turn is called off, in the heat, and while Clawd is curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.
 - **Any interruption ends a random gesture**, even a change of weather, and it is not made up for.
-- **Of several sessions, only one is shown**: waiting for you > error > working > thinking > done. Two that are both busy take turns, at least 20 seconds each, so the wall does not jump about.
+- **Of several sessions, only one is shown**: waiting for you > error > working > thinking > done. Two that are both busy take turns, at least 20 seconds each, so the wall does not jump about. One that finishes while another is at work only gets a nod, about 4.5 seconds, whatever it took. An error is on for 10 seconds, then gives way and leaves a small red cross in the top right corner until something new happens in that session, or for 4 hours.
 - **The text at the bottom always shows the real state.** Many tools finish within a second. The tool scene lingers for a few seconds, the text does not.
 
 ## 5. What the body can do

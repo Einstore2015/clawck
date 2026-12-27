@@ -803,6 +803,7 @@ return function(G, claude, weather, store, hi, dir)
       if td then lines[#lines + 1] = G.fit(td, 136) end
       text(lines[floor(t / 6) % #lines + 1], 160, 208, EDGE)
     end
+    if claude.failed() then art(MARK.error, 280, 14, 2, RED) end      -- a small cross in the corner for a session that failed
   end
   return H
 end

@@ -1,5 +1,5 @@
 -- How the work is going, on top of whatever scene is on. w, from main.lua: { id, plan = { done, total }, turn = seconds so far,
--- team = sub-agents, waited = seconds he has been waiting for you, took = seconds the finished turn took }, each of them may be missing.
+-- team = sub-agents, waited = seconds he has been waiting for you, took = seconds the finished turn took, aside = it finished while another one is at work }, each of them may be missing.
 --   the wall, left of the clock: one brick for each step of the plan, a flag once it is complete
 --   the cups, right of the clock: one more at each of CUPS. After TIRED he can hardly keep his eyes open, after BAND he ties a headband on.
 --   the crew: a small Clawd for each sub-agent, three at most
@@ -19,7 +19,7 @@ return function(K)
   -- Which scene a mood gets. grade(took): claude.lua
   function M.act(mood, w, grade)
     if mood == "waiting" then return (w.waited or 0) >= ASLEEP and "asleep" or (w.waited or 0) >= WATCH and "watch" or mood end
-    return mood == "done" and grade(w.took) or mood
+    return mood == "done" and (w.aside and "nod" or grade(w.took)) or mood
   end
 
   ------------------------------------------------------------ beside the clock
@@ -74,12 +74,13 @@ return function(K)
   end
   -- busy: he is at work; act: the scene that is on
   function M.side(t, dt, w, busy, act)
-    local build, drink = (busy or act == "nod") and w.plan, busy and w.turn or act == "beat" and w.took
+    local build, drink = (busy or act == "nod" and not w.aside) and w.plan, busy and w.turn or act == "beat" and w.took
     if build then wall.plan = w.plan; count(wall, t, (bricks(w.plan)), (w.id or "") .. w.plan[2]) end
     if drink then
       local n = 0; for i, s in ipairs(CUPS) do if drink >= s then n = i end end
       count(cups, t, n, w.id); cups.fresh = n > 0 and drink - CUPS[n] < 40
     end
+    if act == "nod" and w.aside then dt = 0 end           -- what the one at work has piled up stays
     wall.q, cups.q = clamp(wall.q + (build and dt or -dt) * 3, 0, 1), clamp(cups.q + (drink and dt or -dt) * 3, 0, 1)
     if wall.q > 0 then draw_wall(t, (1 - wall.q) * 124) end
     if cups.q > 0 then draw_cups(t, (1 - cups.q) * 100) end

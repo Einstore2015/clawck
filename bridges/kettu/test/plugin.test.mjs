@@ -163,5 +163,39 @@ test('changing labelMode refreshes active sessions with the new label', async ()
   assert.deepEqual(plugin.requests.map(r => r.body.p), ['Cube'])
   plugin.setSetting('labelMode', 'title')
   await plugin.emit('settings.changed', { key: 'labelMode', value: 'title', secret: false })
-  assert.deepEqual(plugin.requests.map(r => r.body.p), ['Cube', 'Fix OTA'])
+  assert.deepEqual(plugin.requests.map(r => r.body.gone ? 'gone' : r.body.p), ['Cube', 'gone', 'Fix OTA'])
+  const counters = plugin.requests.map(r => r.body.n)
+  assert.deepEqual(counters, [...counters].sort((a, b) => a - b))
+})
+
+const change = (plugin, key, value) => {
+  plugin.setSetting(key, value)
+  return plugin.emit('settings.changed', { key, value, secret: false })
+}
+
+test('turning sync off closes finished and busy sessions on the device', async () => {
+  const plugin = load()
+  await plugin.emit('session.turnEnded', { ...end, outcome: 'error' })
+  await plugin.emit('session.activityChanged', { session: { ...session, id: 'b' } })
+  await plugin.emit('session.activityChanged', { session: { ...session, id: 'b', doing: 'edit' } })
+  const sent = plugin.requests.map(r => r.body.s)
+  assert.equal(sent.length, 2)
+  await change(plugin, 'enabled', false)
+  assert.deepEqual(plugin.requests.slice(2).map(r => [r.body.s, r.body.gone]), sent.map(s => [s, true]))
+  await plugin.advance(2000)
+  await change(plugin, 'enabled', false)
+  assert.equal(plugin.requests.length, 4)
+  assert.match((await plugin.hook('view.data', { view: 'connection', locale: 'en' })).text, /Sync disabled$/)
+})
+
+test('a device that does not answer is asked to close only once', async () => {
+  let offline = false
+  const plugin = load({ fetch: () => {
+    if (offline) throw new Error('offline')
+    return { status: 204 }
+  } })
+  for (const id of ['a', 'b', 'c']) await plugin.emit('session.activityChanged', { session: { ...session, id } })
+  offline = true
+  await change(plugin, 'enabled', false)
+  assert.equal(plugin.requests.length, 4)
 })

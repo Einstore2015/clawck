@@ -53,8 +53,11 @@ local function find(e, gone)
   if e.p then s.name = clean(e.p, 96, "…") end
   return s
 end
--- The turn is over: how long it took decides how he celebrates.
-local function over(s, state, secs) s.took = secs and secs * 1000 or s.turn and now() - s.turn or nil; s.turn, s.team, s.label = nil, 0, nil; set(s, state) end
+-- The turn is over: how long it took decides how he celebrates. aside: another one is at work, so it is only a nod.
+local function over(s, state, secs)
+  if s.state ~= state then s.aside = nil; for _, o in pairs(M.sessions) do if o ~= s and BUSY[o.state] then s.aside = true end end end
+  s.took = secs and secs * 1000 or s.turn and now() - s.turn or nil; s.turn, s.team, s.label = nil, 0, nil; set(s, state)
+end
 local function number(v, most) return type(v) == "number" and v >= 0 and math.floor(math.min(v, most)) or nil end
 function M.plan(p)                                          -- { done, total }, or nil
   local d, n = type(p) == "table" and number(p[1], 999), type(p) == "table" and number(p[2], 999)
@@ -118,7 +121,6 @@ function M.tick(day)
   for id, s in pairs(M.sessions) do
     local held, quiet = t - s.since, t - s.seen
     if (s.state == "done" or s.state == "cancelled") and held > 90000 then set(s, "idle")
-    elseif s.state == "error" and held > 180000 then set(s, "idle")
     elseif (s.state == "thinking" or s.state == "working" or s.state == "compact") and quiet > 1200000 then set(s, "idle"); s.team, s.turn = 0, nil end
     if quiet > 14400000 then M.sessions[id] = nil end       -- 4 h without a word
   end
@@ -135,10 +137,14 @@ function M.list()
   end)
   return l
 end
--- The one he shows. Two that are both busy take turns, and not faster than every 20 seconds.
+-- The one he shows. Two that are both busy take turns, and not faster than every 20 seconds. An error has its moment, then it is only a mark, see failed.
 local shown, shown_at
 function M.top()
-  local a = M.list()[1]
+  local a
+  for _, s in ipairs(M.list()) do
+    if not a and (s.state ~= "error" or M.fresh(s)) then a = s
+    elseif a and BUSY[a.state] and s.state == "done" and s.aside and M.fresh(s) then a = s end
+  end
   if a ~= shown then
     if a and shown and M.sessions[shown.id] == shown and BUSY[a.state] and BUSY[shown.state] and now() - shown_at < 20000 then return shown end
     shown, shown_at = a, now()
@@ -150,13 +156,18 @@ function M.grade(took) return took and (took < 60 and "nod" or took >= 1200 and 
 local HOLD = { nod = 4500, done = 9000, beat = 14000 }
 function M.fresh(s)
   local held = now() - s.since
-  return s.state == "cancelled" and held < 5000 or s.state == "done" and held < HOLD[M.grade(s.took and s.took / 1000)]
+  return s.state == "cancelled" and held < 5000 or s.state == "error" and held < 10000 or s.state == "done" and held < HOLD[s.aside and "nod" or M.grade(s.took and s.took / 1000)]
+end
+-- Has a session failed, and nothing happened in it since? It stays so until the session goes on, is closed, or is forgotten in tick.
+function M.failed()
+  for _, s in pairs(M.sessions) do if s.state == "error" and not M.fresh(s) then return true end end
+  return false
 end
 -- What progress.lua draws.
 function M.facts(s)
   if not s then return {} end
   local t = now()
-  return { id = s.id, plan = s.plan, team = s.team, turn = s.turn and (t - s.turn) / 1000, waited = s.state == "waiting" and (t - s.since) / 1000 or nil, took = s.took and s.took / 1000 }
+  return { id = s.id, aside = s.state == "done" and s.aside, plan = s.plan, team = s.team, turn = s.turn and (t - s.turn) / 1000, waited = s.state == "waiting" and (t - s.since) / 1000 or nil, took = s.took and s.took / 1000 }
 end
 
 function M.describe(s)
