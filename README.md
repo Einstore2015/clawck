@@ -70,7 +70,10 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/gfx.lua` | Palette, font and output to the panel |
 | `package/hires.lua` | The 320x240 indexed-color canvas |
 | `package/flat.lua` | Draws everything: the four pages, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
-| `package/skits.lua` | Idle stories. Add one by adding a table entry; `weight` and `rest` (recovery time in seconds) are optional |
+| `package/kit.lua` | Timing functions and props shared by the actions |
+| `package/skits.lua` | Puts the idle stories together and explains their fields. Add one by adding a table entry to one of the files below; `weight` and `rest` (recovery time in seconds) are optional |
+| `package/skits_weather.lua` `skits_any.lua` `skits_timed.lua` | Stories for one sky, for every sky, and started by the clock |
+| `package/stays.lua` | Lunch and bedtime, which go on for minutes |
 | `package/director.lua` | The director: decides when to play and which story, and never draws |
 | `package/gestures.lua` | Small random gestures, on top of the current pose. Each lists the parts of the body it uses |
 | `package/moves.lua` | What else Clawd does between stories: resting poses, hops at the minute, one scene per kind of tool |

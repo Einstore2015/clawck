@@ -15,7 +15,7 @@ local function st() return SIM.ok() end
 local function post(p, b) return SIM.json("POST", p, b) end
 local function show(kind, name, more) local p = { hour = kind == "night" and 21 or 12, kind = kind == "night" and "clear" or kind, mood = "idle", skit = name, seconds = 80000 }; for k, v in pairs(more or {}) do p[k] = v end; return post("/api/show", { page = 1, preview = p }) end
 local function till(sec) while time.getlocal().sec ~= sec do run(50) end end
-local moves = dofile("/sd/apps/clawd-cubic/moves.lua")({ C = {} })
+local moves = SIM.acts("moves")
 
 -- each pose under each sky: there where it fits, on his feet where it doesn't
 for _, m in ipairs(moves.rest) do
@@ -51,4 +51,9 @@ ev("PreToolUse", "AskUserQuestion"); run(400); eq(st().mood, "waiting", "a quest
 ev("PreToolUse", "Bash"); run(400); ev("Stop"); run(400); eq(tool(), nil, "done")
 SIM.run(200000)
 for _, icon in ipairs({ "read", "term", "web", "pen", "team", "nonsense" }) do for _, k in ipairs({ "clear", "rain", "snow" }) do show(k, nil, { mood = "working", tool = icon }); run(1000); eq(tool(), icon, "preview"); show(k); run(300) end end
+-- every kind of tool has a scene of its own; without one he would sit at the laptop and nobody would notice
+local claude = dofile("/sd/apps/clawd-cubic/claude.lua")(SIM.utf8)
+local function scene(icon, from) eq(moves.work[icon] ~= nil, true, "a scene for " .. icon .. ", from " .. from) end
+for t, icon in pairs(claude.TOOL_ICON) do scene(icon, t) end
+for d, v in pairs(claude.DOING) do if v[2] then scene(v[2], d) end end
 io.write("ok ", n, " move checks\n")

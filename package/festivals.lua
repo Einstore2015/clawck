@@ -72,8 +72,7 @@ function M.scenes(K)
   local WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, PINK, LEAFY, PINE, WOOD, RUST, GRAPE, PLUM, CREAM =
     C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.PINK, C.LEAFY, C.PINE, C.WOOD, C.RUST, C.GRAPE, C.PLUM, C.CREAM
   local STEEL, SLATE, BLUE, SOOT, TAN = C.STEEL, C.SLATE, C.BLUE, C.SOOT, C.TAN
-  local function clamp(v, a, b) return v < a and a or v > b and b or v end
-  local function sm(a, s, e) local q = clamp((a - s) / (e - s), 0, 1); return q * q * (3 - 2 * q) end
+  local clamp, sm = K.kit.clamp, K.kit.sm
   local sunk = 0                                           -- how far the side being drawn has gone into the ground
   local function box(x, y, w, h, c) y = y + sunk; if y < BOT then R(x, y, w, min(h, BOT - y), c) end end
   local function put(s, x, y, c, u) u = u or 2; for _, q in ipairs(s.f) do box(x + q[1] * u, y + q[2] * u, q[3] * u, q[4] * u, c[q[5]]) end end

@@ -23,9 +23,10 @@ for _, t in ipairs({ "read", "term", "web", "pen" }) do show({ kind = "cloudy", 
 show({ kind = "cloudy" }); SIM.run(6000)
 for _, p in ipairs({ "sit", "flop", "belly", "back" }) do show({ kind = "cloudy", skit = p }); eq(hat(), true, p) end
 show({ kind = "cloudy", skit = "vacuum" }); SIM.run(1500); eq(SIM.ok().skit, "vacuum", "playing"); eq(hat(), false, "a story needs his head"); SIM.run(12000); eq(hat(), true, "back on")
+show({ kind = "cloudy", skit = "lunch" }); SIM.run(1500); eq(SIM.ok().skit, "lunch", "lunch"); eq(hat(), true, "he eats with it on"); show({ kind = "cloudy" })
 for page = 2, 4 do SIM.json("POST", "/api/show", { page = page }); SIM.run(500); n = n + 1; assert(SIM.frame:find(RED, 1, true), "small on page " .. page) end
 -- Every sky draws, and no gesture reaches for the top of his head.
-local head = {}; for _, g in ipairs(dofile("/sd/apps/clawd-cubic/gestures.lua")({ C = {} })) do for _, p in ipairs(g.uses) do if p == "head" then head[g.name] = true end end end
+local head = {}; for _, g in ipairs(SIM.acts("gestures")) do for _, p in ipairs(g.uses) do if p == "head" then head[g.name] = true end end end
 for _, k in ipairs({ "clear", "partly", "cloudy", "fog", "drizzle", "rain", "storm", "snow" }) do
   show({ kind = k })
   for _ = 1, 900 do SIM.run(500); SIM.date.min = millis() // 60000 % 59 + 1; local g = SIM.json("GET", "/api/state").doing.gesture; if g and head[g] then error(g .. " in a hat, " .. k) end end

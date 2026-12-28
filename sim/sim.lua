@@ -115,6 +115,9 @@ http = { get = function(url, _, cb)
         sunrise = { "2026-12-24T07:33", "", "" }, sunset = { "2026-12-24T16:54", "", "" }, moon_phase = w.moon or { 0.505, 0.544, 0.583 } } }))
   end)
 end }
+-- One of the modules that hold actions, without a screen: only for the names, times and skies in its lists.
+function SIM.kit() return dofile(DEV .. "/kit.lua") end
+function SIM.acts(name) return dofile(DEV .. "/" .. name .. ".lua")({ C = {}, kit = SIM.kit(), shape = function() end }) end
 function SIM.run(ms)
   local stop = clock + ms
   while true do

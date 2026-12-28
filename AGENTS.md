@@ -1,0 +1,41 @@
+# AGENTS.md
+
+Clawd Cubic is a Lua app for a small device. Clawd and everything around him are drawn in code, with rectangles, 20 times a second. There are no image frames.
+
+## Read first
+
+- `docs/animation.md`: how actions are designed, what Clawd's body can do, how to add an action, and the checklist before a commit.
+- The top of the file you are about to change: it explains the fields.
+
+## Where things go
+
+| What | File in `package/` |
+| --- | --- |
+| Timing functions, and props that more than one file of stories needs | `kit.lua` |
+| Story for one sky, for every sky, started by the clock | `skits_weather.lua`, `skits_any.lua`, `skits_timed.lua` |
+| Something that goes on for minutes, such as lunch | `stays.lua` |
+| Random gesture | `gestures.lua` |
+| Resting pose, hop at the minute, tool scene | `moves.lua` |
+| Scene for how the work is going | `progress.lua` |
+| Festival | `festivals.lua` |
+| Weather scene, the body itself, what wins when several things happen | `flat.lua` |
+
+`skits.lua` only puts the stories together and explains their fields.
+
+## Rules
+
+- **Do not copy helpers.** Take `sm`, `arc`, `span`, `lerp`, `blink` and the like from `kit.lua`. If a second file of stories needs a prop, move it there.
+- **`dofile` does not cache.** Load a module once and pass it on, or the device holds it twice.
+- **Keep files whole.** Split one only past 400 lines or so, or when a single action passes 200. One file per story is too fine.
+- **`flat.lua` is the exception.** Do not split, reorder or tidy it on your own initiative: the steps in `H.draw` depend on their order. It holds about 135 of the 200 local variables Lua allows; near 170, put the colours in one table first. Move the weather scenes out only when they are being reworked anyway.
+- **Say it in a field.** An action states what it needs, such as `alert`, `hat` or `still`. Do not have `flat.lua` guess from a colour or compare names.
+- **Drawing code need not be fully readable to people.** They judge an action by its film in `docs/gallery.html`. Do not reformat or annotate old actions for that reason alone.
+- **New actions get the few comments they need**: one line on what happens, a short note at each turn in the story, and the reason for any number or condition that looks odd. Do not explain line by line.
+- Docs are in English with a `.zh-CN.md` copy. Update both together.
+
+## Check
+
+- `sim/test.sh` after every change.
+- `sim/films.sh name:sky` films an action to `sim/shots/`. Look at it before you call it done.
+- When only the code should change and not the picture, compare film hashes from before and after, see section 11 of `docs/animation.md`.
+- `tools/deploy.sh` uploads to the real device and restarts the app. Only run it when the user asks.

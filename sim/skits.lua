@@ -31,7 +31,7 @@ local function show(skit)
     mood = tool and "working" or mood or not timed and "idle" or nil, tool = tool, skit = skit, seconds = 120,
     plan = work and work.plan, turn = work and work.turn, team = work and work.team, waited = work and work.waited, took = work and work.took } }).ok, skit)
 end
-local gesture; for _, g in ipairs(dofile("/sd/apps/clawd-cubic/gestures.lua")({ C = {} })) do gesture = gesture or g.name == name end
+local gesture; for _, g in ipairs(SIM.acts("gestures")) do gesture = gesture or g.name == name end
 local lead = {}
 if gesture then                                                                     -- it waits until he has settled; film the half second before it
   show(base); SIM.run(3500); show(name)

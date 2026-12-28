@@ -1,0 +1,54 @@
+-- What the actions are made of: timing, and the props that more than one file of stories needs.
+-- Take them from here, do not write them again: local sm, arc = K.kit.sm, K.kit.arc
+-- A prop that only one file uses stays in that file.
+local M = {}
+local floor, sin, cos, exp, abs, max, min = math.floor, math.sin, math.cos, math.exp, math.abs, math.max, math.min
+
+------------------------------------------------------------ timing. a: seconds since the action started, s and e: when a part of it starts and ends
+local function clamp(v, a, b) return v < a and a or v > b and b or v end
+local function lerp(a, b, q) return a + (b - a) * clamp(q, 0, 1) end                                         -- never past either end
+local function sm(a, s, e) local q = clamp((a - s) / (e - s), 0, 1); return q * q * (3 - 2 * q) end          -- 0..1, soft ends
+M.clamp, M.lerp, M.sm = clamp, lerp, sm
+function M.span(a, s, i, o, e) return sm(a, s, i) * (1 - sm(a, o, e)) end                                    -- up, hold, down
+function M.arc(a, s, e) return a > s and a < e and sin((a - s) / (e - s) * 3.14159) or 0 end                 -- one hop
+function M.spring(q, n) return q > 0 and n * exp(-q * 5) * cos(q * 16) or 0 end                              -- something that has been hit, q: seconds since then
+function M.track(a, k)                                                                                       -- { time, x, time, x, ... } -> x, moving
+  if a <= k[1] then return k[2], false end
+  for i = 1, #k - 3, 2 do if a < k[i + 2] then return lerp(k[i + 1], k[i + 3], sm(a, k[i], k[i + 2])), k[i + 1] ~= k[i + 3] end end
+  return k[#k], false
+end
+function M.blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
+function M.blink_story(a) return a % 2.7 > 2.55 and "blink" or "open" end                                    -- in a story he blinks more often
+function M.breathe(a) return sin(a * 2.6) > 0.2 and 2 or 0 end
+
+------------------------------------------------------------ props. B: where Clawd's parts ended up
+function M.props(K)
+  local R, art, C, TOP = K.R, K.art, K.C, K.TOP
+  local WHITE, SOFT, CYAN, PINK, VIOLET = C.WHITE, C.SOFT, C.CYAN, C.PINK, C.VIOLET
+  local P = {}
+  function P.line(x1, y1, x2, y2, c, w)
+    local n = max(1, floor(max(abs(x2 - x1), abs(y2 - y1)) / 4))
+    for i = 0, n do R(lerp(x1, x2, i / n), lerp(y1, y2, i / n), w or 2, w or 2, c) end
+  end
+  function P.disc(x, y, r, c) for k = -r, r - 4, 4 do local w = (r * r - (k + 2) * (k + 2)) ^ 0.5; R(x - w, y + k, w * 2, 4, c) end end
+  function P.burst(x, y, a, s, c, n)                                     -- short ring of sparks
+    local q = (a - s) / 0.45
+    if q > 0 and q < 1 then for i = 1, n or 6 do local g = i * 6.283 / (n or 6); R(x + cos(g) * (8 + q * 22), y + sin(g) * (8 + q * 18), q < 0.6 and 6 or 4, q < 0.6 and 6 or 4, c) end end
+  end
+  function P.above(x, y, w, h, c) if y < TOP then R(x, y, w, min(h, TOP - y), c) end end      -- cut off by the digits
+  function P.note(x, y, c, two) R(x, y + 14, 8, 6, c); R(x + 6, y, 4, 16, c); R(x + 6, y, 10, 4, c); if two then R(x + 14, y, 4, 12, c); R(x + 8, y + 12, 8, 6, c) end end
+  local ZED = K.shape("1111 0010 0100 1111")
+  function P.zzz(a, B) for k = 0, 2 do local p = (a * 0.4 + k / 3) % 1; if p < 0.93 then art(ZED, B.L - 6 - p * 50, B.top - 6 - p * 40, p < 0.4 and 2 or 4, SOFT) end end end
+  function P.sweat(B, a) local p = a * 1.6 % 1; R(B.R - 8, B.top + 4 + p * 16, 4, 8, CYAN) end
+  function P.mouth(B, w, h) R(B.cx - w / 2, B.ey + 22, w, h, 0); if h > 6 then R(B.cx - w / 2 + 2, B.ey + 18 + h, w - 4, 4, PINK) end end
+  function P.bang(x, y, c) R(x - 2, y - 18, 6, 12, c); R(x - 2, y - 4, 6, 4, c) end
+  function P.bug(x, y, dir, a, run)
+    x = floor(x)
+    for i = 0, 2 do R(x - 12 + i * 10, y - 4 - (run and (floor(a * 14) + i) % 2 * 2 or 0), 4, 4, SOFT) end
+    R(x - 16, y - 18, 32, 14, VIOLET); R(x - 10, y - 24, 20, 6, VIOLET); R(x - 10, y - 24, 20, 2, SOFT)
+    R(x + dir * 9 - 4, y - 18, 8, 8, WHITE); R(x + dir * 11 - 2, y - 16, 4, 4, 0)
+    R(x + dir * 12 - 1, y - 30, 2, 10, SOFT); R(x + dir * 14 - 2, y - 32, 4, 4, SOFT)
+  end
+  return P
+end
+return M

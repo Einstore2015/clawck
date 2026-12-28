@@ -250,15 +250,17 @@ Clawd is a box with stubby arms and four short legs, so some things can't be rea
 | A pose | Idle, hold | `rest` in `moves.lua` | `skies` `pose` `front` |
 | A kind of hop | Clock, gesture | `hops` in `moves.lua` | `skies` `weight` `rest` `dur` `up` |
 | A tool scene | Event, hold | `work` in `moves.lua`; `claude.lua` sorts the tools | `pose` `front` `still` |
-| A scene for how long something took, or something beside the clock | Event, hold | `progress.lua` | `own` `c` `pose` `front` |
+| A scene for how long something took, or something beside the clock | Event, hold | `progress.lua` | `own` `pose` `front`; `alert` and `c` if the clock should make way for it |
 | A random gesture | Random, gesture | `gestures.lua` | `uses` `dur` `pose` `front` |
-| A story for one sky | Random, story | `weather.<kind>` in `skits.lua` | `dur` `pose` `back` `front` |
-| A general story | Random, story | `any` in `skits.lua` | Same, plus `when` if it needs certain digits |
+| A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` | `dur` `pose` `back` `front` |
+| A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
 | A weather scene | Scene | `WX` in `flat.lua`, colours in `family` | `back` `pose` `front` `fall` |
-| A timed story | Clock, story | `timed` in `skits.lua` | As above, plus `at`, which says when |
-| A stay | Clock, hold | `timed` in `skits.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
+| A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
+| A stay | Clock, hold | `stays.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
 
-Each file explains its fields at the top.
+Each file explains its fields at the top; for all stories and stays that is `skits.lua`.
+
+Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so, or a single action past 200, split it; one file per story is too fine.
 
 ### How to write it
 
@@ -337,7 +339,8 @@ Stories and gestures also wait for the right moment:
 | File | Responsible for | Not responsible for |
 | --- | --- | --- |
 | `director.lua`, the director | When to play and which story | How anything is drawn, or the timing inside a story |
-| `skits.lua`, the stories | Their own poses, props and timing | When their turn comes |
+| `kit.lua`, the kit | Timing functions, and props that more than one file of stories needs | Any action |
+| `skits.lua` `skits_*.lua` `stays.lua`, the stories | Their own poses, props and timing | When their turn comes |
 | `gestures.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
 | `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |

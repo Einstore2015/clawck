@@ -4,17 +4,15 @@
 --   the cups, right of the clock: one more at each of CUPS. After TIRED he can hardly keep his eyes open, after BAND he ties a headband on.
 --   the crew: a small Clawd for each sub-agent, three at most
 -- acts: scenes that depend on how long something took. own: they run on their own clock, a: seconds since they started
+--   alert = true: the clock sinks, he walks up close and a big sign comes up, all in the colour c; sign: he brings a sign of his own
+--   Without alert it is played on top of the clock like any other scene.
 return function(K)
   local R, art, C, TOP, BOT, HOME, MARK = K.R, K.art, K.C, K.TOP, K.BOT, K.HOME, K.MARK
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
   local M = {}
   local CUPS, TIRED, BAND = { 120, 300, 600, 900, 1200, 1800 }, 600, 1200
   local WATCH, ASLEEP = 60, 300                            -- seconds until he sits down with his watch, until he nods off
-  local function clamp(v, a, b) return v < a and a or v > b and b or v end
-  local function lerp(a, b, q) return a + (b - a) * clamp(q, 0, 1) end
-  local function sm(a, s, e) local q = clamp((a - s) / (e - s), 0, 1); return q * q * (3 - 2 * q) end
-  local function arc(a, s, e) return a > s and a < e and sin((a - s) / (e - s) * PI) or 0 end
-  local function blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
+  local clamp, lerp, sm, arc, blink = K.kit.clamp, K.kit.lerp, K.kit.sm, K.kit.arc, K.kit.blink
 
   -- Which scene a mood gets. grade(took): claude.lua
   function M.act(mood, w, grade)
@@ -129,7 +127,7 @@ return function(K)
   local FACE = K.shape("00111100 01222210 12222221 12222221 12222221 12222221 01222210 00111100")
   local ZED = K.shape("1111 0010 0100 1111")
   M.acts = {
-    watch = { own = true, c = C.GOLD,                      -- waiting for a while: he sits down and looks at his watch
+    watch = { own = true, alert = true, c = C.GOLD,                      -- waiting for a while: he sits down and looks at his watch
       pose = function(a)
         local c = a % 8
         local hi = c > 5.4 and c < 7.4
@@ -143,7 +141,7 @@ return function(K)
         for k = 1, 2 do R(x + 15 + sin(a * 0.1 + 2) * k * 3, y + 15 - cos(a * 0.1 + 2) * k * 3, 2, 2, C.RED) end
         R(x + 15, y + 15, 2, 2, 0)
       end },
-    asleep = { own = true, c = C.GOLD, sign = true,        -- waiting for ages: asleep, but the sign stays up
+    asleep = { own = true, alert = true, c = C.GOLD, sign = true,        -- waiting for ages: asleep, but the sign stays up
       pose = function(a) local c = a % 9; return { x = 104, duck = 20, sq = c > 7.8 and 2 or 8 + sin(a * 1.4) * 4, al = 8, ar = -4, rx2 = 6, eye = c > 7.9 and c < 8.7 and "half" or "shut", lx = 6 } end,
       front = function(a, B, _, _, mark)
         local c = a % 9
@@ -161,7 +159,7 @@ return function(K)
       front = function(a, B)
         if a > 1 then local u = a < 1.1 and 2 or 4; art(MARK.done, B.L - 40 - 4.5 * u, B.top + 6 - 3 * u - (a > 1.1 and floor(a * 3) % 2 * 2 or 0), u, C.MINT) end
       end },
-    beat = { own = true, c = C.MINT,                       -- a long haul: he jumps for joy until his legs give way
+    beat = { own = true, alert = true, c = C.MINT,                       -- a long haul: he jumps for joy until his legs give way
       pose = function(a)
         if a < 2.7 then local c = a % 0.9 / 0.9; local u = c < 0.75 and 4 * (c / 0.75) * (1 - c / 0.75) or 0; return { x = 116, up = u * (34 - a * 8), al = u > 0.05 and -34 or -10, ar = u > 0.05 and -34 or -10, eye = a < 1.8 and "happy" or "half", sq = c > 0.75 and 6 or 0 } end
         local q, c = sm(a, 2.7, 3.1), a % 5

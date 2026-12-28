@@ -9,12 +9,10 @@
 -- skies, weight and rest work as in director.lua.
 return function(K)
   local R, C, TOP = K.R, K.C, K.TOP
-  local floor, sin, cos, exp, max, min = math.floor, math.sin, math.cos, math.exp, math.max, math.min
+  local floor, sin, cos, max, min = math.floor, math.sin, math.cos, math.max, math.min
   local SKIN, LITE, DEEP, WHITE, SOFT, CYAN, PINK, VIOLET = C.SKIN, C.LITE, C.DEEP, C.WHITE, C.SOFT, C.CYAN, C.PINK, C.VIOLET
   local QUIET, SOME, LOUD = { 1, 1200 }, { 0.7, 1800 }, { 0.4, 3600 }    -- weight and rest: the bigger the movement, the rarer
-  local function sm(a, s, e) local q = max(0, min(1, (a - s) / (e - s))); return q * q * (3 - 2 * q) end
-  local function span(a, s, i, o, e) return sm(a, s, i) * (1 - sm(a, o, e)) end
-  local function arc(a, s, e) return a > s and a < e and sin((a - s) / (e - s) * 3.14159) or 0 end
+  local span, arc, spring = K.kit.span, K.kit.arc, K.kit.spring
   local function to(P, k, v, q) local w = P[k] or 0; P[k] = w + (v - w) * q end      -- pull one part toward v
   local function add(P, k, v) P[k] = (P[k] or 0) + v end
   local function mouth(B, w, h)
@@ -111,7 +109,7 @@ return function(K)
       end
     end })
 
-  local function dip(a) local q = a - 1.05; return q > 0 and 12 * exp(-q * 5) * cos(q * 16) or 0 end
+  local function dip(a) return spring(a - 1.05, 12) end
   new("stomp", 2.6, LOUD, { "feet", "body" }, { dip = dip,               -- are they loose? two digits give way and spring back
     pose = function(P, a)
       add(P, "up", 26 * arc(a, 0.7, 1.05) - dip(a)); add(P, "sq", 10 * arc(a, 0.4, 0.75) + 12 * span(a, 1.05, 1.08, 1.12, 1.3))

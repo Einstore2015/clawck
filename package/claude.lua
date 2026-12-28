@@ -13,7 +13,7 @@ local BUSY = { thinking = true, working = true, compact = true }
 local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label = "等模型" }, waiting_background = { "thinking", label = "等后台" }, compacting = { "compact" },
   approval = { "waiting" }, question = { "waiting", ask = true }, read = { "working", "read" }, search = { "working", "read" }, execute = { "working", "term" }, fetch = { "working", "web" },
   edit = { "working", "pen" }, writing = { "working", "pen", label = "写东西" }, working = { "working", "term", label = LABEL.working } }
-M.LABEL = LABEL
+M.LABEL, M.TOOL_ICON, M.DOING = LABEL, TOOL_ICON, DOING
 
 local function clean(v, n, tail)                             -- at most n bytes, whole characters; tail: what marks a cut
   v = tostring(type(v) == "string" and v or ""):gsub("%c", " ")

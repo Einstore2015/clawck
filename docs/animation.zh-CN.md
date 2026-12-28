@@ -252,15 +252,17 @@ flowchart LR
 | 新姿势 | 待机，保持 | `moves.lua` 的 `rest` | `skies` `pose` `front` |
 | 新的跳法 | 定时，小动作 | `moves.lua` 的 `hops` | `skies` `weight` `rest` `dur` `up` |
 | 新的工具场景 | 事件，保持 | `moves.lua` 的 `work`；工具的分类在 `claude.lua` | `pose` `front` `still` |
-| 跟时长有关的场景，或时钟旁边的东西 | 事件，保持 | `progress.lua` | `own` `c` `pose` `front` |
+| 跟时长有关的场景，或时钟旁边的东西 | 事件，保持 | `progress.lua` | `own` `pose` `front`；要让时钟让位时加 `alert` 和 `c` |
 | 随机小动作 | 随机，小动作 | `gestures.lua` | `uses` `dur` `pose` `front` |
-| 天气专属故事 | 随机，故事 | `skits.lua` 的 `weather.<天气>` | `dur` `pose` `back` `front` |
-| 通用故事 | 随机，故事 | `skits.lua` 的 `any` | 同上；需要特定数字时加 `when` |
+| 天气专属故事 | 随机，故事 | `skits_weather.lua` 的 `weather.<天气>` | `dur` `pose` `back` `front` |
+| 通用故事 | 随机，故事 | `skits_any.lua` | 同上；需要特定数字时加 `when` |
 | 新的天气场景 | 场景 | `flat.lua` 的 `WX`，颜色在 `family` | `back` `pose` `front` `fall` |
-| 定时故事 | 定时，故事 | `skits.lua` 的 `timed` | 同上，另加 `at`，决定什么时候演 |
-| 持续动作 | 定时，保持 | `skits.lua` 的 `timed` | `at` `first` `stay` `parts` `last` `again`，见 `director.lua` |
+| 定时故事 | 定时，故事 | `skits_timed.lua` | 同上，另加 `at`，决定什么时候演 |
+| 持续动作 | 定时，保持 | `stays.lua` | `at` `first` `stay` `parts` `last` `again`，见 `director.lua` |
 
-每个字段的说明在对应文件的开头。
+每个字段的说明在对应文件的开头；故事和持续动作的都在 `skits.lua`。
+
+节奏函数和共用道具从 `kit.lua` 取，不要在别的文件里重写 `sm`、`arc`、`blink` 这些。只有一个文件用到的道具就留在那个文件里。文件超过 400 行左右，或单个动作超过 200 行，再拆；一个故事一个文件太细了。
 
 ### 怎么写
 
@@ -339,7 +341,8 @@ sim/test.sh
 | 文件 | 负责 | 不负责 |
 | --- | --- | --- |
 | `director.lua` 导演 | 什么时候演、演哪段 | 怎么画、故事内部的节奏 |
-| `skits.lua` 故事 | 自己的姿势、道具、节奏 | 什么时候轮到自己 |
+| `kit.lua` 工具箱 | 节奏函数，以及不止一个故事文件用到的道具 | 任何具体动作 |
+| `skits.lua` `skits_*.lua` `stays.lua` 故事 | 自己的姿势、道具、节奏 | 什么时候轮到自己 |
 | `gestures.lua` 随机小动作 | 自己对姿势的修改、小道具、用到哪些部位 | 什么时候轮到自己、装扮占着什么 |
 | `moves.lua` 其他故事之外的动作 | 姿势、整分钟的跳、工具场景 | 什么时候轮到它们 |
 | `flat.lua` 画面 | 场景、身体、优先级、现在能不能演、哪些部位空着 | 挑选演什么 |

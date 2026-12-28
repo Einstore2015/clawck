@@ -12,7 +12,7 @@ local store = dofile(DIR .. "/store.lua")(DIR, u8)
 local claude, weather = dofile(DIR .. "/claude.lua")(u8), dofile(DIR .. "/weather.lua")
 local moon, festivals = dofile(DIR .. "/moon.lua"), dofile(DIR .. "/festivals.lua")
 local hi = dofile(DIR .. "/hires.lua")(G)
-local look = dofile(DIR .. "/flat.lua")(G, claude, weather, store, hi, DIR)
+local look = dofile(DIR .. "/flat.lua")(G, claude, weather, store, hi, DIR, moon, festivals)
 if time.ntpenabled and not time.ntpenabled() then pcall(time.initntp, "ntp.aliyun.com") end
 
 local boot = millis()

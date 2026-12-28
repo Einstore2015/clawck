@@ -73,7 +73,10 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/gfx.lua` | 调色板、字体，输出到屏幕 |
 | `package/hires.lua` | 320x240 索引色画布 |
 | `package/flat.lua` | 全部画面：四个页面、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
-| `package/skits.lua` | 待机小剧场，加一段只需在表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
+| `package/kit.lua` | 各种动作共用的节奏函数和道具 |
+| `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
+| `package/skits_weather.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |
+| `package/stays.lua` | 午饭和睡前，一演就是好几分钟 |
 | `package/director.lua` | 导演：决定什么时候演、演哪段，不涉及绘制 |
 | `package/gestures.lua` | 随机小动作，叠加在当时的姿势上；每个写明用到身体哪些部位 |
 | `package/moves.lua` | 故事之外的其他动作：平时的姿势、整分钟的跳跃、每类工具的场景 |

@@ -1,13 +1,13 @@
 -- Everything on screen: pure 2D pixel art for the prism. Nothing rotates; depth comes from
 -- layers that slide apart as the cube tilts (sky behind, digits, Clawd, weather in front).
 -- Drawn only with rectangles on a 2-pixel grid. Black is transparent.
-return function(G, claude, weather, store, hi, dir)
+return function(G, claude, weather, store, hi, dir, moon, festivals)
   local H = {}
   local floor, sin, cos, abs, max, min, random, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, math.random, 3.14159
   local text = hi.text
   local function ev(v) return floor(v / 2 + 0.5) * 2 end
-  local function clamp(v, a, b) return v < a and a or v > b and b or v end
-  local function lerp(a, b, t) return a + (b - a) * clamp(t, 0, 1) end
+  local kit = dofile(dir .. "/kit.lua")
+  local clamp, lerp, blink = kit.clamp, kit.lerp, kit.blink
   local OX, OY, par = 0, 0, 0
   local function R(x, y, w, h, c) if w > 0 and h > 0 then hi.rect(ev(x + OX), ev(y + OY), max(2, ev(w)), max(2, ev(h)), c) end end
   local function layer(z) OX = ev(par * z) end
@@ -180,8 +180,7 @@ return function(G, claude, weather, store, hi, dir)
     return B
   end
 
-  local moon = dofile(dir .. "/moon.lua")
-  local feast = dofile(dir .. "/festivals.lua").scenes({ moon = moon, R = R, art = art, shape = shape, seed = seed, TOP = TOP, BOT = BOT, C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE,
+  local feast = festivals.scenes({ kit = kit, moon = moon, R = R, art = art, shape = shape, seed = seed, TOP = TOP, BOT = BOT, C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE,
     BLUE = BLUE, PINK = PINK, LEAFY = LEAFY, PINE = PINE, WOOD = WOOD, RUST = RUST, GRAPE = GRAPE, PLUM = PLUM, CREAM = MOONLIT, TAN = CRATER, STEEL = STEEL, SLATE = SLATE, SOOT = SOOT } })
 
   ------------------------------------------------------------ clock: the stage he stands on
@@ -227,7 +226,6 @@ return function(G, claude, weather, store, hi, dir)
   local function over_digit(x) for _, d in ipairs(DX) do if x >= d and x < d + 40 then return true end end return x >= 152 and x < 164 end
 
   ------------------------------------------------------------ weather acts
-  local function blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
   local function rain(t, n, cover, c)
     for i = 1, n do
       local q = seed[i]
@@ -473,7 +471,7 @@ return function(G, claude, weather, store, hi, dir)
   WX.rain.room, WX.drizzle.room = -4, -4                    -- as tall as he can get before the umbrella leaves the screen
 
   ------------------------------------------------------------ idle stories
-  local acts, timed = dofile(dir .. "/skits.lua")({ sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
+  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
     C = { DIG = DIG, EDGE = EDGE, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE,
       PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, VIOLET = VIOLET, LEAF = LEAFY, WOOD = WOOD, BEAM = BEAM, SOOT = SOOT } })
   local direct = dofile(dir .. "/director.lua")
@@ -482,8 +480,8 @@ return function(G, claude, weather, store, hi, dir)
 
   ------------------------------------------------------------ between stories
   local clock, sky = 0, nil                                -- this frame's time and sky
-  local moves = dofile(dir .. "/moves.lua")({ R = R, TOP = TOP, time = function() return clock end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE } })
+  local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, layer = layer, laptop = laptop, TOP = TOP, time = function() return clock end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
+    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK } })
 
   ------------------------------------------------------------ what Claude is up to
   local ACT = {
@@ -496,22 +494,16 @@ return function(G, claude, weather, store, hi, dir)
         for k = 0, 2 do R(x + 13 + k * 20, y + 11 - floor(max(0, sin(t * 4.5 - k * 0.9)) * 3) * 2, 10, 10, VIOLET) end
         R(B.L - 20, B.top - 10, 10, 10, WHITE); R(B.L - 8, B.top + 2, 6, 6, WHITE)
       end },
-    working = { pose = function(t) local k = floor(t * 10); return { x = 206, al = k % 2 == 1 and 14 or 22, ar = k % 2 == 1 and 22 or 14, lx = ({ -4, -2, 0, 2, 4 })[floor(t * 5) % 5 + 1], ly = 2, eye = blink(t), sq = k % 5 == 0 and 2 or 0 } end,
-      front = function(t, B)
-        laptop(B.cx, 40)
-        layer(8)
-        local cs, ws = { GOLD, WHITE, MINT, PINK }, { 36, 22, 44, 28, 16, 32 }
-        for k = 0, 5 do local p = (t * 0.4 + k / 6) % 1; R(B.cx - 60 - ({ 44, 30, 52 })[k % 3 + 1] / 2 - k % 2 * 8, 118 - p * 98, ws[k + 1], 6, cs[k % 4 + 1]) end
-      end } }
+    working = moves.work.pen }
   -- Alerts: the clock sinks and he walks up close (bigger units, same crisp grid).
   local EV = {
     waiting = { c = GOLD, pose = function(t) local c = t % 1.8; return { x = 116, up = c < 0.6 and 18 * abs(sin(c / 0.3 * PI)) or 0, ar = floor(t * 6) % 2 == 1 and -34 or -22, rx2 = 2, lx = 4, ly = -2, eye = blink(t) } end },
     done = { c = MINT, pose = function(t) local c = t % 0.9 / 0.9; local u = c < 0.75 and 4 * (c / 0.75) * (1 - c / 0.75) or 0; return { x = 116, up = u * 34, al = u > 0.05 and -34 or -10, ar = u > 0.05 and -34 or -10, eye = "happy", sq = c > 0.75 and 6 or 0 } end },
     error = { c = RED, pose = function(t) return { x = 116, eye = "x", duck = 8, sq = 10 + sin(t * 3) * 3, al = 12, ar = 12, dx = t % 1.2 < 0.3 and floor(t * 24) % 2 * 6 - 3 or 0 } end } }
 
-  local progress = dofile(dir .. "/progress.lua")({ R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME,
+  local progress = dofile(dir .. "/progress.lua")({ kit = kit, R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME,
     C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, WOOD = WOOD, SOOT = SOOT } })
-  for name, a in pairs(progress.acts) do if a.c then EV[name] = a else ACT[name] = a end end
+  for name, a in pairs(progress.acts) do if a.alert then EV[name] = a else ACT[name] = a end end
 
   ------------------------------------------------------------ pages
   local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
@@ -584,7 +576,7 @@ return function(G, claude, weather, store, hi, dir)
   -- Gestures have a director of their own, by the same rule.
   local little
   do
-    local list = dofile(dir .. "/gestures.lua")({ R = R, TOP = TOP, C = { SKIN = SKIN, LITE = LITE, DEEP = DEEP, WHITE = WHITE, SOFT = SOFT, CYAN = CYAN, PINK = PINK, VIOLET = VIOLET } })
+    local list = dofile(dir .. "/gestures.lua")({ kit = kit, R = R, TOP = TOP, C = { SKIN = SKIN, LITE = LITE, DEEP = DEEP, WHITE = WHITE, SOFT = SOFT, CYAN = CYAN, PINK = PINK, VIOLET = VIOLET } })
     little = direct(list, random, { first = 90, low = 60, high = 180, fits = function(g, wx)
       local w, m = (WX[wx] or WX.cloudy).busy, S.rest and S.rest.busy or {}
       if not w or g.skies and not g.skies[wx] then return false end
@@ -751,7 +743,7 @@ return function(G, claude, weather, store, hi, dir)
     layer(4)
     if skit and M.back then M.back(a, t) end
     local B = clawd(P)
-    B.hat = feast.hatted() and (not skit or director.playing() == "lunch") and M ~= SLEEP and not (M == W and W.room)      -- stories need his head, and so does an umbrella
+    B.hat = feast.hatted() and (not skit or director.act().hat) and M ~= SLEEP and not (M == W and W.room)      -- stories need his head, and so does an umbrella
     if B.hat then feast.hat(B, T, rest and P.rot == 2) end
     if busy then progress.band(B, t, work) end
     local mark = mood == "waiting" and s and s.state == "waiting" and s.ask and "ask" or mood

@@ -3,7 +3,7 @@ local floor = math.floor
 local make = dofile("/sd/apps/clawd-cubic/director.lua")
 local function noop() return {} end
 SHOWN = { 1, 0, 0, 8 }                                    -- what the clock shows
-local K = setmetatable({ C = setmetatable({}, { __index = function() return 1 end }), seed = {}, TOP = 132, HOME = 212, digit = function(i) return SHOWN[i] end }, { __index = function() return noop end })
+local K = setmetatable({ kit = SIM.kit(), dir = "/sd/apps/clawd-cubic", C = setmetatable({}, { __index = function() return 1 end }), seed = {}, TOP = 132, HOME = 212, digit = function(i) return SHOWN[i] end }, { __index = function() return noop end })
 local acts, n = dofile("/sd/apps/clawd-cubic/skits.lua")(K), 0
 local function ok(v, what) n = n + 1; if not v then error(what, 2) end end
 local DAY = 8 * 3600
@@ -130,7 +130,7 @@ do -- a stay: first, the parts by chance, last; back after an interruption, and 
   ok(d.play("s.y", t) and d.part() == "y" and not d.play("s.nope", t), "a part on request")
 end
 do -- drawing from other lists: a hop every minute, mostly the plain one
-  local hops = dofile("/sd/apps/clawd-cubic/moves.lua")({ C = {} }).hops
+  local hops = SIM.acts("moves").hops
   local d, count = make({}, math.random), {}
   for m = 1, 20 * 480 do local h = d.pick(hops, m * 60.0, "clear"); count[h.name] = (count[h.name] or 0) + 1 end
   local spin, late = count.spin / 160, count.late / 20
@@ -139,7 +139,7 @@ do -- drawing from other lists: a hop every minute, mostly the plain one
   io.write(("hops: %.1f spins an hour, knocked off his feet %.1f times a day\n"):format(spin, late))
 end
 do -- gestures: the options a second director takes, an act asked for, a cue that asks back
-  local gestures = dofile("/sd/apps/clawd-cubic/gestures.lua")({ C = {} })
+  local gestures = SIM.acts("gestures")
   local d = make(gestures, math.random, { first = 90, low = 60, high = 180, fits = function(g, wx) return not g.skies or g.skies[wx] end })
   local count, was, calls = {}, nil, 0
   for t = 0, 5 * DAY do
@@ -154,16 +154,18 @@ do -- gestures: the options a second director takes, an act asked for, a cue tha
   d.ask("yawn"); d.tick(63, true, "clear", 3, true); d.ask("sneeze"); ok(d.tick(66, true, "clear", 6, true).name == "sneeze", "a new wish cuts in"); ok(not d.tick(69, true, "clear", 9, true) and not d.tick(128, true, "clear", 8, true), "then back to normal")
 end
 do -- both catalogs list every action, and every film the documents show exists
-  local moves, names = dofile("/sd/apps/clawd-cubic/moves.lua")({ C = {} }), {}
+  local moves, names = SIM.acts("moves"), {}
   local _, timed = dofile("/sd/apps/clawd-cubic/skits.lua")(K)
-  for _, l in ipairs({ acts, timed, moves.rest, moves.hops, dofile("/sd/apps/clawd-cubic/gestures.lua")({ C = {} }) }) do for _, s in ipairs(l) do names[#names + 1] = s.name; for _, p in ipairs(s.parts or {}) do names[#names + 1] = s.name .. "." .. p.name end end end
-  for _, name in ipairs(dofile("/sd/apps/clawd-cubic/progress.lua")({ C = {}, shape = function() end }).names) do names[#names + 1] = name end
-  for icon in pairs(moves.work) do names[#names + 1] = "tool." .. icon end
+  for _, l in ipairs({ acts, timed, moves.rest, moves.hops, SIM.acts("gestures") }) do for _, s in ipairs(l) do names[#names + 1] = s.name; for _, p in ipairs(s.parts or {}) do names[#names + 1] = s.name .. "." .. p.name end end end
+  for _, name in ipairs(SIM.acts("progress").names) do names[#names + 1] = name end
+  local shared = {}                                        -- two kinds of tool may share a scene: it is listed once, by either name
+  for icon, scene in pairs(moves.work) do shared[scene] = shared[scene] or {}; table.insert(shared[scene], "tool." .. icon) end
   local F, was = dofile("/sd/apps/clawd-cubic/festivals.lua")   -- every festival comes round in a year
   for m = 1, 12 do for d = 1, 31 do local name = F.at(2027, m, d, "6-18"); if name and name ~= was then names[#names + 1] = name; was = name end end end
   for _, p in ipairs({ "actions.md", "actions.zh-CN.md", "animation.md", "animation.zh-CN.md" }) do
     local f = assert(io.open("../docs/" .. p)); local text = f:read("a"); f:close()
     if p:find("^actions") then for _, name in ipairs(names) do ok(text:find("| `" .. name .. "` |", 1, true), "docs/" .. p .. " does not list " .. name) end end
+    if p:find("^actions") then for _, l in pairs(shared) do local found; for _, name in ipairs(l) do found = found or text:find("| `" .. name .. "` |", 1, true) end; ok(found, "docs/" .. p .. " does not list " .. table.concat(l, " or ")) end end
     for film in text:gmatch("media/([%w_.]+%.gif)") do local g = io.open("../docs/media/" .. film); ok(g, "docs/" .. p .. " shows a missing film, " .. film); g:close() end
   end
 end

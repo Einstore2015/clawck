@@ -5,16 +5,14 @@
 -- hops: { name, dur, up, skies, weight, rest, pose = f(P, c), sync = true, sits = true }
 --   c: seconds since :59, the digits turn at about 1; up: when he leaves his resting pose
 --   sync: hold c at 1.1 until the digits have really turned; sits: he lands straight back in his resting pose
--- work: [icon] = { pose = f(t), front = f(t, B), still = true }, by the kind of tool, see claude.lua
+-- work: [icon] = { pose = f(t), front = f(t, B), still = true }, by the kind of tool, see TOOL_ICON in claude.lua: every kind there needs an entry
 --   still: no hop at the minute
 -- weight and rest work as in director.lua.
 return function(K)
   local R, C, TOP = K.R, K.C, K.TOP
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
-  local WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SLATE, BLUE = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.BLUE
-  local function sm(a, s, e) local q = max(0, min(1, (a - s) / (e - s))); return q * q * (3 - 2 * q) end
-  local function arc(a, s, e) return a > s and a < e and sin((a - s) / (e - s) * PI) or 0 end
-  local function blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
+  local WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SLATE, BLUE, PINK = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.BLUE, C.PINK
+  local sm, arc, blink = K.kit.sm, K.kit.arc, K.kit.blink
 
   ------------------------------------------------------------ resting poses
   -- An outfit needs him upright: no lying on his back in sunglasses, no umbrella to lie under.
@@ -114,5 +112,14 @@ return function(K)
       end
       for k = 0, 4 do local p = (t * 1.6 + k / 5) % 1; R(B.cx + 60 + p * 30, y - 4 - 80 * p * (1 - p) + k * 2, 6 - p * 3, 6 - p * 3, k % 2 == 0 and WHITE or CYAN) end
     end }
+  work.pen = {                                                           -- changing code: a laptop
+    pose = function(t) local k = floor(t * 10); return { x = 206, al = k % 2 == 1 and 14 or 22, ar = k % 2 == 1 and 22 or 14, lx = ({ -4, -2, 0, 2, 4 })[floor(t * 5) % 5 + 1], ly = 2, eye = blink(t), sq = k % 5 == 0 and 2 or 0 } end,
+    front = function(t, B)
+      K.laptop(B.cx, 40)
+      K.layer(8)
+      local cs, ws = { GOLD, WHITE, MINT, PINK }, { 36, 22, 44, 28, 16, 32 }
+      for k = 0, 5 do local p = (t * 0.4 + k / 6) % 1; R(B.cx - 60 - ({ 44, 30, 52 })[k % 3 + 1] / 2 - k % 2 * 8, 118 - p * 98, ws[k + 1], 6, cs[k % 4 + 1]) end
+    end }
+  work.team = work.pen                                                   -- sending out sub-agents: the crew beside him tells the rest
   return { rest = rest, hops = hops, work = work }
 end

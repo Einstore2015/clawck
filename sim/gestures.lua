@@ -17,14 +17,14 @@ local function post(b) return SIM.json("POST", "/api/show", b) end
 local function show(kind, name, mood) return post({ page = 1, preview = { hour = kind == "night" and 21 or 12, kind = kind == "night" and "clear" or kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
 local function sec() return millis() // 1000 % 60 end
 local function till(s) while sec() ~= s do run(50) end end
-local gestures = dofile("/sd/apps/clawd-cubic/gestures.lua")({ C = {} })
+local gestures = SIM.acts("gestures")
 
 -- what goes with what, written out by hand
 local OUTFIT = { clear = "yawn scratch glasses sneeze stomp", partly = "glance yawn scratch fly stretch sneeze stomp", rain = "glance yawn sneeze stomp", snow = "glance yawn stretch sneeze stomp", storm = "" }
 OUTFIT.cloudy, OUTFIT.fog, OUTFIT.night, OUTFIT.drizzle = OUTFIT.partly, OUTFIT.partly, OUTFIT.partly, OUTFIT.rain
 local POSE = { stand = "glance yawn scratch fly glasses stretch sneeze stomp", sit = "glance yawn scratch fly glasses stretch sneeze", flop = "fly", belly = "fly", back = "stretch" }
 local function has(l, w) return (" " .. l .. " "):find(" " .. w .. " ", 1, true) ~= nil end
-for _, m in ipairs(dofile("/sd/apps/clawd-cubic/moves.lua")({ C = {} }).rest) do
+for _, m in ipairs(SIM.acts("moves").rest) do
   for kind, outfit in pairs(OUTFIT) do
     if m.skies[kind] or kind == "storm" and m.name == "stand" then
       show(kind, m.name); run(3500)

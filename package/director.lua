@@ -131,7 +131,8 @@ return function(acts, random, o)
   end
   -- As soon as he is free, if it fits.
   function M.ask(name) for _, s in ipairs(acts) do if s.name == name then wish = s; return true end end return false end
-  function M.playing() return held and held.name or now and now.name end
+  function M.act() return held or now end                  -- the story, or the whole stay he is in, nil between them
+  function M.playing() local s = M.act(); return s and s.name end
   function M.recent(t)
     local l = {}
     for i, r in ipairs(log) do l[i] = { name = r[1].name, ago = math.floor(t - r[2]) } end
