@@ -1,22 +1,17 @@
 -- Stories for one kind of sky: weather[kind] = { story, ... }. What a story is made of: skits.lua
 return function(K, props)
   local R, art, shape, C, TOP, HOME = K.R, K.art, K.shape, K.C, K.TOP, K.HOME
-  local floor, sin, max, min = math.floor, math.sin, math.max, math.min
+  local floor, sin, cos, max, min = math.floor, math.sin, math.cos, math.max, math.min
   local kit = K.kit
   local lerp, sm, span, arc, track, blink, breathe = kit.lerp, kit.sm, kit.span, kit.arc, kit.track, kit.blink_story, kit.breathe
-  local line, disc, burst, above, zzz, sweat, mouth, bang, bug = props.line, props.disc, props.burst, props.above, props.zzz, props.sweat, props.mouth, props.bang, props.bug
+  local path, near = kit.path, kit.near
+  local line, disc, burst, above, zzz, sweat, mouth, bang, bug, HUH, sized, palm = props.line, props.disc, props.burst, props.above, props.zzz, props.sweat, props.mouth, props.bang, props.bug, props.HUH, props.sized, props.palm
   local WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, STEEL, SLATE, BLUE, PINK, WOOD, BEAM, SOOT =
     C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.STEEL, C.SLATE, C.BLUE, C.PINK, C.WOOD, C.BEAM, C.SOOT
+  local layer = K.layer
   local weather = {}
 
   ------------------------------------------------------------ props
-  local function path(q, p)                                                                                -- smooth curve through points
-    local n = #p - 1
-    local i = min(n - 1, floor(q * n)); local u = q * n - i
-    local a, b, c, d = p[max(1, i)], p[i + 1], p[i + 2], p[min(n + 1, i + 3)]
-    local function at(k) return 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u) end
-    return at(1), at(2)
-  end
   local function beanie(x, y) R(x - 20, y - 8, 40, 8, WHITE); R(x - 16, y - 18, 32, 10, BLUE); R(x - 10, y - 24, 20, 6, BLUE); R(x - 5, y - 32, 10, 8, WHITE) end
 
   ------------------------------------------------------------ clear: follow the warm patch of sun
@@ -37,34 +32,89 @@ return function(K, props)
     end,
     front = function(a, B) if a > 3.3 and a < 5.4 or a > 7.9 then zzz(a, B) end end } }
 
-  ------------------------------------------------------------ partly: the paper plane comes back
-  local GLIDE = { { 140, 84 }, { 84, 78 }, { 38, 62 }, { 46, 32 }, { 120, 24 }, { 214, 28 }, { 278, 38 }, { 290, 68 }, { 262, 88 } }
-  local PL, PR = shape("0000011 0011110 1111100 0012200 0001000"), shape("1100000 0111100 0011111 0022100 0001000")
-  weather.partly = { { name = "plane", dur = 7,
+  ------------------------------------------------------------ partly, cloudy: the paper plane flies all round the clock and comes back
+  local function fill(p, q, r, e, c, g)                     -- a triangle in rows of e pixels, g: how much fatter
+    for y = floor(min(p[2], q[2], r[2]) / e) * e, max(p[2], q[2], r[2]), e do
+      local m, l, h = y + e / 2, 999, -999
+      for _, s in ipairs({ { p, q }, { q, r }, { r, p } }) do
+        local u, v = s[1], s[2]
+        if (u[2] <= m) ~= (v[2] <= m) then local x = u[1] + (v[1] - u[1]) * (m - u[2]) / (v[2] - u[2]); l, h = min(l, x), max(h, x) end
+      end
+      if h >= l then l, h = floor(l / e + 0.5) * e, floor(h / e + 0.5) * e; R(l - g, y - g, max(e, h - l) + 2 * g, e + 2 * g, c) end
+    end
+  end
+  -- A folded sheet in space: its middle, where the nose points (x, y, towards us), and how far it rolls. We look at it from a little above.
+  local LONG, DEEP = 25, 14                                 -- half its length beside Clawd; pixels to one step of z
+  local function dart(x, y, z, fx, fy, fz, roll)
+    local n = max(0.01, (fx * fx + fy * fy + fz * fz) ^ 0.5); fx, fy, fz = fx / n, fy / n, fz / n
+    local d = -0.75 * fy + 0.66 * fz
+    local ux, uy, uz = -d * fx, -0.75 - d * fy, 0.66 - d * fz
+    n = max(0.01, (ux * ux + uy * uy + uz * uz) ^ 0.5); ux, uy, uz = ux / n, uy / n, uz / n
+    local rx, ry, rz = fy * uz - fz * uy, fz * ux - fx * uz, fx * uy - fy * ux
+    local c, s = cos(roll), sin(roll)
+    ux, uy, uz, rx, ry, rz = ux * c + rx * s, uy * c + ry * s, uz * c + rz * s, rx * c - ux * s, ry * c - uy * s, rz * c - uz * s
+    local function at(f, r, u)                              -- each corner has a depth of its own, so the near end is larger
+      local vz = fz * f + rz * r + uz * u
+      local k = LONG * near(z + vz * LONG / DEEP)
+      return { x + (fx * f + rx * r + ux * u) * k, y + (fy * f + ry * r + uy * u) * k }
+    end
+    local nose, tail, left, right, keel = at(1, 0, 0), at(-0.75, 0, 0), at(-1, -0.8, 0.2), at(-1, 0.8, 0.2), at(-0.8, 0, -0.5)
+    local c1, c2, c3 = CYAN, BLUE, SLATE                    -- never white, the digits are
+    if z < -3 then c1, c2 = BLUE, SOFT end                  -- paler far away
+    local e = near(z) > 0.9 and 4 or 2
+    local l, r = { left, c1 }, { right, c2 }
+    if rz < 0 then l, r = r, l end                          -- the far wing first
+    local parts = uz > 0 and { { keel, c3 }, l, r } or { l, r, { keel, c3 } }
+    if z > 0 then for _, q in ipairs(parts) do fill(nose, tail, q[1], e, 0, 4) end end      -- a black edge, to stand out from the digits
+    for _, q in ipairs(parts) do fill(nose, tail, q[1], e, q[2], 0) end
+  end
+  -- From his hand past the glass, back behind the digits and the cloud, over the top and into the back of his head
+  local TOUR = { { 134, 84, 5 }, { 60, 104, 7 }, { 34, 152, 9.5 }, { 166, 164, 11 }, { 292, 148, 6 }, { 272, 160, -4 }, { 160, 160, -6 }, { 44, 146, -8 }, { 74, 104, -10 }, { 122, 66, -11 }, { 194, 28, -6 }, { 284, 42, 1 }, { 256, 88, 3 } }
+  local THROW, HIT, LAND, GRAB, HIDE = 0.95, 6.25, 6.95, 7.6, 8.3
+  weather.partly = { { name = "plane", dur = 9, weight = 1, skies = { partly = 2, cloudy = 1 },      -- cloudy has a story of its own as well
     pose = function(a)
-      local P = { x = HOME, eye = blink(a), sq = breathe(a) }
-      if a < 1.1 then P.al = lerp(0, -20, sm(a, 0.3, 0.8)); P.lx2 = 4; P.lx = -4
-      elseif a < 3.5 then
-        local x = path((a - 1.1) / 2.4, GLIDE)
-        P.al = a < 1.5 and 12 or 4; P.lx2 = a < 1.4 and 10 or 0; P.lx = max(-8, min(8, (x - HOME) / 14)); P.ly = -6
-        if a > 3 then P.eye = "wide"; P.lx = 4; P.ly = 0 end
-      elseif a < 4.3 then P.eye = "x"; P.lean = -14 * (1 - sm(a, 3.5, 4.2)); P.dx = -6 * (1 - sm(a, 3.5, 4)); P.al, P.ar = 8, 8
-      elseif a < 5.4 then P.eye = "half"; P.lx, P.ly = 8, 4
-      else P.eye = "happy"; P.al, P.ar = -10, -10; P.up = arc(a, 5.4, 5.8) * 8 end
-      return P
+      if a < THROW then
+        local w, go = sm(a, 0.2, 0.7), sm(a, 0.76, THROW)
+        return { x = HOME, eye = blink(a), sq = breathe(a), lean = 8 * w - 16 * go, al = -20 * w + 12 * go, lx2 = 4 - 6 * w + 12 * go, lx = -6 }
+      elseif a < HIT then
+        local P, x, y = { x = HOME, eye = blink(a), sq = breathe(a) }, path((a - THROW) / (HIT - THROW), TOUR)
+        if a < 2.8 then P.lx = max(-8, min(8, (x - HOME) / 14)); P.ly = max(-4, min(6, (y - 90) / 10)); if a > 1.7 then P.eye = "wide"; P.lean = 10 * span(a, 1.8, 2.1, 2.4, 2.8) end
+        elseif a < 4.7 then P.turn = -sm(a, 2.8, 3.2); P.up = arc(a, 2.8, 3.15) * 8       -- round to see where it went
+        else P.turn = -1 + sm(a, 4.7, 5.1); P.lx = a < 5.7 and -8 or -4; P.ly = -5 end       -- gone
+        return P
+      elseif a < LAND then
+        local k = 1 - sm(a, HIT, LAND)
+        return { x = HOME - 8 * sm(a, HIT, HIT + 0.3), up = arc(a, HIT, HIT + 0.36) * 18, lean = -16 * k, eye = a < 6.75 and "x" or "half", al = -14 * k, ar = -18 * k }
+      end
+      local x, go = track(a, { LAND + 0.1, HOME - 8, 7.45, 168, 7.75, 168, 8.4, HOME })
+      local reach = span(a, 7.4, GRAB, 7.65, 7.8)
+      return { x = x, walk = go and a * 1.5 or nil, duck = reach * 10, lean = reach * -8, al = reach * 12, lx2 = reach * 10, lx = a < 7.7 and -8 or go and 4 or 0, ly = a < 7.7 and 4 or 0, eye = a < 7.3 and "open" or "happy", mouth = a > 7.8 and a < 8.8 and "smile" or nil }
+    end,
+    deep = function(a)
+      if a >= THROW and a < HIT then
+        local q = (a - THROW) / (HIT - THROW)
+        local x, y, z = path(q, TOUR)
+        return z, function()
+          for k = 1, 4 do                                   -- a dotted trail
+            local v = q - k * 0.016
+            if v > 0 then local X, Y, Z = path(v, TOUR); local w = 5 * near(Z) - k * 0.6; R(X - w / 2, Y - w / 2, w, w, z > 0 and SOFT or SLATE) end
+          end
+          local x1, y1, z1 = path(max(0, q - 0.012), TOUR); local x2, y2, z2 = path(min(1, q + 0.012), TOUR); local x3, y3 = path(min(1, q + 0.06), TOUR)
+          local fx, fy = x2 - x1, y2 - y1
+          local turn = (fx * (y3 - y) - fy * (x3 - x)) / max(1, ((fx * fx + fy * fy) * ((x3 - x) ^ 2 + (y3 - y) ^ 2)) ^ 0.5)
+          dart(x, y, z, fx, fy, (z2 - z1) * DEEP, turn * 0.8)      -- it leans into the bend
+        end
+      end
     end,
     front = function(a, B)
-      if a < 1.1 then art(PL, B.x - 36, B.al - 22, 6, CYAN, BLUE)
-      elseif a < 3.5 then
-        local q = (a - 1.1) / 2.4
-        local x, y = path(q, GLIDE); local n = path(min(1, q + 0.03), GLIDE)
-        for k = 1, 3 do if q > k * 0.05 then local u, v = path(q - k * 0.05, GLIDE); R(u, v + 6, 4, 2, SLATE) end end
-        art(n < x and PL or PR, x - 21, y - 14, 6, CYAN, BLUE)
-      else
-        local q = min(1, (a - 3.5) / 0.4)
-        art(PL, lerp(250, 262, q), lerp(78, TOP - 26, q * q), 6, CYAN, BLUE)
-      end
-      burst(258, 84, a, 3.5, GOLD, 7)
+      if a < THROW then dart(B.x - 18, B.al - 2, 5, -1, -0.25, 0.2, 0)
+      elseif a >= HIT and a < LAND then                     -- over his head and down onto the second digit
+        local q = (a - HIT) / (LAND - HIT)
+        dart(lerp(252, 124, q), lerp(84, TOP - 12, q) - 200 * q * (1 - q), 5, -1, lerp(-0.6, 0, q), 0.3, 5.933 * q)
+      elseif a >= LAND and a < GRAB then dart(124, TOP - 12, 5, -1, 0, 0.3, -0.35)
+      elseif a >= GRAB and a < HIDE then dart(B.x - 10, B.al - 2, 5, -1, -0.25, 0.2, 0) end      -- then it is behind his back
+      burst(250, 84, a, HIT, GOLD, 8)
+      if a > 5.4 and a < 6.15 then art(HUH, B.L + 6, B.top - 32 - floor(a * 4) % 2 * 4, 4, GOLD) end
     end } }
 
   ------------------------------------------------------------ cloudy: nods off and nearly falls off the clock
@@ -204,8 +254,16 @@ return function(K, props)
     end } }
 
   ------------------------------------------------------------ wind: the kite flies him
-  local function kite(x, y, a) for i = 0, 4 do local w = 8 + i * 8; R(x - w / 2, y - 24 + i * 6, w / 2, 6, RED); R(x, y - 24 + i * 6, w / 2, 6, GOLD) end; for i = 0, 3 do local w = 32 - i * 8; R(x - w / 2, y + 6 + i * 6, w / 2, 6, GOLD); R(x, y + 6 + i * 6, w / 2, 6, RED) end
-    for i = 1, 4 do R(x + 4 + i * 5 + sin(a * 8 + i) * 3, y + 26 + i * 7, 6, 4, i % 2 == 0 and CYAN or PINK) end end
+  local function kite(x, y, a, s)                           -- s: its size, 1 while he holds it
+    local B = sized(x, y, s)
+    for i = 0, 4 do local w = 8 + i * 8; B(-w / 2, -24 + i * 6, w / 2, 6, RED); B(0, -24 + i * 6, w / 2, 6, GOLD) end; for i = 0, 3 do local w = 32 - i * 8; B(-w / 2, 6 + i * 6, w / 2, 6, GOLD); B(0, 6 + i * 6, w / 2, 6, RED) end
+    for i = 1, 4 do B(4 + i * 5 + sin(a * 8 + i) * 3, 26 + i * 7, 6, 4, i % 2 == 0 and CYAN or PINK) end
+  end
+  local function aloft(a)                                   -- where the kite is; when the string snaps the wind takes it far away
+    if a < 5.6 then return 72 + sin(a * 2.2) * 10, 52 + sin(a * 3.1) * 8, 4 end
+    local q = a - 5.6
+    return 68 - q * 18 + sin(q * 3) * 8, 48 - sm(q, 0, 2.6) * 22 + sin(a * 6) * 3, lerp(4, -14, q / 1.8)
+  end
   weather.wind = { { name = "kite", dur = 8.4,
     pose = function(a)
       if a < 2.6 then return { x = HOME, lean = -6 - sin(a * 3) * 4, al = -20, lx2 = 2, lx = -6, ly = -6, eye = a > 0.8 and a < 2 and "happy" or "open", dx = floor(a * 14) % 2 * 2 } end
@@ -214,11 +272,10 @@ return function(K, props)
       if a < 6.7 then return { x = HOME - 28, duck = 16, sq = 10, eye = "x", al = 10, ar = 10, lx2 = 6, rx2 = 6 } end
       return { x = HOME - 28, eye = "open", lx = -8, ly = -6, al = -24 + floor(a * 8) % 2 * 8, sq = breathe(a) }
     end,
+    deep = function(a) local x, y, z = aloft(a); return z, function() kite(x, y, a, near(z)) end end,
     front = function(a, B)
-      local x, y = 72 + sin(a * 2.2) * 10, 52 + sin(a * 3.1) * 8
-      if a > 5.6 then local q = a - 5.6; x, y = 68 - q * 26, 48 - q * 34 + sin(a * 6) * 4 end
+      local x, y = aloft(a)
       if a < 5.6 then line(B.x + 4, B.al + 2, x, y + 4, SOFT) elseif a < 6.4 then line(B.x + 4, B.al + 2, B.x - 26, B.al + 14, SOFT) end
-      if y > -40 then kite(x, y, a) end
       burst(110, 70, a, 5.6, WHITE, 6)
     end } }
 
@@ -248,8 +305,82 @@ return function(K, props)
       if a > 5.2 then for k = 0, 1 do local p = (a * 0.8 + k * 0.5) % 1; R(B.ex + (k == 0 and 34 or 82), B.ey + 18 + p * 14, 4, 6, CYAN) end end
     end } }
 
+  ------------------------------------------------------------ chilly skies: he breathes on the glass you see him through
+  -- He clings to it above the digits, mists his own face over, wipes one eye free and finds you looking. Embarrassed, he slides down.
+  local NEAR, HAH, WIPE, SEEN, SLIP, BACK = 1.2, 2.9, 4.9, 5.7, 7, 8.1      -- on the glass, breathes out, wipes, sees you, slides, is back on the digits
+  local MX, MY = 160, 60                                   -- the middle of the mist
+  local function mist(a)
+    local q = sm(a, HAH, HAH + 1.1) * (1 - sm(a, BACK - 0.2, 9.9))
+    if q <= 0 then return end
+    local wide = sm(a, WIPE, WIPE + 0.5) * 72              -- the clear streak, from its right end to the left
+    for y = -56, 48, 8 do
+      for k = 1, 2 do                                      -- a thin rim, thick inside
+        local r = (k == 1 and 1 or 0.8) * q
+        local w = 1 - ((y + 4) / (62 * r)) ^ 2
+        w = w > 0 and floor(112 * r * w ^ 0.5 / 8 + 0.5) * 8 or 0
+        if wide > 0 and y >= -32 and y < 8 then            -- in two pieces, left and right of the streak
+          local x1 = 76; local x0 = x1 - floor(wide / 8 + 0.5) * 8
+          K.fog(MX - w, MY + y, min(w + x0, w * 2), 8, 8, k == 1); K.fog(MX + x1, MY + y, w - x1, 8, 8, k == 1)
+        else K.fog(MX - w, MY + y, w * 2, 8, 8, k == 1) end
+      end
+    end
+  end
+  weather.snow[#weather.snow + 1] = { name = "breath", dur = 10, weight = 0.3, skies = { snow = 2, fog = 1, cloudy = 1, drizzle = 1, rain = 1, night = 1, partly = 0.5 },
+    pose = function(a)
+      if a < 0.75 then return { x = HOME, eye = a > 0.2 and "wide" or "open", sq = 10 * sm(a, 0.4, 0.75) } end
+      if a < NEAR then local q = (a - 0.75) / (NEAR - 0.75); return { x = lerp(HOME, 160, q), y = -16 * q, up = 26 * sin(q * 3.14159), u = q < 0.35 and 8 or q < 0.7 and 10 or 12, z = lerp(4, 9, q), eye = "wide", al = -24, ar = -24 } end
+      if a >= BACK then
+        local P = { x = 160, sq = 10 * arc(a, BACK, BACK + 0.3), eye = blink(a), lx = 0, ly = -8 }      -- looks up at what he has left there
+        if a > 9 then P.x, P.walk, P.lx, P.ly = lerp(160, HOME, sm(a, 9, 9.8)), a < 9.8 and a or nil, 6, 0 end
+        return P
+      end
+      local hit = arc(a, NEAR, NEAR + 0.35)
+      local P = { x = 160, y = -16, u = 12, z = 9, sit = a * 0.8, sq = 8 * hit + breathe(a), lx2 = -16, rx2 = -16, eye = blink(a) }
+      if a < 2.4 then P.lx = a < 1.6 and 0 or a < 2 and -6 or 6
+      elseif a < HAH then P.sq = -6 * sm(a, 2.4, HAH); P.eye = "shut"
+      elseif a < HAH + 1.1 then P.sq = 6; P.mouth, P.eye = "o", "half"
+      elseif a < WIPE then P.lx = a < 4.4 and -6 or 6
+      elseif a < SEEN then P.lx = 0; P.eye = "open"
+      elseif a < SLIP then
+        P.lx = a < SEEN + 0.25 and 4 or 0; P.eye = a < SEEN + 0.4 and "open" or a > 6.6 and a < 6.72 and "blink" or "wide"      -- there you are
+      else
+        local q = (a - SLIP) / (BACK - SLIP)               -- in two goes, with a stop in between
+        P.y = -16 + 16 * (sm(q, 0, 0.35) * 0.4 + sm(q, 0.5, 0.8) * 0.6); P.eye = "happy"
+        if q > 0.8 then P.u, P.z, P.sit = q > 0.9 and 8 or 10, q > 0.9 and 4 or 6, nil end
+      end
+      return P
+    end,
+    front = function(a, B)
+      local on = a >= NEAR and a < SLIP + 0.88
+      if on then
+        if a > SEEN + 0.4 then R(B.L + 10, B.ey + 26, 18, 8, PINK); R(B.R - 28, B.ey + 26, 18, 8, PINK) end
+        palm(B.L - 12, B.al + 4, B.u)
+      end
+      if a >= HAH and a < HAH + 1 then for k = 0, 2 do local p = ((a - HAH) * 1.6 + k / 3) % 1; R(B.cx - 6 + (k - 1) * p * 60, B.ey + 30 - p * 16, 8, 8, SOFT) end end
+      layer(9); mist(a)
+      if a > WIPE + 0.4 and a < 9 then for k = 0, 1 do local y = sm(a, WIPE + 0.4 + k * 0.5, 8.4 + k) * (40 - k * 14); R(MX + 14 + k * 44, MY + 10, 2, y, WHITE); R(MX + 12 + k * 44, MY + 8 + y, 6, 8, WHITE) end end
+      if on then
+        local w = a > WIPE - 0.2 and a < SEEN and sm(a, WIPE, WIPE + 0.5) or nil
+        local x, y = B.R + 12, B.ar + 4
+        if w then
+          local q = a < WIPE and sm(a, WIPE - 0.2, WIPE) or 1 - sm(a, WIPE + 0.55, SEEN)
+          x, y = lerp(x, MX + 68 - w * 64, q), lerp(y, MY - 12 + sin(a * 26) * 4, q)
+          R(x + 8, y, max(0, B.R - x), 20, C.SKIN); R(x + 8, y + 20, max(0, B.R - x), 2, C.DEEP)
+        end
+        palm(x, y, B.u)
+      end
+      burst(160, TOP - 4, a, BACK, WHITE, 6)
+    end }
+
   ------------------------------------------------------------ night: stop chasing and it comes to you
-  local FLY = { { 60, 90 }, { 130, 60 }, { 150, 100 }, { 100, 50 }, { 150, 40 }, { 110, 80 }, { 80, 50 }, { 150, 30 }, { 194, 52 } }
+  -- After his first jump it hides behind the digits, after the second it comes right up to the glass
+  local FLY = { { 60, 90, -4 }, { 130, 60, 3 }, { 150, 100, 4 }, { 98, 158, -5 }, { 150, 40, 4 }, { 104, 88, 10 }, { 62, 100, 4 }, { 140, 30, -3 }, { 194, 52, 5 } }
+  local function glow(x, y, s, r, on, a)
+    local B = sized(x, y, s)
+    if on then disc(x, y, floor(r * s / 4 + 0.5) * 4, BEAM); B(-6, -6, 12, 12, AMBER) end
+    local wing = -8 - floor(a * 16) % 2 * 2
+    B(-4, -4, 8, 8, on and GOLD or SLATE); B(-6, wing, 4, 4, SOFT); B(2, wing, 4, 4, SOFT)
+  end
   weather.night = { { name = "firefly", dur = 9,
     pose = function(a)
       if a < 4.6 then
@@ -260,13 +391,8 @@ return function(K, props)
       local d = sm(a, 4.6, 5)
       return { x = 190, duck = d * 16, sq = breathe(a) + 2, al = 10, ar = 10, eye = a < 6.2 and (a < 5.6 and "half" or "open") or a < 6.9 and "open" or a < 8.4 and "happy" or "shut", ly = a > 6.2 and -6 or 0, lx = a < 6.2 and 4 or 0 }
     end,
-    front = function(a, B)
-      local x, y
-      if a < 6.2 then x, y = path(a / 6.2, FLY) else x, y = B.cx, B.top - 6 end
-      local on = a > 6.2 or sin(a * 7) > -0.4
-      if on then disc(x, y, a > 6.2 and 16 or 12, BEAM); R(x - 6, y - 6, 12, 12, AMBER) end
-      R(x - 4, y - 4, 8, 8, on and GOLD or SLATE); R(x - 6, y - 8 - floor(a * 16) % 2 * 2, 4, 4, SOFT); R(x + 2, y - 8 - floor(a * 16) % 2 * 2, 4, 4, SOFT)
-    end } }
+    deep = function(a) if a < 6.2 then local x, y, z = path(a / 6.2, FLY); return z, function() glow(x, y, near(z), 12, sin(a * 7) > -0.4 or z < 0, a) end end end,      -- lit while it hides
+    front = function(a, B) if a >= 6.2 then glow(B.cx, B.top - 6, 1, 16, true, a) end end } }
 
   return weather
 end

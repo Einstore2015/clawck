@@ -1,10 +1,11 @@
--- How the work is going, on top of whatever scene is on. w, from main.lua: { id, plan = { done, total }, turn = seconds so far,
+-- How the work is going, on top of whatever scene is on. w, from main.lua: { id, plan = { done, total }, turn = seconds so far, round = which prompt of the day it is,
 -- team = sub-agents, waited = seconds he has been waiting for you, took = seconds the finished turn took, aside = it finished while another one is at work }, each of them may be missing.
 --   the wall, left of the clock: one brick for each step of the plan, a flag once it is complete
 --   the cups, right of the clock: one more at each of CUPS. After TIRED he can hardly keep his eyes open, after BAND he ties a headband on.
 --   the crew: a small Clawd for each sub-agent, three at most
--- acts: scenes that depend on how long something took. own: they run on their own clock, a: seconds since they started
+-- acts: scenes that depend on how long something took, two more ways to think, the one for compacting the memory, two for waiting for the background, and a second way to ask for you. own: they run on their own clock, a: seconds since they started
 --   alert = true: the clock sinks, he walks up close and a big sign comes up, all in the colour c; sign: he brings a sign of his own
+--   bare = true: no festival hat meanwhile, he needs his head or the room above it
 --   Without alert it is played on top of the clock like any other scene.
 return function(K)
   local R, art, C, TOP, BOT, HOME, MARK = K.R, K.art, K.C, K.TOP, K.BOT, K.HOME, K.MARK
@@ -14,9 +15,30 @@ return function(K)
   local WATCH, ASLEEP = 60, 300                            -- seconds until he sits down with his watch, until he nods off
   local clamp, lerp, sm, arc, blink = K.kit.clamp, K.kit.lerp, K.kit.sm, K.kit.arc, K.kit.blink
 
-  -- Which scene a mood gets. grade(took): claude.lua
-  function M.act(mood, w, grade)
-    if mood == "waiting" then return (w.waited or 0) >= ASLEEP and "asleep" or (w.waited or 0) >= WATCH and "watch" or mood end
+  -- Which scene a mood gets. grade(took): claude.lua; ask: the one a preview wants; hat: it is a festival
+  -- Thinking: another one for each prompt, and the same all through the turn. "thinking" itself, the bubble, is in flat.lua.
+  -- Waiting for the background: chance decides the first time, after that they take turns, and one lasts as long as the wait.
+  local THINKS = { "thinking", "bulb", "spark" }
+  local WAITS, turn, waits = { "hourglass", "coffee" }, nil, false
+  local asked, knocks = false, true                        -- he is waiting for you; and this time he knocks
+  function M.act(mood, w, grade, ask, hat)
+    if mood ~= "background" then waits = false
+    else
+      if not waits then waits, turn = true, turn and 3 - turn or math.random(2) end
+      for i, name in ipairs(WAITS) do if ask == name then turn = i end end
+      return WAITS[turn]
+    end
+    if mood == "thinking" then
+      for _, name in ipairs(THINKS) do if ask == name then return name end end
+      local name = THINKS[(w.round or 0) % #THINKS + 1]
+      return hat and M.acts[name] and M.acts[name].bare and mood or name      -- he keeps his hat on
+    end
+    if mood ~= "waiting" then asked = false
+    else                                                   -- the first minute: he waves and knocks by turns, one way each time you are asked
+      if not asked then asked, knocks = true, not knocks end
+      if ask == "knock" or ask == mood then knocks = ask == "knock" end
+      return (w.waited or 0) >= ASLEEP and "asleep" or (w.waited or 0) >= WATCH and "watch" or knocks and "knock" or mood
+    end
     return mood == "done" and (w.aside and "nod" or grade(w.took)) or mood
   end
 
@@ -126,7 +148,222 @@ return function(K)
   ------------------------------------------------------------ scenes
   local FACE = K.shape("00111100 01222210 12222221 12222221 12222221 12222221 01222210 00111100")
   local ZED = K.shape("1111 0010 0100 1111")
+  -- Compacting: pages come out of his head into a case, he stamps it flat and zips it, and it goes back in as one small cube.
+  local LOOP, PAGES, HITS, DOWN, ZIP, CUBE, IN = 9, 8, { 3.5, 4.1, 4.7 }, 5.6, 6.6, 7.3, 7.9      -- ZIP: when the zip is shut, CUBE: the cube is over his head, IN: and in it
+  local props, spring = K.kit.props(K), K.kit.spring
+  local burst, palm = props.burst, props.palm
+  local breathe = K.kit.breathe
+  local BULB = K.shape("011110 121111 121111 111111 011110 001100 003300 003300")
+  local STARS = { K.shape("00000 00000 00100 00000 00000"), K.shape("00000 00100 01110 00100 00000"), K.shape("00100 00100 11111 00100 00100"), K.shape("10101 01110 11111 01110 10101") }
+  local THINK = { K.shape("111 010 010 010 010"), K.shape("101 101 111 101 101"), K.shape("111 010 010 010 111"), K.shape("1001 1101 1111 1011 1001"), K.shape("101 101 110 101 101") }
+  local TOSS, CATCH, DROP = 3.75, 4.65, 8                  -- the hourglass leaves his hands, sits on his head, slips off
+  local WIDE = { 10, 10, 8, 4, 2, 4, 8, 10, 10 }           -- half as wide as the hourglass is, row by row
+  -- x: its middle, y: where it stands, q: how much has run through, k: quarter turns while it flies
+  local function glass(x, y, q, k)
+    k = (k or 0) % 4
+    if k == 2 then q = 1 - q end
+    local function r(a, b, w, h, c) if k % 2 == 1 then R(x - 22 + b, y - 22 + a, h, w, c) else R(x + a, y - 44 + b, w, h, c) end end
+    r(-14, 0, 28, 4, C.WOOD); r(-14, 40, 28, 4, C.WOOD); r(-14, 0, 28, 2, C.AMBER)
+    for i, w in ipairs(WIDE) do
+      local b = i * 4
+      r(-w - 2, b, w * 2 + 4, 4, C.CYAN); r(-w, b, w * 2, 4, 0)
+      if i <= 4 and i > 4 * q or i >= 6 and i > 10 - 4 * q - 0.5 then r(-w, b, w * 2, 4, C.GOLD) end
+    end
+    if q > 0 and q < 1 and k == 0 then r(-1, 16, 2, 24, C.GOLD) end
+  end
+  local function lift(c) return K.kit.span(c, 1, 1.4, 2.1, 2.5) + K.kit.span(c, 3.6, 4, 4.9, 5.3) end      -- the mug on its way to his mouth
+  local function case(c)                                   -- how high and how wide the case is
+    if c > 8.5 then return 32 * sm(c, 8.5, 8.8), 96 end    -- the next one, just before the loop begins again
+    local h, w = 32, 96 - 28 * sm(c, DOWN + 0.1, ZIP)
+    for i, s in ipairs(HITS) do if c >= s then h = 32 - i * 7 + spring(c - s, 5); w = w + 2 * spring(c - s, 5) end end
+    return h, w
+  end
   M.acts = {
+    -- Thinking, two: the light goes on over his head, and he is delighted, but it was not that good an idea.
+    bulb = { own = true,
+      pose = function(a)
+        local c = a % 8
+        local P = { x = 206, al = 10, ar = 10, sq = breathe(a), eye = blink(a), ly = -5, turn = 0.16 * sm(c, 0.2, 0.6) * (1 - sm(c, 5.9, 6.3)) }
+        if c < 2.3 then P.al = 4 + 3 * sin(a * 3)          -- his hand at his chin
+        elseif c < 3.2 then P.eye = "wide"; P.al = 4
+        elseif c < 5.6 then P.al = -30 + 3 * sin(a * 9); P.eye = "happy"; P.mouth = "smile"; P.up = 14 * arc(c, 3.2, 3.6) + 8 * arc(c, 3.7, 4); P.sq = 8 * arc(c, 3.55, 3.75)
+        elseif c < 6.3 then P.eye = "wide"
+        else P.eye, P.mouth = c < 7.4 and "half" or P.eye, "flat"; P.sq = 8 * arc(c, 6.3, 7.4) end
+        return P
+      end,
+      front = function(a, B)
+        local c = a % 8
+        local on = c >= 3.2 and c < 5.6
+        local flick = (c > 2.3 and c < 3.2 or c > 5.6 and c < 6.2) and floor(c * 11) % 3 == 0
+        local x, y = B.hat and B.L - 34 or B.cx - 12, max(16, B.top - 40)      -- beside the hat, if he wears one; never off the screen
+        art(BULB, x, y, 4, on and C.GOLD or flick and C.AMBER or C.SLATE, (on or flick) and C.WHITE or C.STEEL, C.STEEL)
+        if on then
+          local s = floor(a * 5) % 2 * 2
+          for _, q in ipairs({ { -14 - s, 8, 8, 4 }, { 30 + s, 8, 8, 4 }, { -10 - s, -6 - s, 6, 4 }, { 28 + s, -6 - s, 6, 4 }, { 10, -8 - s, 4, 6 } }) do R(x + q[1], y + q[2], q[3], q[4], C.GOLD) end
+        end
+        if c > 6.2 and c < 7.2 then for k = 0, 1 do local q = c - 6.2 - k * 0.2; if q > 0 then R(x + 6 + k * 8 + sin(q * 8) * 2, y - 4 - q * 10, 6 - q * 4, 6 - q * 4, C.SOFT) end end end      -- it has gone out
+      end },
+    -- Three: he paces up and down under the word. Star, word and dots after clawd-400 by khiqwq, no. 190.
+    spark = { own = true, still = true, bare = true,
+      pose = function(a)
+        local c = a % 6
+        local q = sm(c, 0, 1.4) - sm(c, 3, 4.4)            -- there and back
+        local go = c < 1.4 or c > 3 and c < 4.4
+        return { x = 198 + 16 * q, walk = go and a or nil, turn = 0.16 * (sm(c, 5.7, 6) + 1 - sm(c, 2.7, 3) - sm(c, 2.7, 3) * (1 - sm(c, 5.7, 6))), al = 8, ar = 8, ly = go and 2 or -6, sq = go and 0 or breathe(a), eye = blink(a) }
+      end,
+      front = function(a)
+        local x, y, lit = 168, 22, floor(a * 9) % 16       -- lit: the letter the light is passing over
+        art(STARS[({ 1, 2, 3, 4, 3, 2 })[floor(a * 7) % 6 + 1]], x - 26, y, 4, C.GOLD)
+        for i, l in ipairs(THINK) do art(l, x, y, 4, lit == i and C.WHITE or abs(lit - i) == 1 and C.LITE or C.SKIN); x = x + l.w * 4 + 4 end
+        for k = 0, floor(a * 2.5) % 4 - 1 do R(x + k * 8, y + 16, 4, 4, C.SKIN) end
+        for k = 0, 5 do local p = (a * 0.35 + k * 0.29) % 1; if p < 0.85 then R(150 + k * 22 + sin(a + k * 2) * 4, 56 - p * 10 + k % 2 * 4, 2, 2, ({ C.CYAN, C.PINK, C.MINT })[k % 3 + 1]) end end
+      end },
+    compact = { own = true, still = true, bare = true,
+      pose = function(a)
+        local c = a % LOOP
+        local h, P = case(c), { x = 206, al = 8, ar = 8, eye = blink(a) }
+        if c < 2.4 then                                    -- each page gives his head a small push
+          local k = floor(c / 0.3)
+          local side, q = k % 2 * 2 - 1, c % 0.3
+          P.sq, P.lx, P.ly = 6 * arc(q, 0, 0.18), side * 4, -4
+          if side < 0 then P.al = -14 else P.ar = -14 end
+        elseif c < 3 then P.ly = 2; P.sq = 8 * sm(c, 2.75, 2.95); P.eye = c < 2.7 and "wide" or "open"      -- too much for the case
+        elseif c < HITS[3] + 0.5 then
+          local from, to = 3, HITS[1]
+          for i = 1, 2 do if c >= HITS[i] then from, to = HITS[i] + 0.15, HITS[i + 1] end end
+          P.y = -(c < HITS[1] and h * sm(c, 3, 3.3) or h)  -- up on the case from here, and down with it
+          P.up = (from == 3 and 18 or 20) * arc(c, from, to)
+          P.brow, P.eye = "angry", "open"
+          if P.up > 2 then P.al, P.ar = -22, -22 end
+          for _, s in ipairs(HITS) do P.sq = (P.sq or 0) + 14 * arc(c, s - 0.02, s + 0.2) end
+          if c > HITS[3] + 0.1 then P.brow, P.eye = nil, "happy" end
+        elseif c < DOWN then P.y = -h * (1 - sm(c, 5.3, DOWN)); P.up = 16 * arc(c, 5.2, DOWN); P.eye = "happy"
+        elseif c < ZIP then local q = sm(c, DOWN + 0.1, ZIP); P.duck, P.al, P.ar, P.lx, P.ly, P.lean = 6, 14, 18, lerp(-8, 8, q), 6, lerp(-6, 6, q)
+        elseif c < IN then local q = sm(c, ZIP + 0.1, CUBE); P.al, P.ar, P.ly = lerp(16, -26, q), lerp(16, -26, q), lerp(6, -8, q)
+        else P.sq = 14 * arc(c, IN, IN + 0.3); P.eye = "happy"; P.mouth = c < 8.6 and "smile" or nil; P.al, P.ar = -8, -8 end
+        return P
+      end,
+      front = function(a, B)
+        local c = a % LOOP
+        local h, w = case(c)
+        if a < 0.6 then h = 32 * sm(a, 0.3, 0.6) end      -- the very first one
+        local x, y, lines = 206 - w / 2, TOP - h, { C.CYAN, C.PINK, C.MINT }
+        local function page(px, py, i, l) R(px - 8, py, 16, l or 20, C.WHITE); for k = 0, 2 do if 4 + k * 5 < (l or 20) - 2 then R(px - 5, py + 4 + k * 5, k == 2 and 6 or 10, 2, lines[(i + k) % 3 + 1]) end end end
+        if c < ZIP or c > 8.5 then
+          for i = 1, PAGES do                              -- in flight, then sticking out of the case until he has stamped them in
+            local q = (c - i * 0.3 + 0.3) / 0.55
+            local side = i % 2 * -2 + 1
+            if q > 0 and q < 1 then page(206 + side * (26 * q + 150 * q * (1 - q)), lerp(B.top - 14, y - 4, q) - 90 * q * (1 - q), i)
+            elseif q >= 1 and c < HITS[2] then local up = (c < HITS[1] and 3 + i * 0.6 or 3) + i * 5 % 3 * 2; page(206 + side * (6 + i * 4), y - up, i, up + 2) end
+          end
+          R(x, y, w, h, C.BLUE); R(x, y, w, 4, C.CYAN); R(x, TOP - 4, w, 4, C.SLATE)
+          if c > HITS[3] and c < ZIP then                  -- the zip
+            local tab = x + 4 + (w - 12) * sm(c, DOWN + 0.1, ZIP)
+            for k = 0, w // 6 - 1 do R(x + 2 + k * 6, y + 4, 4, 2, x + 2 + k * 6 < tab and C.GOLD or C.SLATE) end
+            R(tab, y + 2, 6, 10, C.GOLD); R(tab, y + 10, 6, 2, C.AMBER)
+          elseif h > 14 then R(x + 8, y + 10, 4, 4, C.GOLD); R(x + w - 12, y + 10, 4, 4, C.GOLD) end
+        elseif c < IN then                                 -- the cube, clipped by his head as it sinks in
+          local head = B.top
+          local cy = lerp(TOP - 20, head - 34, sm(c, ZIP + 0.1, CUBE)) + 36 * sm(c, IN - 0.25, IN)
+          local l = c > IN - 0.25 and min(20, head - cy) or 20
+          if l > 0 then R(194, cy, 24, l, C.BLUE); R(194, cy, 24, min(l, 4), C.CYAN); if l > 12 then R(194, cy + 8, 24, 4, C.GOLD) end end
+        end
+        for _, s in ipairs(HITS) do                        -- dust to both sides
+          local q = (c - s) / 0.4
+          if q > 0 and q < 1 then for k = -1, 1, 2 do R(206 + k * (52 + q * 14) - 3, TOP - 6 - q * 8, 6 - q * 2, 6 - q * 2, C.SOFT) end end
+        end
+        burst(206, TOP - 10, c, ZIP, C.GOLD); burst(B.cx, B.top - 8, c, IN, C.GOLD)
+      end },
+    -- Waiting for the background, one: he dozes over the hourglass, tosses it onto his head and balances it until it has run out again.
+    hourglass = { own = true, still = true,
+      pose = function(a)
+        local c = a % 9
+        local P = { x = 206, al = 10, ar = 10, sq = breathe(a), eye = blink(a) }
+        if c < 3.2 then
+          P.ly = 4; P.eye = c > 2.4 and "shut" or c > 1.3 and "half" or P.eye
+          P.sq = P.sq + 10 * sm(c, 1.3, 3)
+        elseif c < TOSS then P.eye = "wide"; P.sq = 10 * sm(c, 3.5, TOSS); P.up = 8 * arc(c, 3.2, 3.45)
+        elseif c < CATCH then P.al, P.ar, P.ly, P.sq = -24, -24, -8, 0
+        elseif c < DROP then                               -- the longer it goes on, the more he sways
+          local s = sin((c - CATCH) * 4.2)
+          P.sq = 12 * arc(c, CATCH, CATCH + 0.3); P.lean = s * lerp(3, 11, (c - CATCH) / 3)
+          P.al, P.ar, P.lx2, P.rx2 = 2 + s * 12, 2 - s * 12, 4, 4
+          P.ly = -7; P.eye = c > 7.7 and "wide" or P.eye; P.mouth = c < 7.7 and "flat" or "o"
+        elseif c < 8.4 then P.al, P.ar, P.eye = -6, -6, "wide"
+        else P.eye, P.mouth = "happy", "smile"; P.sq = 10 * arc(c, 8.4, 8.7) end
+        return P
+      end,
+      front = function(a, B)
+        local c = a % 9
+        local head = max(46, B.top - (B.hat and 14 or 0))      -- any higher and it leaves the screen
+        if c < TOSS then glass(206, TOP, min(1, (c + 0.6) / 3.8))
+        elseif c < CATCH then                              -- one and a half turns, so what was below is on top again
+          local q = (c - TOSS) / (CATCH - TOSS)
+          glass(lerp(206, B.cx, q), lerp(TOP, head, q) - 72 * q * (1 - q), 1, floor(q * 6 + 0.5))
+        elseif c < DROP then glass(B.cx, head, min(1, (c - CATCH) / 3.1))
+        elseif c < 8.4 then local q = (c - DROP) / 0.4; glass(206, lerp(head, TOP, q * q), 1, floor(q * 2 + 0.5))
+        else glass(206, TOP, (c - 8.4) / 3.8) end
+        burst(206, TOP - 24, c, 3.2, C.GOLD)
+      end },
+    -- Two: a sip, then all of it at once, which is too much. The mug is empty, and a pot comes down from above.
+    coffee = { own = true,
+      pose = function(a)
+        local c = a % 10
+        local P = { x = 200, al = 12, ar = 4, rx2 = 4, sq = breathe(a), eye = blink(a), lx = 4 }
+        if c < 1 then P.mouth, P.ly = c > 0.3 and "o" or nil, 2      -- blows on it
+        elseif c < 2.5 then P.ar = 4 + 6 * lift(c); P.eye = lift(c) > 0.6 and "shut" or P.eye
+        elseif c < 3.6 then P.eye, P.mouth = "happy", "smile"
+        elseif c < 5.3 then P.eye = lift(c) > 0.5 and "shut" or "open"; P.lean = 7 * lift(c); P.sq = c > 4 and c < 5 and sin(c * 18) > 0 and 4 or 0
+        elseif c < 6.4 then P.eye, P.mouth, P.lx = "wide", "flat", 0; P.dx = floor(a * 20) % 2 * 4 - 2; P.sq = -4; P.al = floor(a * 20) % 2 * 6
+        elseif c < 7.6 then P.ar = -8; P.lx, P.ly = 8, 0; P.eye = c > 7.2 and "half" or "open"; P.mouth = c > 7 and "sad" or "flat"
+        elseif c < 9.2 then P.ar = -2; P.lx, P.ly = 8, -6; P.eye = c < 8.1 and "wide" or "open"; P.mouth = c > 8.2 and "smile" or nil
+        else P.eye, P.mouth = "happy", "smile" end
+        return P
+      end,
+      front = function(a, B)
+        local c = a % 10
+        local up, over = lift(c), c > 6.5 and c < 7.6      -- over: upside down
+        local x, y = lerp(B.R + 2, B.cx - 2, up), lerp(B.ar - 16, B.ey + (c > 3.6 and 12 or 18), up)
+        if up > 0.2 then R(x + 18, y + 4, max(0, B.R - x - 10), 12, C.SKIN); R(x + 18, y + 14, max(0, B.R - x - 10), 2, C.DEEP) end      -- his arm, in front of him
+        R(x, y, 20, 18, C.WHITE); R(x, over and y or y + 14, 20, 4, C.SOFT)
+        R(x + 20, y + 4, 6, 2, C.WHITE); R(x + 24, y + 4, 2, 10, C.WHITE); R(x + 20, y + 12, 6, 2, C.WHITE)
+        local full = c < 4.6 or c > 8.4
+        if not over then R(x + 2, y, 16, 2, full and C.WOOD or C.SLATE) end
+        if full and up == 0 then for k = 0, 2 do local p = (a * 0.6 + k / 3) % 1; R(x + 3 + k * 6 + sin(a * 4 + k * 2) * 2 + (c > 0.3 and c < 1 and p * 14 or 0), y - 6 - p * 18, 4, 6 - p * 4, C.SOFT) end end
+        if over then local q = (c - 6.8) / 0.4; if q > 0 and q < 1 then R(x + 8, y + 18 + 34 * q * q, 4, 6, C.WOOD) end end
+        if c > 5.3 and c < 6.4 then for k = 0, 1 do local s = floor(a * 12) % 2 * 4; R(B.L - 12 - s, B.top + 4 + k * 14, 8, 2, C.GOLD); R(B.R + 4 + s, B.top - 8 + k * 6, 8, 2, C.GOLD) end end
+        local down = K.kit.span(c, 7.6, 8, 9, 9.3)
+        if down > 0 then                                   -- the pot, spout to the left
+          local px, py = x + 14, lerp(-40, 14, down)
+          if c > 8.1 and c < 8.95 then R(px - 6, py + 12, 4, y - py - 10, C.WOOD) end
+          R(px - 8, py + 8, 10, 4, C.STEEL); R(px, py, 28, 28, C.STEEL); R(px + 2, py + 10, 24, 14, C.WOOD); R(px + 4, py - 4, 20, 4, C.RED); R(px + 28, py + 4, 8, 4, C.RED); R(px + 32, py + 4, 4, 18, C.RED)
+        end
+      end },
+    knock = { own = true, alert = true, c = C.GOLD,                      -- waiting for you, the other way: right up to the glass, two knocks on it, and a look whether you heard
+      pose = function(a)
+        local c = (a - 0.5) % 3.2
+        local hit = a > 0.5 and max(arc(c, 0.2, 0.42), arc(c, 0.55, 0.77)) or 0
+        local P = { x = 106, u = 14, z = 9, al = -6, rx2 = -16, lx2 = -16, sq = 5 * hit, lx = 5, ly = 1, eye = "open" }
+        if c > 1 then P.lx = c < 1.5 and 0 or c < 2 and -6 or c < 2.5 and 6 or 0; P.ly = -2; P.eye = c > 2.75 and c < 2.9 and "blink" or c < 1.5 and "wide" or "open"; P.lean = c > 1.5 and c < 2 and -6 or c >= 2 and c < 2.5 and 6 or 0 end
+        return P
+      end,
+      front = function(a, B)
+        palm(B.L + 2, B.al + 24, B.u)                      -- one hand to lean on
+        local c = (a - 0.5) % 3.2
+        local up = a > 0.5 and K.kit.span(c, 0, 0.18, 0.8, 1.05) or 0
+        local hit = a > 0.5 and max(arc(c, 0.2, 0.42), arc(c, 0.55, 0.77)) or 0
+        local x, y = lerp(B.R - 4, B.cx + 20, up), lerp(B.ar + 24, B.ey + 30, up) - 6 * (1 - hit) * up
+        if up < 0.1 then palm(x, y, B.u)
+        else
+          local s = 14 + 3 * hit                           -- a fist, flattened as it lands
+          R(x - s - 2, y - 14, s * 2 + 4, 30, C.DEEP); R(x - s, y - 14, s * 2, 28, C.LITE)
+          for i = -1, 1 do R(x + i * 9 - 1, y - 12, 2, 10, C.DEEP) end
+          for _, s in ipairs({ 0.3, 0.65 }) do             -- the sound of it
+            local q = (c - s) / 0.3
+            if q > 0 and q < 1 then for i = 0, 7 do local g = i * PI / 4 + 0.39; local r = 26 + q * 20; R(x + cos(g) * r - 4, y + sin(g) * r - 4, 8, 8, q < 0.6 and C.WHITE or C.GOLD) end end
+          end
+        end
+      end },
     watch = { own = true, alert = true, c = C.GOLD,                      -- waiting for a while: he sits down and looks at his watch
       pose = function(a)
         local c = a % 8
@@ -180,6 +417,6 @@ return function(K)
   -- Is there a wall on the left, are there cups on the right? A festival's decorations make way, see festivals.lua.
   function M.taken() return wall.q > 0, cups.q > 0 and cups.n > 0 end
   function M.doing() return wall.q > 0.5 and wall.n or nil, cups.q > 0.5 and cups.n or nil, #crew end
-  M.names = { "work.wall", "work.cups", "work.tired", "work.band", "work.crew", "mood.watch", "mood.asleep", "mood.nod", "mood.beat", "mood.cancelled" }
+  M.names = { "mood.bulb", "mood.spark", "work.wall", "work.cups", "work.tired", "work.band", "work.crew", "mood.compact", "mood.hourglass", "mood.coffee", "mood.knock", "mood.watch", "mood.asleep", "mood.nod", "mood.beat", "mood.cancelled" }
   return M
 end

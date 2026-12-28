@@ -17,6 +17,16 @@ function M.track(a, k)                                                          
   for i = 1, #k - 3, 2 do if a < k[i + 2] then return lerp(k[i + 1], k[i + 3], sm(a, k[i], k[i + 2])), k[i + 1] ~= k[i + 3] end end
   return k[#k], false
 end
+-- A smooth curve through points { x, y } or { x, y, z }, q: 0..1 along it, the same time from each point to the next
+function M.path(q, p)
+  local n = #p - 1
+  local i = min(n - 1, floor(q * n)); local u = q * n - i
+  local a, b, c, d = p[max(1, i)], p[i + 1], p[i + 2], p[min(n + 1, i + 3)]
+  local function at(k) return 0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u) end
+  return at(1), at(2), b[3] and at(3)
+end
+-- How big something looks at depth z, for `deep` in skits.lua: 1 beside Clawd (4), 0.4 behind the clouds (-12), 3 right at the glass (11.4 and up)
+function M.near(z) return 11 / (15 - min(z, 11.4)) end
 function M.blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
 function M.blink_story(a) return a % 2.7 > 2.55 and "blink" or "open" end                                    -- in a story he blinks more often
 function M.breathe(a) return sin(a * 2.6) > 0.2 and 2 or 0 end
@@ -37,6 +47,11 @@ function M.props(K)
   end
   function P.above(x, y, w, h, c) if y < TOP then R(x, y, w, min(h, TOP - y), c) end end      -- cut off by the digits
   function P.note(x, y, c, two) R(x, y + 14, 8, 6, c); R(x + 6, y, 4, 16, c); R(x + 6, y, 10, 4, c); if two then R(x + 14, y, 4, 12, c); R(x + 8, y + 12, 8, 6, c) end end
+  function P.sized(x, y, s)                                              -- R for a prop that grows and shrinks: from its middle, s times as large. Edges are rounded, not widths, so no cracks open up
+    local function e(v) return floor(v * s / 2 + 0.5) * 2 end
+    return function(l, t, w, h, c) R(x + e(l), y + e(t), e(l + w) - e(l), e(t + h) - e(t), c) end
+  end
+  P.HUH = K.shape("0110 1001 0010 0100 0000 0100")
   local ZED = K.shape("1111 0010 0100 1111")
   function P.zzz(a, B) for k = 0, 2 do local p = (a * 0.4 + k / 3) % 1; if p < 0.93 then art(ZED, B.L - 6 - p * 50, B.top - 6 - p * 40, p < 0.4 and 2 or 4, SOFT) end end end
   function P.sweat(B, a) local p = a * 1.6 % 1; R(B.R - 8, B.top + 4 + p * 16, 4, 8, CYAN) end
@@ -49,6 +64,14 @@ function M.props(K)
     R(x + dir * 9 - 4, y - 18, 8, 8, WHITE); R(x + dir * 11 - 2, y - 16, 4, 4, 0)
     R(x + dir * 12 - 1, y - 30, 2, 10, SOFT); R(x + dir * 14 - 2, y - 32, 4, 4, SOFT)
   end
+  -- The palm of a hand against the glass, from its middle, for a Clawd of size u. The arm itself is tucked away with lx2 or rx2 = -16
+  function P.palm(x, y, u)
+    local w = u * 2
+    R(x - w / 2 - 2, y - u + 2, w + 4, w, C.DEEP); R(x - w / 2, y - u + 2, w, w - 2, C.LITE)
+    for i = 0, 2 do R(x - w / 2 + i * w * 0.375, y - u - 4, w / 4, 8, C.LITE) end
+  end
+  local NINE, QUARTERS = K.shape("01110 10001 10001 01111 00001 00010 01100"), K.shape("1110000100 0010001000 1110001000 0010010000 1110010101 0000100101 0000100111 0001000001 0001000001")
+  function P.platform(x, y, u, c) art(NINE, x, y, u, c); art(QUARTERS, x + 6 * u, y - u, u, c) end      -- 9 3/4, 16 u wide
   return P
 end
 return M

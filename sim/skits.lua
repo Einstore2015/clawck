@@ -3,7 +3,8 @@
 --   sit+yawn is a gesture on top of a resting pose. lunch.tea is one part of a stay; bedtime.last runs on into the night. A timed act waits for its hour on the clock: sit+chime; HOUR=21 for another hour, HOUR=22 for 22:22.
 -- ON=[year-]month-day: on that date, for the festivals: ON=10-31, ON=2027-2-6. BIRTHDAY=month-day: the birthday in the settings.
 -- WORK: scenes that need more than a mood. next: what changes after two and a half seconds. TOOL=web films work.* over another tool.
-local WORK = { ["mood.watch"] = { mood = "waiting", waited = 61 }, ["mood.asleep"] = { mood = "waiting", waited = 301 }, ["mood.nod"] = { mood = "done", took = 20 }, ["mood.beat"] = { mood = "done", took = 1900 },
+local WORK = { ["mood.waiting"] = { mood = "waiting", act = "waiting" }, ["mood.knock"] = { mood = "waiting", act = "knock" }, ["mood.watch"] = { mood = "waiting", waited = 61 }, ["mood.asleep"] = { mood = "waiting", waited = 301 }, ["mood.bulb"] = { mood = "thinking", act = "bulb" }, ["mood.spark"] = { mood = "thinking", act = "spark" },
+  ["mood.hourglass"] = { mood = "background", act = "hourglass" }, ["mood.coffee"] = { mood = "background", act = "coffee" }, ["mood.nod"] = { mood = "done", took = 20 }, ["mood.beat"] = { mood = "done", took = 1900 },
   ["work.wall"] = { tool = "pen", plan = { 5, 7 }, turn = 60, next = { plan = { 7, 7 } } }, ["work.cups"] = { tool = "read", turn = 897 }, ["work.tired"] = { tool = "pen", turn = 700 },
   ["work.band"] = { tool = "term", turn = 1300 }, ["work.crew"] = { tool = "pen", plan = { 2, 6 }, team = 1, turn = 60, next = { team = 3 } } }
 -- Without SECS, stories and hops are filmed until they end, everything else for 8 seconds.
@@ -14,7 +15,7 @@ local code = { clear = 0, partly = 2, cloudy = 3, fog = 45, drizzle = 53, rain =
 SIM.wx = { temp = kind == "hot" and 38 or kind == "snow" and -4 or 20, code = assert(code[kind], kind), wind = kind == "wind" and 45 or 8 }
 SIM.date = { hour = kind == "night" and 21 or 14, min = 28, mon = 5, day = 9 }
 if os.getenv("ON") then local m, d = os.getenv("ON"):match("(%d+)%-(%d+)$"); SIM.date.year, SIM.date.mon, SIM.date.day = tonumber(os.getenv("ON"):match("^(%d+)%-%d+%-")), tonumber(m), tonumber(d) end
-local timed = ({ chime = { 14, 59, 58 }, twin = { 11, 10, 58 }, bedtime = { 22, 49, 58 }, ["bedtime.last"] = { 22, 59, 46 }, lunch = { 11, 59, 58 }, offwork = { 17, 59, 58 }, wakeup = { 6, 59, 56 } })[name]      -- hour, minute, second the film starts
+local timed = ({ chime = { 14, 59, 58 }, twin = { 11, 10, 58 }, bedtime = { 22, 49, 58 }, ["bedtime.last"] = { 22, 59, 46 }, lunch = { 11, 59, 58 }, offwork = { 17, 59, 58 }, wakeup = { 6, 59, 56 }, platform = { 9, 44, 58 } })[name]      -- hour, minute, second the film starts
 if timed then local h = tonumber(os.getenv("HOUR") or ""); if h then timed[1] = h; if name == "twin" then timed[2] = h - 1 end end; SIM.date.hour, SIM.date.min = timed[1], timed[2] end
 if name == "peephole" then SIM.date.hour, SIM.date.min = 10, 8 end                  -- plenty of holes to look through
 dofile("/sd/apps/clawd-cubic/main.lua")
@@ -28,7 +29,7 @@ local touch, hop = name == "pet" or name == "tilt", name == "hop" or name == "sp
 if hop then SIM.run((57 - time.getlocal().sec) * 1000 + 500); SIM.date.min = 29 end
 local function show(skit)
   assert(SIM.json("POST", "/api/show", { page = 1, preview = { kind = ({ wind = "clear", hot = "clear", night = "clear", lost = "clear" })[kind] or kind, lost = kind == "lost",
-    mood = tool and "working" or mood or not timed and "idle" or nil, tool = tool, skit = skit, seconds = 120,
+    mood = tool and "working" or mood or not timed and "idle" or nil, tool = tool, act = work and work.act, skit = skit, seconds = 120,
     plan = work and work.plan, turn = work and work.turn, team = work and work.team, waited = work and work.waited, took = work and work.took } }).ok, skit)
 end
 local gesture; for _, g in ipairs(SIM.acts("gestures")) do gesture = gesture or g.name == name end

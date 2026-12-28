@@ -29,6 +29,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 - **Keep files whole.** Split one only past 400 lines or so, or when a single action passes 200. One file per story is too fine.
 - **`flat.lua` is the exception.** Do not split, reorder or tidy it on your own initiative: the steps in `H.draw` depend on their order. It holds about 135 of the 200 local variables Lua allows; near 170, put the colours in one table first. Move the weather scenes out only when they are being reworked anyway.
 - **Say it in a field.** An action states what it needs, such as `alert`, `hat` or `still`. Do not have `flat.lua` guess from a colour or compare names.
+- **Give travelling props depth.** What is thrown, flies or drifts away uses `deep`, so it can come close and go behind the digits and clouds. See "Near and far" in `docs/animation.md` for when and how.
 - **Drawing code need not be fully readable to people.** They judge an action by its film in `docs/gallery.html`. Do not reformat or annotate old actions for that reason alone.
 - **New actions get the few comments they need**: one line on what happens, a short note at each turn in the story, and the reason for any number or condition that looks odd. Do not explain line by line.
 - Docs are in English with a `.zh-CN.md` copy. Update both together.

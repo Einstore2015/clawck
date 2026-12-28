@@ -11,7 +11,7 @@ set(); dofile("/sd/apps/clawd-cubic/main.lua"); run(1000)
 local function st() return SIM.ok() end
 local function show(p) p.seconds = 80000; return SIM.json("POST", "/api/show", { page = 1, preview = p }).ok end
 -- The timed acts from here on, as { name, second it started }. Stories may turn up by chance as well.
-local NAMES, TIMED = { "chime", "twin", "bedtime", "lunch", "offwork", "wakeup" }, {}
+local NAMES, TIMED = { "chime", "twin", "bedtime", "lunch", "offwork", "wakeup", "platform" }, {}
 for _, name in ipairs(NAMES) do TIMED[name] = true end
 local function watch(secs)
   local l, was = {}, nil
@@ -36,7 +36,7 @@ for _, sky in ipairs({ { kind = "rain" }, { kind = "snow" }, { kind = "storm" },
   show(sky); clock(14, 59, 57); local l = watch(12); eq(#l == 1 and l[1][1], "chime", "chime under " .. sky.kind); assert(l[1][2] <= 4, "on the dot under " .. sky.kind)
 end
 show({ kind = "partly", skit = "flop" }); clock(9, 59, 57); eq(watch(12)[1][1], "chime", "from a resting pose"); eq(st().doing.rest, "flop", "and back into it")
-for _, q in ipairs({ { 11, 11, "twin" }, { 22, 22, "twin" }, { 13, 13 }, { 0, 0 }, { 11, 12 } }) do
+for _, q in ipairs({ { 11, 11, "twin" }, { 22, 22, "twin" }, { 9, 45, "platform" }, { 21, 45, "platform" }, { 10, 45 }, { 13, 13 }, { 0, 0 }, { 11, 12 } }) do
   clock(q[1], q[2], 0); off = off - 1; set(); while sec() ~= 57 do run(50) end; local l = watch(14); eq(l[1] and l[1][1], q[3], q[1] .. ":" .. q[2])
 end
 
@@ -118,5 +118,5 @@ for _, name in ipairs({ "lunch", "bedtime" }) do                                
   eq(k, name == "lunch" and 8 or 7, "parts of " .. name); eq(st().skit, nil, name .. " ends")
 end
 for _, name in ipairs({ "lunch.tea", "bedtime.sheep" }) do eq(show({ kind = "clear", mood = "idle", skit = name }), true, name); run(500); eq(st().doing.part, name:match("%.(%w+)"), "just the one"); run(9000); eq(st().skit, nil, name .. " ends") end
-for _, name in ipairs({ "chime", "twin", "offwork", "wakeup" }) do eq(show({ kind = "clear", mood = "idle", skit = name }), true, name); run(500); eq(st().skit, name, "on request"); run(14500); eq(st().skit, nil, name .. " ends") end
+for _, name in ipairs({ "chime", "twin", "offwork", "wakeup", "platform" }) do eq(show({ kind = "clear", mood = "idle", skit = name }), true, name); run(500); eq(st().skit, name, "on request"); run(14500); eq(st().skit, nil, name .. " ends") end
 io.write("ok ", n, " timed checks\n")

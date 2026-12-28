@@ -33,23 +33,29 @@ local function tally(runs)
   return count, kinds, gaps
 end
 
-ok(#acts == 20, "every story is listed")
+ok(#acts == 23, "every story is listed")
 local seen = {}; for _, s in ipairs(acts) do ok(type(s.dur) == "number" and s.dur < 50 and not seen[s.name], "story " .. tostring(s.name)); seen[s.name] = true end
 
-for _, k in ipairs({ { "clear", "sunspot" }, { "partly", "plane" }, { "night", "firefly" } }) do
+for _, k in ipairs({ { "clear", "sunspot", 12 }, { "partly", "plane", 13 }, { "night", "firefly", 13 } }) do
   local runs = idle(acts, k[1], 20)
   local count, kinds, gaps = tally(runs)
   local share = count[k[2]] / #runs
-  ok(kinds == 10, k[1] .. ": all ten come up"); ok(#runs / 20 > 110 and #runs / 20 < 140, k[1] .. ": stories a day " .. #runs / 20)
+  ok(kinds == k[3], k[1] .. ": all of them come up, not " .. kinds); ok(#runs / 20 > 110 and #runs / 20 < 140, k[1] .. ": stories a day " .. #runs / 20)
   ok(share > 0.1 and share < 0.22, k[1] .. ": share of its own story " .. share); ok(gaps[1] >= 450, k[1] .. ": shortest repeat " .. gaps[1])
   io.write(("%s: %.0f stories a day, own story %.0f%%, same story again after %d min (median), never under %.1f\n"):format(k[1], #runs / 20, share * 100, gaps[#gaps // 2] // 60, gaps[1] / 60))
 end
 do -- no weather: general stories only, and only between two rounds of the mystery block
-  local count, kinds = tally(idle(acts, "lost", 5, function(t) return t % 12 < 1 end)); ok(kinds == 9 and not count.sunspot, "lost")
+  local count, kinds = tally(idle(acts, "lost", 5, function(t) return t % 12 < 1 end)); ok(kinds == 11 and not count.sunspot and not count.breath, "lost")
 end
 do -- eyes in the holes of the digits need a hole
-  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == 9 and not count.peephole, "no holes in 11:11")
+  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == 11 and not count.peephole, "no holes in 11:11")
   SHOWN = { 1, 2, 5, 9 }; ok(tally(idle(acts, "clear", 5)).peephole, "one is enough"); SHOWN = { 1, 0, 0, 8 }
+end
+do -- breathing on the glass: now and then, more often when it snows, never when it is warm
+  local function a_day(sky) return (tally(idle(acts, sky, 40)).breath or 0) / 40 end
+  local snow, cloudy, hot, clear = a_day("snow"), a_day("cloudy"), a_day("hot"), a_day("clear")
+  ok(snow > cloudy and snow < 12 and cloudy > 1 and cloudy < 7 and hot == 0 and clear == 0, ("breath a day: snow %.1f, cloudy %.1f"):format(snow, cloudy))
+  io.write(("breath: %.1f times a day in the snow, %.1f under clouds\n"):format(snow, cloudy))
 end
 do -- one act alone keeps playing; none at all is fine too
   ok(#idle({ { name = "solo", dur = 8 } }, "clear", 1) > 20, "a pool of one"); ok(#idle({}, "clear", 1) == 0, "an empty pool")
@@ -81,6 +87,7 @@ do -- timed acts: on the dot, once in their moment, never by chance, and nothing
   local function moments(name) local l = {}; for m = 0, 1439 do for _, sec in ipairs({ 0, 48 }) do local at = names[name].at({ hour = m // 60, min = m % 60, sec = sec, wday = 2 }); if at and at ~= "soon" then l[#l + 1] = ("%d:%02d:%02d"):format(m // 60, m % 60, sec) end end end return table.concat(l, " ") end
   ok(moments("twin") == "11:11:00 11:11:48 22:22:00 22:22:48", moments("twin"))
   ok(moments("wakeup") == "7:00:00", moments("wakeup"))
+  ok(moments("platform") == "9:45:00 9:45:48 21:45:00 21:45:48", moments("platform"))
   for wday = 1, 7 do
     local work = wday > 1 and wday < 7
     for h = 0, 23 do

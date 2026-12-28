@@ -11,13 +11,40 @@ local function send(b) b.s = b.s or "a"; return SIM.json("POST", "/api/status", 
 local function show(p) p.seconds = 80000; eq(SIM.json("POST", "/api/show", { page = 1, preview = p }).ok, true, "preview") end
 
 -- every word for what an agent does, and one from the future
-for _, q in ipairs({ { "thinking", "thinking", "思考中" }, { "waiting_model", "thinking", "等模型" }, { "waiting_background", "thinking", "等后台" }, { "compacting", "thinking", "整理记忆" },
+for _, q in ipairs({ { "thinking", "thinking", "思考中" }, { "waiting_model", "thinking", "等模型" }, { "waiting_background", "background", "等后台" }, { "compacting", "compact", "整理记忆" },
   { "approval", "waiting", "等你确认" }, { "question", "waiting", "有问题问你" }, { "read", "working", "翻代码", "read" }, { "search", "working", "翻代码", "read" }, { "execute", "working", "跑命令", "term" },
   { "fetch", "working", "查网页", "web" }, { "edit", "working", "改代码", "pen" }, { "writing", "working", "写东西", "pen" }, { "working", "working", "干活中", "term" }, { "juggling", "working", "干活中", "term" } }) do
   eq(send({ doing = q[1], p = "shop" }).ok, true, q[1]); run(5000)
   local s = st(); eq(s.mood, q[2], q[1]); eq(s.sessions[1].label, q[3], q[1]); if q[4] then eq(s.doing.tool, q[4], q[1]) end
 end
 eq(st().today.prompts, 1, "all of it one turn")
+-- compacting has a scene of its own: at once, whatever tool he was at, and the wall, the cups and the crew stay
+send({ doing = "read", secs = 130, plan = { 3, 7 }, team = 2 }); run(1500); eq(doing().tool, "read", "reading")
+send({ doing = "compacting", secs = 132, plan = { 3, 7 }, team = 2 }); run(400); eq(doing().act, "compact", "compacting"); eq(doing().tool, nil, "the book is gone at once")
+for _ = 1, 20 do run(1000); eq(doing().act, "compact", "as long as it takes"); eq(doing().bricks, 3, "the wall stays"); eq(doing().cups, 1, "so do the cups"); eq(doing().crew, 2, "and the crew") end
+send({ doing = "thinking", secs = 160, plan = { 3, 7 }, team = 2 }); run(400); eq(st().mood, "thinking", "back to work")
+send({ doing = "thinking" }); run(1500)
+-- waiting for the background: the hourglass and the coffee take turns, and one lasts as long as the wait
+local before
+for i = 1, 4 do
+  send({ doing = "waiting_background", secs = 130, plan = { 3, 7 }, team = 1 }); run(400)
+  local act = doing().act; eq(act == "hourglass" or act == "coffee", true, "a scene of its own"); eq(act ~= before, true, "not the same twice in a row"); before = act
+  for _ = 1, 25 do run(1000); if _ % 5 == 0 then send({ doing = "waiting_background", secs = 130 + _, plan = { 3, 7 }, team = 1 }) end; eq(doing().act, act, "no change halfway"); eq(doing().bricks, 3, "the wall stays"); eq(doing().crew, 1, "and the crew") end
+  send({ doing = "thinking" }); run(1500); eq(st().mood, "thinking", "back to work")
+end
+for _, name in ipairs({ "coffee", "hourglass", "coffee" }) do show({ kind = "clear", mood = "background", act = name }); run(400); eq(doing().act, name, "preview"); eq(doing().tool, nil, "is no tool") end
+-- thinking: another way for each prompt, all three in turn, and the same one all through the turn
+for _, name in ipairs({ "thinking", "bulb", "spark" }) do show({ kind = "clear", mood = "thinking", act = name }); run(400); eq(doing().act, name, "preview"); eq(doing().tool, nil, "is no tool") end
+show({ kind = "clear", mood = "thinking" }); run(400); eq(doing().act, "thinking", "the bubble unless told otherwise")
+SIM.json("POST", "/api/show", { preview = false }); run(500)
+local seen, kinds = {}, 0
+for i = 1, 6 do
+  send({ ended = "done", secs = 5 }); run(500); send({ doing = "thinking" }); run(400)
+  local act = doing().act
+  if i <= 3 then eq(seen[act], nil, "a new one"); seen[act] = i; kinds = kinds + 1 else eq(seen[act], i - 3, "round again") end
+  send({ doing = "read" }); run(5000); eq(doing().tool, "read", "a tool in between"); send({ doing = "waiting_model" }); run(5000); eq(doing().act, act, "the same again")
+end
+eq(kinds, 3, "three ways to think")
 
 -- the plan: a brick a step, none lost when a message is, and a long plan shares twenty bricks
 send({ doing = "edit", secs = 30, plan = { 0, 7 } }); run(1500); eq(doing().bricks, 0, "an empty wall"); eq(doing().cups, 0, "no coffee yet")
@@ -33,7 +60,11 @@ send({ doing = "execute", secs = 100 }); run(25000); eq(doing().cups, 1, "one mo
 for _, q in ipairs({ 1, 3, 9, 2, 0 }) do send({ doing = "execute", secs = 5, team = q }); run(1500); eq(doing().crew, math.min(q, 3), q .. " sub-agents") end
 
 -- waiting for you: he waves, sits down, nods off; an answer wakes him
-send({ doing = "approval", secs = 60 }); run(1000); eq(doing().act, "waiting", "waves"); eq(doing().cups, nil, "the cups are gone")
+do
+  local was
+  for i = 1, 4 do send({ doing = "approval", secs = 60 }); run(1000); local act = doing().act; eq(act == "waiting" or act == "knock", true, act); eq(act ~= was, true, "waves and knocks by turns"); run(3000); eq(doing().act, act, "one way all along"); was = act; send({ doing = "edit", secs = 60 }); run(500) end
+end
+send({ doing = "approval", secs = 60 }); run(1000); eq(doing().cups, nil, "the cups are gone")
 run(60000); eq(doing().act, "watch", "sits down"); run(230000); eq(doing().act, "watch", "for a while"); run(12000); eq(doing().act, "asleep", "nods off"); assert(SIM.led[1] ~= 0, "LED goes on")
 send({ doing = "approval", secs = 400 }); run(500); eq(doing().act, "asleep", "the same request again"); send({ doing = "edit", secs = 410 }); run(500); eq(doing().act, "working", "awake"); eq(table.concat(SIM.led, ","), "0,60,5", "LED restored")
 
@@ -62,12 +93,13 @@ for _, b in ipairs({ "", "nope", "[1", "{}", '{"doing":"edit"}', '{"s":"x","ende
 eq(SIM.json("POST", "/api/status", '{"s":"x","doing":null,"plan":null,"secs":null,"team":null,"ended":null,"p":null}').ok, true, "null is nothing"); run(300); eq(st().mood, "idle", "nothing"); send({ s = "x", gone = true })
 eq(send({ s = "x", doing = "edit", secs = -5, team = -2 }).ok, true, "odd numbers"); eq(send({ s = "x", doing = "edit", secs = 1e30, team = 1e30, plan = { 1e30, 1e30 } }).ok, true, "huge numbers"); run(1500); st(); send({ s = "x", gone = true })
 
--- everything draws under every sky and leaves the top edge alone
-local OVER = { { mood = "working", tool = "pen" }, { mood = "working", tool = "web" }, { mood = "working", tool = "term" }, { mood = "thinking" }, { mood = "waiting", waited = 61 }, { mood = "waiting", waited = 301 }, { mood = "done", took = 9 }, { mood = "done", took = 1500 }, { mood = "cancelled" } }
+-- everything draws under every sky and leaves the top edge alone, but for the snow, the confetti and the pot that pours the coffee
+local OVER = { { mood = "working", tool = "pen" }, { mood = "working", tool = "web" }, { mood = "working", tool = "term" }, { mood = "thinking" }, { mood = "waiting", act = "knock" }, { mood = "waiting", waited = 61 }, { mood = "waiting", waited = 301 }, { mood = "done", took = 9 }, { mood = "done", took = 1500 }, { mood = "cancelled" },
+  { mood = "compact" }, { mood = "background", act = "hourglass" }, { mood = "background", act = "coffee" }, { mood = "thinking", act = "bulb" }, { mood = "thinking", act = "spark" } }
 for i, kind in ipairs({ "clear", "partly", "fog", "rain", "storm", "snow" }) do
   for j, o in ipairs(OVER) do
-    show({ kind = kind, hour = (i * 5 + j * 7) % 24, mood = o.mood, tool = o.tool, waited = o.waited, took = o.took, plan = { j, 4 + j * 3 }, turn = j * 250, team = j % 4, festival = ({ "halloween", "christmas", "spring", false })[(i + j) % 4 + 1] })
-    for _ = 1, 8 do run(700); local f = SIM.frame; n = n + 1; if kind ~= "snow" and o.mood ~= "done" then for x = 1, 640, 2 do if f:sub(x, x + 1) ~= "\0\0" then error("touches the top edge: " .. kind .. " " .. o.mood) end end end end
+    show({ kind = kind, hour = (i * 5 + j * 7) % 24, mood = o.mood, tool = o.tool, act = o.act, waited = o.waited, took = o.took, plan = { j, 4 + j * 3 }, turn = j * 250, team = j % 4, festival = ({ "halloween", "christmas", "spring", false })[(i + j) % 4 + 1] })
+    for _ = 1, 8 do run(700); local f = SIM.frame; n = n + 1; if kind ~= "snow" and o.mood ~= "done" and o.act ~= "coffee" then for x = 1, 640, 2 do if f:sub(x, x + 1) ~= "\0\0" then error("touches the top edge: " .. kind .. " " .. o.mood .. " " .. (o.act or o.tool or "")) end end end end
     st()
   end
 end

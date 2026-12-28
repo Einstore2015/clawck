@@ -24,7 +24,7 @@ A short story of 7–9 seconds plays every 2–5 minutes while idle. The directo
 See [Action design](docs/animation.md) for how the actions are organised, and how to add your own.
 Claude activity, changing pages, tilting the device or petting Clawd stops a story immediately. Stories never run across a minute change, and none play between 23:00 and 07:00, when Clawd is asleep.
 
-Some stories go by the clock instead: Clawd gets out of bed at 7:00, taps the hour with a mallet, has a leisurely lunch from 12:00 to 12:20, throws its laptop away at 18:00 on workdays, celebrates 11:11 and 22:22, and sits there in its nightcap from 22:50, getting sleepier until 23:00.
+Some stories go by the clock instead: Clawd gets out of bed at 7:00, taps the hour with a mallet, has a leisurely lunch from 12:00 to 12:20, throws its laptop away at 18:00 on workdays, has a train to catch at 9:45 and 21:45, celebrates 11:11 and 22:22, and sits there in its nightcap from 22:50, getting sleepier until 23:00.
 
 On clear and partly cloudy nights Clawd watches the moon, which is in its real phase.
 
@@ -94,14 +94,14 @@ All paths start with `/clawd-cubic/api`. There is no authentication, so use it o
 `POST status` tells how a session stands now, from any agent. Send it whenever something changes; every field but `s` may be missing:
 `{"s":"id","p":"project","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
 
-- `doing`: `thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`, or nothing between turns
+- `doing`: `thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`, or nothing between turns. A turn that ended while its sub-agents still work is `waiting_background` with `team`, not `ended`; repeat it within 20 minutes, or the session counts as idle
 - `p`: the name to show; past 96 bytes it is cut and ends in `…`
-- `secs`: how long the turn has run; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
+- `secs`: how long the turn has run, the wait for its sub-agents included; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
 - As a turn ends, once: `{"s":"id","ended":"done","secs":412}`, or `cancelled` or `error`. When the session closes: `{"s":"id","gone":true}`
 
 - Preview a scene: `POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
 - Play a story: `POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`. `skit` also takes the name of a resting pose or a gesture, if it fits the weather, or of a hop. Gestures wait a few seconds until Clawd has settled, hops wait for the next minute.
-- Show a tool scene: `POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`, with `read`, `term`, `web` or `pen`
+- Show a tool scene: `POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`, with `read`, `term`, `web` or `pen`. For the background wait: `"mood":"background"` with `"act":"hourglass"` or `"coffee"`, for the ways to think: `"mood":"thinking"` with `"act":"bulb"` or `"spark"`; for compacting: `"mood":"compact"`; for the two ways to wait for you: `"mood":"waiting"` with `"act":"waiting"` or `"knock"`
 - Show progress: add `"plan":[3,8]`, `"turn":700` (seconds so far) or `"team":2` to that. With `"mood":"waiting"`, `"waited":61`; with `"mood":"done"`, `"took":1500`; or `"mood":"cancelled"`
 - Show the lost weather scene: `POST show {"preview":{"lost":true,"mood":"idle","seconds":60}}`. `sim/lost.lua` records the same scene with the network down.
 - Show a phase of the moon: `POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`. `0` is new, `0.25` first quarter, `0.5` full and `0.75` last quarter.
@@ -110,3 +110,5 @@ All paths start with `/clawd-cubic/api`. There is no authentication, so use it o
 ## Credits
 
 The font is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) (SIL OFL 1.1, see `package/font/OFL.txt`), packed by `tools/build_font.py`.
+
+The `mood.spark` scene is redrawn after "Thinking..." (no. 190) in [Clawd 400](https://github.com/khiqwq/clawd-400) by 风花叶, CC BY 4.0. Several other ideas come from there too.

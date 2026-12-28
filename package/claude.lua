@@ -6,14 +6,14 @@ local now = millis
 local TOOL_ICON = { Bash = "term", BashOutput = "term", KillShell = "term", Edit = "pen", Write = "pen", MultiEdit = "pen", NotebookEdit = "pen",
   Read = "read", Grep = "read", Glob = "read", LS = "read", ToolSearch = "read", WebFetch = "web", WebSearch = "web", Task = "team", Agent = "team" }
 local TOOL_TEXT = { term = "跑命令", pen = "改代码", read = "翻代码", web = "查网页", team = "派分身" }
-local LABEL = { idle = "空闲", thinking = "思考中", working = "干活中", waiting = "等你确认", done = "完成啦", error = "出错了", compact = "整理记忆", cancelled = "取消了" }
-local RANK = { waiting = 6, error = 5, working = 4, compact = 4, thinking = 3, done = 2, cancelled = 2, idle = 1 }
-local BUSY = { thinking = true, working = true, compact = true }
+local LABEL = { idle = "空闲", thinking = "思考中", working = "干活中", waiting = "等你确认", done = "完成啦", error = "出错了", compact = "整理记忆", background = "等后台", cancelled = "取消了" }
+local RANK = { waiting = 6, error = 5, working = 4, compact = 4, thinking = 3, background = 3, done = 2, cancelled = 2, idle = 1 }
+local BUSY = { thinking = true, working = true, compact = true, background = true }
 -- status: what a session is doing -> { state, icon, label, ask }. A word that is not here counts as working.
-local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label = "等模型" }, waiting_background = { "thinking", label = "等后台" }, compacting = { "compact" },
+local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label = "等模型" }, waiting_background = { "background" }, compacting = { "compact" },
   approval = { "waiting" }, question = { "waiting", ask = true }, read = { "working", "read" }, search = { "working", "read" }, execute = { "working", "term" }, fetch = { "working", "web" },
   edit = { "working", "pen" }, writing = { "working", "pen", label = "写东西" }, working = { "working", "term", label = LABEL.working } }
-M.LABEL, M.TOOL_ICON, M.DOING = LABEL, TOOL_ICON, DOING
+M.LABEL, M.TOOL_ICON, M.DOING, M.BUSY = LABEL, TOOL_ICON, DOING, BUSY
 
 local function clean(v, n, tail)                             -- at most n bytes, whole characters; tail: what marks a cut
   v = tostring(type(v) == "string" and v or ""):gsub("%c", " ")
@@ -78,7 +78,7 @@ function M.status(b)
     over(s, b.ended, secs)
   elseif type(b.doing) == "string" then
     local d = DOING[b.doing] or DOING.working
-    if not s.turn then M.today.prompts = M.today.prompts + 1 end
+    if not s.turn then M.today.prompts = M.today.prompts + 1; s.round = M.today.prompts end
     s.turn = secs and t - secs * 1000 or s.turn or t
     if d[1] == "working" and (s.state ~= "working" or s.tool ~= b.doing) then M.today.tools = M.today.tools + 1 end
     if d[2] then s.tool, s.icon, s.used = clean(b.doing, 48), d[2], t end
@@ -96,7 +96,7 @@ function M.event(e)
   s.label = nil
   local tool = clean(e.t, 48)
   if ev == "SessionStart" then set(s, "idle")
-  elseif ev == "UserPromptSubmit" then set(s, "thinking"); s.turn, s.plan = t, nil; M.today.prompts = M.today.prompts + 1
+  elseif ev == "UserPromptSubmit" then set(s, "thinking"); s.turn, s.plan = t, nil; M.today.prompts = M.today.prompts + 1; s.round = M.today.prompts
   elseif ev == "PreToolUse" then
     s.tool, s.ask = tool, tool == "AskUserQuestion"; s.icon = TOOL_ICON[tool] or (tool:find("^mcp__") and "web") or "term"
     M.today.tools = M.today.tools + 1
@@ -121,7 +121,7 @@ function M.tick(day)
   for id, s in pairs(M.sessions) do
     local held, quiet = t - s.since, t - s.seen
     if (s.state == "done" or s.state == "cancelled") and held > 90000 then set(s, "idle")
-    elseif (s.state == "thinking" or s.state == "working" or s.state == "compact") and quiet > 1200000 then set(s, "idle"); s.team, s.turn = 0, nil end
+    elseif BUSY[s.state] and quiet > 1200000 then set(s, "idle"); s.team, s.turn = 0, nil end
     if quiet > 14400000 then M.sessions[id] = nil end       -- 4 h without a word
   end
 end
@@ -167,7 +167,7 @@ end
 function M.facts(s)
   if not s then return {} end
   local t = now()
-  return { id = s.id, aside = s.state == "done" and s.aside, plan = s.plan, team = s.team, turn = s.turn and (t - s.turn) / 1000, waited = s.state == "waiting" and (t - s.since) / 1000 or nil, took = s.took and s.took / 1000 }
+  return { id = s.id, round = s.round, aside = s.state == "done" and s.aside, plan = s.plan, team = s.team, turn = s.turn and (t - s.turn) / 1000, waited = s.state == "waiting" and (t - s.since) / 1000 or nil, took = s.took and s.took / 1000 }
 end
 
 function M.describe(s)

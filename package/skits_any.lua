@@ -4,7 +4,7 @@ return function(K, props)
   local floor, sin, cos, max, min = math.floor, math.sin, math.cos, math.max, math.min
   local kit = K.kit
   local lerp, sm, span, arc, track, blink, breathe = kit.lerp, kit.sm, kit.span, kit.arc, kit.track, kit.blink_story, kit.breathe
-  local disc, burst, note, mouth, bug = props.disc, props.burst, props.note, props.mouth, props.bug
+  local disc, burst, note, mouth, bug, HUH, palm, platform = props.disc, props.burst, props.note, props.mouth, props.bug, props.HUH, props.palm, props.platform
   local WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, STEEL, SLATE, PINK, SKIN, DEEP, LEAF, WOOD, SOOT =
     C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.PINK, C.SKIN, C.DEEP, C.LEAF, C.WOOD, C.SOOT
   local any = {}
@@ -135,7 +135,6 @@ return function(K, props)
     front = function(a) burst(150, 60, a, 5.3, GOLD, 9) end }
 
   ------------------------------------------------------------ any: just a box
-  local HUH = shape("0110 1001 0010 0100 0000 0100")
   local SNEAK = { 1.9, HOME, 3, 128, 4.3, 128, 5.4, HOME }
   any[#any + 1] = { name = "box", dur = 7.8,
     pose = function(a)
@@ -238,6 +237,96 @@ return function(K, props)
     front = function(a)
       if a > 1.3 and a < 8.1 then local x, y = ball(a); K.layer(a > 2.1 and a < 7.2 and 4 or 0); R(x, y, 12, 12, C.DIG); R(x, y, 12, 4, C.EDGE) end
       burst(158, TOP + 20, a, 7.7, WHITE, 6)
+    end }
+
+  ------------------------------------------------------------ any: a black cloth, and black is what the prism does not show
+  -- Whatever is under it is gone, but his feet stick out. He pulls them up, the cloth drops, and there is nobody there. Then he looks in from outside.
+  local OVER, GONE, OOPS, DROP, PEEK, HOP = 1.9, 2.5, 4, 4.9, 6, 7.7      -- the cloth comes down, he is hidden, he notices his feet, it falls, he looks in, jumps back
+  any[#any + 1] = { name = "magic", dur = 9.4, weight = 0.5, rest = 7200,
+    pose = function(a)
+      if a < OVER then local s = sm(a, 0.5, 0.8); return { x = HOME, eye = a < 1.2 and blink(a) or "happy", sq = breathe(a), ar = -22 * s, al = -22 * sm(a, 1.5, 1.8), lx = a < 0.5 and 0 or 6 * (1 - sm(a, 1.2, 1.5)), mouth = a > 1.2 and "smile" or nil } end
+      if a < GONE then return { x = HOME, eye = "shut", al = 8, ar = 8 } end
+      if a < DROP then                                     -- only his feet can be seen: a proud little dance, a halt, and up they go
+        return { x = HOME, eye = "none", al = 8, ar = 8, walk = a > 2.9 and a < 3.7 and a * 0.8 or nil, dx = a > OOPS and a < 4.45 and floor(a * 18) % 2 * 2 or 0, up = 18 * sm(a, 4.5, 4.65) }
+      end
+      if a < PEEK then return { x = -110, eye = "none" } end
+      if a < HOP - 0.4 then
+        local q = span(a, PEEK, PEEK + 0.35, HOP - 0.75, HOP - 0.45)
+        return { x = lerp(-110, 56, q), u = 14, z = 9, lean = 8 * q, lx2 = -16, rx2 = -16, eye = a < 6.7 and "open" or a < 6.85 and "blink" or "happy", lx = 4, mouth = a > 6.85 and "smile" or nil }
+      end
+      if a < HOP then return { x = -110, eye = "none" } end
+      local q = min(1, (a - HOP) / 0.7)
+      return { x = lerp(-60, HOME, q), up = 44 * sin(q * 3.14159), eye = "happy", al = q < 1 and -26 or -20 * (1 - sm(a, 8.9, 9.2)), ar = q < 1 and -26 or -20 * (1 - sm(a, 8.9, 9.2)), sq = q == 1 and 10 * arc(a, HOP + 0.7, HOP + 1) + breathe(a) or 0, mouth = a < 9.1 and "smile" or nil }
+    end,
+    front = function(a, B)
+      if a < 0.6 or a > HOP + 0.7 then burst(HOME, 60, a, HOP + 0.7, GOLD, 9); if a < 0.6 then return end end
+      -- l, r, t, b: where the cloth hangs. Black inside, only its edge and two folds show.
+      local l, r, t, b = 0, 0, 0, 0
+      if a < OVER then                                     -- held up at his side, half of it over the sky
+        local s, up = sm(a, 0.6, 0.9), sm(a, 1.5, OVER)
+        l, r = lerp(B.R - 2, HOME - 66, up), lerp(B.R - 2 + 56 * s, HOME + 66, up); t = lerp(B.ar - 6, 14, up); b = t + lerp(62 * s, 16, up)
+      elseif a < DROP then l, r, t, b = HOME - 66, HOME + 66, lerp(14, 38, sm(a, OVER, GONE)), lerp(30, TOP - 20, ((min(a, GONE) - OVER) / (GONE - OVER)) ^ 2)
+      elseif a < HOP + 0.7 then local q = min(1, (a - DROP) / 0.4) ^ 2; l, r, t, b = HOME - 66 - 4 * q, HOME + 66 + 4 * q, lerp(38, TOP - 8, q), lerp(TOP - 20, TOP, q)
+      else return end
+      local flat, c = b - t < 12, a < GONE and C.SLATE or SOOT
+      R(l, t, r - l, b - t, 0)
+      R(l, t, r - l, 2, C.SLATE); R(l, t, 2, b - t, c); R(r - 2, t, 2, b - t, c)
+      local n = max(1, floor((r - l) / 12 + 0.5)); local w = (r - l) / n
+      for i = 0, n - 1 do                                  -- a wavy hem
+        local d = flat and 0 or (i + floor(a * 4)) % 2 * 4
+        R(l + i * w, b, w, d, 0); R(l + i * w, b + d - (flat and 2 or 0), w + 2, 2, C.SLATE)
+      end
+      if not flat then for i = 1, 3 do local x = l + (r - l) * i / 4 + (i - 2) * 4; R(x, t + (b - t) * 0.35, 2, (b - t) * 0.5, SOOT) end end
+      if a > 1.4 and a < DROP and a < 3.4 then burst(HOME - 78, 60, a, GONE, GOLD, 7); burst(HOME + 78, 76, a, GONE + 0.15, WHITE, 6) end
+      if a > OOPS and a < 4.5 then art(HUH, HOME + 74, 44 - floor(a * 6) % 2 * 2, 4, GOLD) end
+      if a > PEEK + 0.2 and a < HOP - 0.6 then K.layer(9); palm(B.R + 8, B.al + 16, 14) end
+    end }
+
+  ------------------------------------------------------------ any: a wall that nobody can see
+  -- He walks into it, feels his way along the glass like a mime, and leans on it where it ends. For what it is, see platform in skits_timed.lua.
+  local WALL, BUMP, PAT, LEAN, FALL = 20, 1.7, 3.5, 6.1, 6.9      -- where it stands; he hits it, feels his way, leans on it, falls over
+  local PATS = 7
+  any[#any + 1] = { name = "mime", dur = 9.3, nosky = true,
+    pose = function(a)
+      local P = { eye = blink(a), sq = breathe(a) }
+      if a < BUMP then P.x = lerp(HOME, WALL + 60, a < 0.2 and 0 or (a - 0.2) / (BUMP - 0.2)); P.walk, P.turn, P.lx, P.eye, P.sq = a > 0.2 and a * 1.2 or nil, -0.2 * sm(a, 0.1, 0.3), -4, "happy", 0
+      elseif a < 3 then
+        local q = a - BUMP
+        P.x = WALL + 60 + 22 * sm(a, BUMP, BUMP + 0.3); P.up = 14 * arc(a, BUMP, BUMP + 0.35); P.lean = 14 * (1 - sm(a, BUMP + 0.3, BUMP + 0.7)); P.duck = 14 * sm(a, BUMP + 0.3, BUMP + 0.5) * (1 - sm(a, 2.75, 3))
+        P.eye = q < 0.15 and "x" or "dizzy"; P.t = a; P.sq = 8 * arc(a, BUMP, BUMP + 0.2)
+      elseif a < PAT then P.x = lerp(WALL + 82, WALL + 62, sm(a, 3, 3.2)); P.lx, P.eye, P.al, P.lx2 = -8, "wide", -4, 4 * arc(a, 3.2, 3.45)
+      elseif a < LEAN then                                 -- one hand after the other
+        local n = (a - PAT) / (LEAN - PAT) * PATS
+        P.x = lerp(WALL + 62, 204, (floor(n) + sm(n % 1, 0.4, 1)) / PATS); P.walk = n % 1 > 0.4 and a or nil
+        P.lx2, P.rx2 = -16, -16; P.lx, P.ly = floor(n) % 2 == 0 and -4 or 6, -2; P.eye = a > 5.4 and "open" or blink(a)
+      elseif a < FALL then local q = sm(a, LEAN, LEAN + 0.25); P.x = 204 + 4 * q; P.lean = 18 * q; P.eye, P.mouth, P.rx2, P.ar, P.al = a > 6.7 and "wide" or "happy", a < 6.7 and "smile" or "o", 4, -6, 10
+      elseif a < 8.3 then                                  -- nothing there
+        local q = sm(a, FALL, FALL + 0.25)
+        P.x = lerp(208, 226, q); P.rot = q > 0.5 and 1 or 0; P.lean = q <= 0.5 and 20 or nil; P.eye = a < 7.2 and "x" or a < 7.8 and "half" or "blink"; P.sq = 0
+      else P.x = lerp(226, HOME, sm(a, 8.3, 8.7)); P.up = 26 * arc(a, 8.3, 8.7); P.eye = a < 8.9 and "happy" or "open"; P.sq = 8 * arc(a, 8.7, 8.9) end
+      return P
+    end,
+    back = function(a) if a > BUMP and a < BUMP + 1.1 and (a < BUMP + 0.8 or floor(a * 12) % 2 == 0) then platform(4, 22, 4, a < BUMP + 0.5 and C.SLATE or SOOT) end end,
+    front = function(a, B)
+      burst(WALL, B.top + 28, a, BUMP, WHITE, 8)
+      if a > BUMP + 0.4 and a < 2.9 then for k = 0, 2 do local g = a * 5 + k * 2.1; R(B.cx + cos(g) * 40 - 3, B.top - 12 + sin(g) * 6, 6, 6, k == 0 and WHITE or GOLD) end end
+      if a >= PAT and a < LEAN + 0.6 then                  -- where he has touched the glass it mists over for a moment
+        local n = (a - PAT) / (LEAN - PAT) * PATS
+        K.layer(9)
+        for i = 0, min(PATS - 1, floor(n)) do
+          local old = n - i
+          local x, y = lerp(WALL + 62, 204, i / PATS) + (i % 2 == 0 and -54 or 38), i % 2 == 0 and 60 or 88
+          if old < 5.5 and x + 20 < B.L then K.fog(x, y, 16, 14, 2, old > 3.5); for k = 0, 2 do K.fog(x + k * 6, y - 6, 4, 6, 2, old > 3.5) end end
+        end
+        K.layer(4)
+        if a < LEAN then
+          local i, lift = floor(n), arc(n % 1, 0.4, 1)
+          local s = i % 2 == 0 and -1 or 1                 -- the left hand high, the right one low; while one rests the other moves on
+          palm(B.cx + 46 * s, s < 0 and 66 or 94, 8); palm(B.cx - 46 * s, (s < 0 and 94 or 66) - 8 * lift, 8)
+        end
+      end
+      burst(256, TOP - 12, a, FALL + 0.2, SOFT, 7)
+      if a > 7.2 and a < 8.2 then art(HUH, 168, 64 - floor(a * 3) % 2 * 2, 4, GOLD) end
     end }
 
   return any

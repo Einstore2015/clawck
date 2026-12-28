@@ -11,6 +11,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
   local OX, OY, par = 0, 0, 0
   local function R(x, y, w, h, c) if w > 0 and h > 0 then hi.rect(ev(x + OX), ev(y + OY), max(2, ev(w)), max(2, ev(h)), c) end end
   local function layer(z) OX = ev(par * z) end
+  -- Mist on the glass over whatever is drawn so far. It keeps to a grid of its own cells, so that several pieces fit together.
+  local function fog(x, y, w, h, cell, thin) if w > 0 and h > 0 then hi.fog(ev(x) + OX, ev(y) + OY, ev(w), ev(h), cell, thin and 64 or 32) end end
 
   ------------------------------------------------------------ colour
   local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, VIOLET, STEEL, SLATE, BLUE, DIG, EDGE, LOW, PINK, BLUSH, LEAFY, WOOD, BEAM, SOOT, PINE, MOONLIT, CRATER, RUST, GRAPE, PLUM =
@@ -30,6 +32,10 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     for k = 0, 16, 8 do base[LOW] = base[LOW] | floor((c[1] >> k & 255) * 0.55 + (c[3] >> k & 255) * 0.45) << k end
     local k = night and 0.82 or 1
     for i, v in ipairs(base) do G.color(i, (v >> 16 & 255) * k, (v >> 8 & 255) * k, (v & 255) * k) end
+    for i = 0, #base do                                    -- the same colours behind mist, for fog(): 32 and up thick, 64 and up thin
+      local v = base[i] or 0
+      for n, m in ipairs({ i == 0 and 0.55 or 0.76, 0.3 }) do G.color(n * 32 + i, lerp(v >> 16 & 255, 206, m) * k, lerp(v >> 8 & 255, 222, m) * k, lerp(v & 255, 244, m) * k) end
+    end
   end
 
   ------------------------------------------------------------ bitmaps
@@ -144,11 +150,18 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       r(x + ax - e1, al, 2 * u + 2 + max(0, e1), 2 * u, SKIN); r(x + 13 * u - 2 + ax + min(0, e2), ar, 2 * u + 2 + max(0, e2), 2 * u, SKIN)
       if rot == 0 then R(x + ax - e1, al + 2 * u - 2, 2 * u + max(0, e1), 2, DEEP); R(x + 13 * u + ax + min(0, e2), ar + 2 * u - 2, 2 * u + max(0, e2), 2, DEEP) end
     end
+    -- The side of the box: widest halfway round, gone face on and in profile. It is behind him while he faces us, ahead of him once we see his back.
+    local sw = turned and ev(abs(side * face) * 4 * u) or 0
+    local sx = x + (side * face < 0 and 13 * u - sw or 2 * u)
     if abs(ln) > 1 then
-      for i = 0, 6 do R(x + 2 * u + ln * (7 - i) / 7, top + h * i / 7, 11 * u, h / 7 + 2, SKIN) end
+      for i = 0, 6 do
+        local l, Y = ln * (7 - i) / 7, top + h * i / 7
+        R(x + 2 * u + l, Y, 11 * u, h / 7 + 2, SKIN); if sw > 0 then R(sx + l, Y, sw, h / 7 + 2, DEEP) end
+      end
       R(x + 2 * u + ln, top, 11 * u, 4, LITE)
     else
       r(x + 2 * u, top, 11 * u, h, SKIN)
+      if sw > 0 then R(sx, top, sw, h, DEEP) end
       if rot % 2 == 0 then local z = rot == 2 and y - h or top; R(x + 2 * u, z, 11 * u, 4, LITE); R(x + 2 * u, z + h - 4, 11 * u, 4, DEEP)
       else local X = rot == 3 and mid - (y - top) / 2 or mid + (y - top) / 2 - h; R(X, y - 11 * u, h, 4, LITE); R(X, y - 4, h, 4, DEEP) end
     end
@@ -471,7 +484,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
   WX.rain.room, WX.drizzle.room = -4, -4                    -- as tall as he can get before the umbrella leaves the screen
 
   ------------------------------------------------------------ idle stories
-  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
+  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, fog = fog, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
     C = { DIG = DIG, EDGE = EDGE, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE,
       PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, VIOLET = VIOLET, LEAF = LEAFY, WOOD = WOOD, BEAM = BEAM, SOOT = SOOT } })
   local direct = dofile(dir .. "/director.lua")
@@ -488,7 +501,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     thinking = { pose = function(t) return { x = 214, eye = blink(t), lx = 4, ly = -4, ar = -10 + sin(t * 2) * 3, rx2 = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 } end,
       front = function(t, B)
         layer(8)
-        local x, y = B.L - 92, B.top - 46 + (sin(t * 2) > 0 and 2 or 0)
+        local x, y = B.L - 92, max(6, B.top - 46) + (sin(t * 2) > 0 and 2 or 0)      -- not off the screen when he hops
         R(x - 4, y, 84, 32, 0); R(x, y - 4, 76, 40, 0)
         R(x, y + 4, 76, 24, WHITE); R(x + 4, y, 68, 32, WHITE); R(x + 4, y + 28, 68, 4, SOFT)
         for k = 0, 2 do R(x + 13 + k * 20, y + 11 - floor(max(0, sin(t * 4.5 - k * 0.9)) * 3) * 2, 10, 10, VIOLET) end
@@ -502,11 +515,11 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     error = { c = RED, pose = function(t) return { x = 116, eye = "x", duck = 8, sq = 10 + sin(t * 3) * 3, al = 12, ar = 12, dx = t % 1.2 < 0.3 and floor(t * 24) % 2 * 6 - 3 or 0 } end } }
 
   local progress = dofile(dir .. "/progress.lua")({ kit = kit, R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, WOOD = WOOD, SOOT = SOOT } })
+    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, WOOD = WOOD, SOOT = SOOT } })
   for name, a in pairs(progress.acts) do if a.alert then EV[name] = a else ACT[name] = a end end
 
   ------------------------------------------------------------ pages
-  local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
+  local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, background = VIOLET, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
   local function left(s, x, y, c) text(s, x + G.width(s), y, c) end
   local function right(s, x, y, c) text(s, x - G.width(s), y, c) end
   -- A name too long for its box scrolls. It starts from the beginning when it changes, or comes into view (where: which page), not when it only moves.
@@ -662,8 +675,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       if page == 2 then page_claude(t) elseif page == 3 then page_sky(t, night, env.lost) else page_todo(t) end
       return
     end
-    local work, busy = env.work or {}, mood == "working" or mood == "thinking"
-    local act = progress.act(mood, work, claude.grade)
+    local work, busy = env.work or {}, claude.BUSY[mood] or false
+    local act = progress.act(mood, work, claude.grade, env.act, feast.hatted())
     local s, alert = claude.top(), EV[act]
     S.now = act
     local W = WX[wx] or WX.cloudy
@@ -684,13 +697,18 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     S.sink = clamp(S.sink + (alert and 1 or -1) * dt * 2.6, 0, 1)
     local a = t - S.t0
 
+    local z, thing                                          -- a prop with a depth of its own is drawn between whatever it is between
+    if M.deep then z, thing = M.deep((skit or M.own) and a or t, t) end
+    local function deep(from, to) if z and z >= from and z < to then layer(z); thing() end end
     if S.sink < 0.5 then
+      deep(-99, -9)
       layer(-9)
       if skit and skit.nosky then OY = ev(-110 * (a < skit.dur - 1 and clamp(a / 0.6, 0, 1) or clamp((skit.dur - a) / 0.6, 0, 1))) end
       if OY > -110 then W.back(t, skit) end
       OY = 0
       layer(-5); feast.sky(t, dt, M == W, wx == "night")
     end
+    deep(-9, 0)
     layer(0)
     local function stage(...) digits(now, t, S.sink, W.cap, ...); local l, r = progress.taken(); feast.side(t, dt, l, r, S.sink) end
     local dip, gold, dots = nil, nil, skit and M.dots and M.dots(a) or nil
@@ -717,7 +735,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     if M == W then g, c = gesture(P, t, wx, a, now.sec, W) else little.tick(t, false); S.gest = nil end
     if feast.hatted() and not skit and not P.rot and (P.up or 0) > 20 then P.up = 20 + (P.up - 20) * 0.35 end      -- lower, or the hat would leave the screen
     P.y = (alert and 194 or TOP) + (P.y or 0) - (P.up or 0)
-    P.u = alert and 10 or 8
+    P.u = P.u or alert and 10 or 8                          -- an action may bring him closer: u for his size, z for the layer
     if S.petted and t < S.petted then P.eye = "happy"; if (P.duck or 0) > 10 then P.duck = 8 end; P.y = P.y - 16 * abs(sin(t * 9)) end
     -- lean into a tilt, then slide downhill; walk back when level
     if not alert then
@@ -740,14 +758,17 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       P.duck = nil
     end
     S.last.x, S.last.y, S.last.u, S.last.rest = P.x, P.y, P.u, rest
+    deep(0, 4)
     layer(4)
     if skit and M.back then M.back(a, t) end
+    if P.z then layer(P.z) end
     local B = clawd(P)
-    B.hat = feast.hatted() and (not skit or director.act().hat) and M ~= SLEEP and not (M == W and W.room)      -- stories need his head, and so does an umbrella
+    B.hat = feast.hatted() and (not skit or director.act().hat) and M ~= SLEEP and not M.bare and not (M == W and W.room)      -- stories need his head, and so does an umbrella
     if B.hat then feast.hat(B, T, rest and P.rot == 2) end
     if busy then progress.band(B, t, work) end
     local mark = mood == "waiting" and s and s.state == "waiting" and s.ask and "ask" or mood
     if M.front and (S.on or a > 0.35) then M.front(T, B, P, t, mark) end
+    if thing and (S.on or a > 0.35) then deep(4, 99); layer(4) end
     if not skit then
       local sea = M == moves.work.web and M.sea
       progress.crew(t, busy and work.team or 0, work.plan, sea and function(t, x) return sea(t, x, B.cx) end)

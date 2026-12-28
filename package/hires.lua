@@ -56,6 +56,29 @@ int32_t f(uint8_t *d, int32_t y0, int32_t y1, int32_t s) {
   }
   return 0;
 }]=])
+  -- Frosted glass: what is there already goes blocky, each block the colour in its middle, and takes the misty copy of that colour (see light() in flat.lua).
+  local c_fog = viper.compile_c([=[
+int32_t f(uint8_t *d, int32_t x, int32_t y, int32_t w, int32_t h, int32_t cell, int32_t mist) {
+  int32_t i=0; int32_t j=0; int32_t a=0; int32_t b=0; int32_t c=0; int32_t o=0;
+  int32_t x1=x+w; int32_t y1=y+h;
+  for (j=y;j<y1;j=j+cell) {
+    for (i=x;i<x1;i=i+cell) {
+      a=i+cell/2; b=j+cell/2;
+      if (a<0) { a=0; }
+      if (a>319) { a=319; }
+      if (b<0) { b=0; }
+      if (b>239) { b=239; }
+      c=(d[b*320+a]&31)+mist;
+      for (b=j;b<j+cell;b++) {
+        if (b>=0 && b<240 && b<y1) {
+          o=b*320;
+          for (a=i;a<i+cell;a++) { if (a>=0 && a<320 && a<x1) { d[o+a]=c; } }
+        }
+      }
+    }
+  }
+  return 0;
+}]=])
   local function rect(x, y, w, h, c) c_rect(fb, floor(x), floor(y), floor(w), floor(h), c) end
   local function text_clip(s, x, y, x0, x1, c)
     x, y, x0, x1 = floor(x), floor(y), floor(x0), floor(x1)
@@ -69,7 +92,7 @@ int32_t f(uint8_t *d, int32_t y0, int32_t y1, int32_t s) {
     end
   end
   local function text(s, cx, y, c) text_clip(s, floor(cx) - G.width(s), y, 0, 320, c) end
-  return { rect = rect, text = text, text_clip = text_clip,
+  return { rect = rect, fog = function(x, y, w, h, cell, mist) c_fog(fb, x, y, w, h, cell, mist) end, text = text, text_clip = text_clip,
     clear = function() c_clear(fb, 19200) end,
     slip = function(y0, y1, s) c_slip(fb, y0, y1, s) end,
     present = function() G.present_with(function(out, pal) c_map(out, fb, pal, 76800) end) end,

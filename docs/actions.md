@@ -63,12 +63,18 @@ These hold until the state changes. Tool scenes stay for at least a few seconds.
 
 | Name | What happens | When |
 | --- | --- | --- |
-| `mood.thinking` | A thought bubble appears. | Claude is thinking, compacting its memory, or waiting for the model or a background task |
+| `mood.thinking` | A thought bubble appears. | Claude is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark |
+| `mood.bulb` | A bulb flickers over its head and lights up. Clawd is delighted, until it goes out again. | The same |
+| `mood.spark` | Paces up and down under the word THINK, with a twinkling star and dots that come and go. | The same; not on a festival's big day, when it wears a hat |
+| `mood.compact` | Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | Claude is compacting its memory |
+| `mood.hourglass` | Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | Claude is waiting for a background task; takes turns with the coffee |
+| `mood.coffee` | Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | Claude is waiting for a background task; takes turns with the hourglass |
 | `tool.read` | Reads a book line by line and turns the page. | Reading and searching files |
 | `tool.term` | Runs on a treadmill in front of a terminal. | Running commands, and any tool not sorted elsewhere |
 | `tool.web` | Surfs. | Looking things up on the web, MCP tools |
 | `tool.pen` | Types on a laptop while code floats up. | Editing code, and starting sub-agents |
 | `mood.waiting` | The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark. | Claude needs your approval or an answer |
+| `mood.knock` | Comes right up to the glass, knocks on it twice, looks whether you heard, and knocks again. | The same; takes turns with waving |
 | `mood.watch` | Sits down and keeps an eye on its pocket watch, waving now and then. | Still waiting after 1 minute |
 | `mood.asleep` | Has nodded off, but holds up the sign. It droops, and Clawd pulls it up again. | Still waiting after 5 minutes |
 | `mood.nod` | Nods twice and smiles. The clock stays where it is. | Done in under a minute |
@@ -112,16 +118,17 @@ Drawn only in the matching scene.
 | Name | What happens | Scene |
 | --- | --- | --- |
 | `sunspot` | Naps in a patch of sun; it moves away, so Clawd gets up and follows. | clear |
-| `plane` | Throws a paper plane that flies a loop and hits it. | partly |
+| `plane` | Throws a paper plane. It sweeps past the glass, goes round behind the digits and the cloud, and hits Clawd from behind. | partly, cloudy |
 | `doze` | Nods off standing up, nearly falls off the clock, then acts as if nothing happened. | cloudy |
 | `torch` | Finds a bug with its flashlight, and the bug shines one back. | fog |
 | `catch` | Catches a raindrop in its mouth, and the next one in the eye. | drizzle |
 | `boat` | Boards a paper boat that goes soggy and sinks. | rain |
 | `zap` | Lightning blackens a digit and Clawd wipes it clean. | storm |
 | `snowman` | Gives a snowman a hat, and the wind blows it onto Clawd's own head. | snow |
-| `kite` | Flies a kite, gets lifted by it, and drops when the string snaps. | wind |
+| `kite` | Flies a kite, gets lifted by it, and drops when the string snaps; the kite is blown far away. | wind |
 | `lolly` | One bite and the ice lolly drops and melts. Clawd wilts too. | hot |
-| `firefly` | Can't catch a firefly; once it gives up, the firefly lands on its head. | night |
+| `firefly` | Can't catch a firefly, which hides behind the digits and comes right up to the glass; once Clawd gives up, the firefly lands on its head. | night |
+| `breath` | Clings to the glass and breathes on it until its face is a blur, wipes one eye free, finds you looking, and slides down in embarrassment. The mist takes a moment to clear. | partly, cloudy, fog, drizzle, rain, night; more often in snow |
 
 ## Random: general stories
 
@@ -138,6 +145,8 @@ Can be drawn in any scene. The weather outfit comes off.
 | `dance` | Puts on headphones, dances, and strikes a pose. | All |
 | `ball` | Borrows half of the colon as a ball, heads it a few times and kicks it out of sight until it drops back into place. | All |
 | `peephole` | Hides behind the clock and looks at you through the holes in the digits. | All, if the time has a 0, 6, 8 or 9 |
+| `magic` | Makes itself vanish under a black cloth, but its feet stick out. It pulls them up, the cloth drops, and nobody is there, until it looks in from outside the picture. | All; seldom |
+| `mime` | Walks into a wall that nobody can see, feels its way along the glass like a mime, leans on it, and falls over where it ends. Look closely at what lights up when it hits the wall. | All |
 
 ## Clock: the hop at the minute
 
@@ -158,6 +167,7 @@ Clawd acts these out by the clock, under any sky and without the outfit. Each pl
 | `wakeup` | Opens one eye, shuts it again, then gets up after all: off with the nightcap, a long stretch and two hops. | 7:00, if it was asleep |
 | `chime` | Taps the hour with a mallet. The digits give a little and notes float up. | On the hour, 8:00 to 22:00, except for lunch and the end of the workday |
 | `twin` | Counts the digits with a nod for each, finds all four the same, and hops back over them in delight. | 11:11 and 22:22 |
+| `platform` | A sign comes down: 9¾. Clawd shuts its eyes, runs at the invisible wall with a luggage trolley, goes straight through, and comes back in on the other side. | 9:45 and 21:45, a quarter to ten: 9¾ o'clock |
 | `lunch` | Sits down with three rice balls and has a leisurely lunch. | 12:00 to 12:20 |
 | `offwork` | Hits Enter, slams the laptop shut and throws it over its shoulder, then hops and whistles. | 18:00 to 18:10, Monday to Friday |
 | `bedtime` | Yawns, tosses its nightcap up and catches it on its head, then sits there getting sleepier. | 22:50 to 23:00 |

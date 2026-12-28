@@ -9,9 +9,15 @@ local function show(kind, name, mood) return post("/api/show", { page = 1, previ
 eq(show("clear", "nope").ok, false, "unknown story")
 local own = { clear = "sunspot", partly = "plane", cloudy = "doze", fog = "torch", drizzle = "catch", rain = "boat", storm = "zap", snow = "snowman" }
 for kind, mine in pairs(own) do
-  for _, name in ipairs({ mine, "kite", "lolly", "firefly", "vacuum", "cookie", "flower", "gum", "peek", "box", "dance", "ball", "peephole" }) do
+  for _, name in ipairs({ mine, "kite", "lolly", "firefly", "vacuum", "cookie", "flower", "gum", "peek", "box", "dance", "ball", "peephole", "breath", "magic", "mime" }) do
     eq(show(kind, name).ok, true, name); SIM.run(1500); eq(st().skit, name, "playing"); SIM.run(9000); eq(st().skit, nil, name .. " ends")
   end
+end
+-- the ones that play with the glass leave the time alone: once under way, nothing but a few sparks touches the digits
+do
+  local function digits() local o = {}; for y = 156, 199 do for _, x in ipairs({ 54, 174 }) do o[#o + 1] = SIM.frame:sub((y * 320 + x) * 2 + 1, (y * 320 + x + 90) * 2) end end return table.concat(o) end
+  while time.getlocal().sec > 2 do SIM.run(500) end
+  for _, name in ipairs({ "breath", "magic", "mime" }) do show("partly", name); SIM.run(500); local was = digits(); for _ = 1, 30 do SIM.run(300); eq(digits() == was, true, name .. " in front of the digits") end; SIM.run(3000) end
 end
 show("rain", "boat"); SIM.run(3000); show("rain", nil, "working"); SIM.run(300); eq(st().skit, nil, "work interrupts")
 show("rain", "boat"); SIM.run(3000); post("/api/show", { page = 2 }); SIM.run(300); eq(st().skit, nil, "another page interrupts")

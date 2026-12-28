@@ -26,7 +26,7 @@ HoloCubic 桌面小屏上的像素风伙伴：Clawd 站在时钟上，跟着真�
 动作怎么分类、怎么加新的，见[动作设计](docs/animation.zh-CN.md)。
 Claude 有动静、翻页、倾斜或摸摸都会立刻中断；不会跨分钟播放；23 点到 7 点睡觉时不播。
 
-还有几段看时间演：7 点起床，整点敲一下钟，12 点到 12:20 慢慢吃午饭，工作日 18 点扔掉电脑下班，11:11 和 22:22 庆祝一番，22:50 戴上睡帽，越坐越困，直到 23 点睡着。
+还有几段看时间演：7 点起床，整点敲一下钟，12 点到 12:20 慢慢吃午饭，工作日 18 点扔掉电脑下班，9:45 和 21:45 赶一趟火车，11:11 和 22:22 庆祝一番，22:50 戴上睡帽，越坐越困，直到 23 点睡着。
 
 晴或多云的夜里，Clawd 会看月亮，月亮的圆缺和当天的真实月相一致。
 
@@ -97,14 +97,14 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 `POST status` 报告会话现在的状态，哪种 agent 都行。有变化就发，除 `s` 外都可以省略：
 `{"s":"id","p":"项目","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
 
-- `doing`：`thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`，回合之间不填
+- `doing`：`thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`，回合之间不填。一轮结束了但子代理还在跑，就发 `waiting_background` 和 `team`，不要发 `ended`；20 分钟内要再发一次，否则会话会算作空闲
 - `p`：显示的名字，超过 96 字节会截断并以 `…` 结尾
-- `secs`：这一轮已经多少秒；`plan`：完成的步数和总步数；`team`：正在跑的分身数；`n`：只增不减的计数，用来丢掉迟到的消息
+- `secs`：这一轮已经多少秒，等子代理的时间也算；`plan`：完成的步数和总步数；`team`：正在跑的分身数；`n`：只增不减的计数，用来丢掉迟到的消息
 - 一轮结束时发一次 `{"s":"id","ended":"done","secs":412}`，也可以是 `cancelled` 或 `error`。会话关闭时发 `{"s":"id","gone":true}`
 
 - 预览某个场景：`POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
 - 指定小剧场：`POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`。`skit` 也可以填姿势或小动作的名字（要适合当时的天气），或跳跃的名字。小动作要等 Clawd 站定几秒才开始，跳跃等到下一个整分钟
-- 预览工具场景：`POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`，可选 `read`、`term`、`web`、`pen`
+- 预览工具场景：`POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`，可选 `read`、`term`、`web`、`pen`。预览等后台用 `"mood":"background"`，`"act"` 填 `"hourglass"` 或 `"coffee"`；预览思考用 `"mood":"thinking"`，`"act"` 填 `"bulb"` 或 `"spark"`；预览整理记忆用 `"mood":"compact"`；预览等你确认的两种演法用 `"mood":"waiting"`，`"act"` 填 `"waiting"` 或 `"knock"`
 - 预览工作进展：在上面加 `"plan":[3,8]`、`"turn":700`（已经多少秒）或 `"team":2`。`"mood":"waiting"` 配 `"waited":61`，`"mood":"done"` 配 `"took":1500`，还有 `"mood":"cancelled"`
 - 看“天气走丢了”：`POST show {"preview":{"lost":true,"mood":"idle","seconds":60}}`；`sim/lost.lua` 用断网录同一场景。
 - 看某个月相：`POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`。`0` 新月，`0.25` 上弦，`0.5` 满月，`0.75` 下弦。
@@ -113,3 +113,5 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 ## 致谢
 
 字体为 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font)（SIL OFL 1.1，见 `package/font/OFL.txt`），由 `tools/build_font.py` 打包。
+
+`mood.spark` 参考风花叶的 [Clawd 400](https://github.com/khiqwq/clawd-400) 第 190 号“思考中”重新绘制（CC BY 4.0），另有几个动作的点子也来自那里。

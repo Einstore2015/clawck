@@ -4,7 +4,7 @@ return function(K, props)
   local floor, sin, cos, max = math.floor, math.sin, math.cos, math.max
   local kit = K.kit
   local lerp, sm, span, arc, spring, track, blink, breathe = kit.lerp, kit.sm, kit.span, kit.arc, kit.spring, kit.track, kit.blink_story, kit.breathe
-  local line, burst, note, bang = props.line, props.burst, props.note, props.bang
+  local line, burst, note, bang, platform = props.line, props.burst, props.note, props.bang, props.platform
   local WHITE, GOLD, AMBER, CYAN, MINT, WINE, STEEL, PINK, WOOD = C.WHITE, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.WINE, C.STEEL, C.PINK, C.WOOD
   local timed = {}
 
@@ -142,6 +142,55 @@ return function(K, props)
       if a < OFF then K.nightcap(B.L, B.top, a > 3.5 and -2 or 0)
       elseif a < HAND then local q = (a - OFF) / (HAND - OFF); K.nightcap(lerp(B.L, HOME - 124, q), lerp(B.top, 100, q) - 170 * q * (1 - q), -4) end
       burst(140, 70, a, 7.75, GOLD, 8); burst(284, 64, a, 8.3, GOLD, 8)
+    end }
+
+  ------------------------------------------------------------ timed: 9 3/4 o'clock is 9:45. The wall of mime, in skits_any.lua, lets him through
+  local WALL, CART, RUN, EDGE, IN, STOP, OFF = 20, 1, 2.9, 3.75, 4.6, 5.6, 7.6      -- where it stands; the cart comes, he runs, is at the wall, comes back in, stops, sends the cart off
+  local function trolley(x, a, go)                         -- from its middle
+    local s = go and floor(a * 14) % 2 * 2 or 0
+    R(x - 28, TOP - 12, 58, 4, STEEL); R(x + 26, TOP - 54, 4, 46, STEEL); R(x + 26, TOP - 54, 12, 4, STEEL)
+    for k = -1, 1, 2 do R(x + k * 20 - 4, TOP - 8, 10, 8, C.SLATE); R(x + k * 20 - 1 + s, TOP - 5, 2, 2, WHITE) end
+    R(x - 26, TOP - 38 - s, 50, 26, WOOD); R(x - 26, TOP - 38 - s, 50, 2, AMBER); R(x - 16, TOP - 38 - s, 4, 26, AMBER); R(x + 10, TOP - 38 - s, 4, 26, AMBER)
+    R(x - 18, TOP - 54 - s, 34, 16, C.BLUE); R(x - 18, TOP - 54 - s, 34, 2, CYAN); R(x - 6, TOP - 58 - s, 10, 4, C.BLUE)
+  end
+  -- The wall ripples where something goes through
+  local function ripple(x, a, s, e)
+    local q = span(a, s, s + 0.15, e, e + 0.35)
+    if q > 0 then for k = 0, 9 do local y = 40 + k * 9; R(x - 2 + sin(a * 14 + k * 0.9) * 6 * q, y, 6, 9, (k + floor(a * 10)) % 3 == 0 and WHITE or k % 2 == 0 and CYAN or C.BLUE) end end
+  end
+  timed[#timed + 1] = { name = "platform", dur = 9.6, nosky = true, at = function(now) return now.hour % 12 == 9 and now.min == 45 end,
+    pose = function(a)
+      local P = { x = HOME, eye = blink(a), sq = breathe(a) }
+      if a < CART then P.lx, P.ly = -8 * sm(a, 0.3, 0.5), -6 * sm(a, 0.3, 0.5); P.eye = a > 0.5 and "wide" or "open"
+      elseif a < 1.9 then P.lx, P.ly = 8 - 16 * sm(a, 1.2, 1.8), 0; P.up = 10 * arc(a, 1.2, 1.5)
+      elseif a < RUN then                                  -- takes a run-up, and a deep breath
+        P.x = HOME + 16 * sm(a, 1.9, 2.4); P.walk = a < 2.4 and -a or nil; P.lx, P.al, P.lx2, P.ar = -8, 4, 8, 4; P.sq = -6 * span(a, 2.4, 2.6, 2.7, 2.85) + 8 * sm(a, 2.75, RUN); P.eye = a > 2.45 and "shut" or "open"
+      elseif a < IN then P.x = HOME + 16 - 330 * ((a - RUN) / 1.25) ^ 1.6; P.walk = a * 2.4; P.lean, P.lx2, P.al, P.ar, P.lx, P.eye, P.sq = -10, 8, 4, 4, -8, "shut", 0
+      elseif a < STOP then P.x = lerp(HOME + 230, HOME, 1 - (1 - (a - IN) / (STOP - IN)) ^ 2); P.walk = a * 2; P.lean, P.lx2, P.al, P.ar, P.lx, P.eye, P.sq = lerp(-10, 8, sm(a, 5.2, STOP)), 8, 4, 4, -8, "shut", 0
+      elseif a < 6.7 then P.lean = 8 * (1 - sm(a, STOP, 5.8)); P.eye = a < 5.95 and { "open", "shut" } or "wide"; P.lx = a < 6 and -4 or a < 6.35 and -8 or 8
+      elseif a < OFF then P.up = 24 * arc(a, 6.7, 7.1) + 14 * arc(a, 7.15, 7.45); P.al, P.ar, P.eye, P.mouth = -24, -24, "happy", "smile"
+      elseif a < 9 then P.lx, P.lx2, P.al, P.eye = -8, 12 * arc(a, OFF, OFF + 0.3), a < OFF + 0.3 and 4 or -20 + sin(a * 14) * 6, "happy" end      -- a push, and he waves after it
+      return P
+    end,
+    back = function(a)
+      local y = lerp(-54, 10, sm(a, 0.15, 0.5)) - 64 * sm(a, 8.6, 9.1) + 4 * arc(a, 0.5, 0.7)
+      if y > -53 then                                      -- the sign, on a bracket at the wall
+        R(WALL, y - 4, 78, 4, STEEL); R(WALL + 14, y, 2, 6, STEEL); R(WALL + 58, y, 2, 6, STEEL)
+        R(WALL + 2, y + 6, 76, 48, WHITE); R(WALL + 4, y + 8, 72, 44, C.BLUE); platform(WALL + 8, y + 16, 4, WHITE)
+      end
+    end,
+    front = function(a, B)
+      local x, go = nil, true
+      if a > CART and a < 1.9 then x = lerp(380, HOME - 88, sm(a, CART, 1.8))
+      elseif a >= 1.9 and a < STOP then x = B.L - 44 - (a >= RUN and a < IN and 4 or 0); go = a < 2.4 or a > RUN
+      elseif a >= STOP and a < OFF + 0.1 then x, go = HOME - 88, false
+      elseif a >= OFF + 0.1 then x = HOME - 88 - 170 * (a - OFF - 0.1) ^ 1.3 end
+      if x and x > -40 then trolley(x, a, go) end
+      if a > RUN and a < IN or a > OFF then R(-20, 50, WALL + 20, TOP - 50, 0) end      -- beyond the wall there is nothing to be seen
+      ripple(WALL, a, 3.3, EDGE); ripple(WALL, a, 8.2, 8.7)
+      ripple(300, a, IN, 5.05)
+      if a > IN and a < 5.4 then R(302, 50, 40, TOP - 50, 0) end
+      burst(WALL + 6, 90, a, EDGE, CYAN, 9); burst(140, 44, a, 6.85, GOLD, 8); burst(270, 56, a, 7.2, MINT, 8)
     end }
 
   return timed

@@ -39,7 +39,7 @@ local function led(want, t)
 end
 
 ---------------------------------------------------------------- frame
-local MOOD = { thinking = "thinking", compact = "thinking", working = "working", waiting = "waiting", error = "error" }
+local MOOD = { thinking = "thinking", compact = "compact", background = "background", working = "working", waiting = "waiting", error = "error" }
 local now, slow_at = nil, -10
 local env = {}
 local last = 0
@@ -60,7 +60,7 @@ local function draw()
     if o.festival ~= nil then env.festival, env.day, env.big = festivals.named(o.festival, o.day) end
     env.moon, env.moon_by = moon.phase(now.epoch, weather.lunar())
     if o.moon then env.moon, env.moon_by = o.moon % 1, "preview" end
-    env.tool = o.tool
+    env.tool, env.act = o.tool, o.act
     local s = claude.top()
     mood = s and (MOOD[s.state] or claude.fresh(s) and s.state) or "idle"
     env.work = claude.facts(s)
@@ -145,7 +145,7 @@ frame = dofile(DIR .. "/web.lua")(BASE, DIR, {
       if type(p.festival) ~= "string" and p.festival ~= false then p.festival = nil end
       if p.festival and not festivals.named(p.festival, 0) then return false, "unknown festival" end
       override = { hour = tonumber(p.hour), kind = weather.LABEL[p.kind] and p.kind or nil, mood = type(p.mood) == "string" and p.mood or nil,
-        tool = type(p.tool) == "string" and p.tool or nil, lost = p.lost == true, festival = p.festival, day = math.floor(tonumber(p.day) or 0), moon = tonumber(p.moon), at = t,
+        tool = type(p.tool) == "string" and p.tool or nil, act = type(p.act) == "string" and p.act or nil, lost = p.lost == true, festival = p.festival, day = math.floor(tonumber(p.day) or 0), moon = tonumber(p.moon), at = t,
         plan = claude.plan(p.plan), team = tonumber(p.team), turn = tonumber(p.turn), waited = tonumber(p.waited), took = tonumber(p.took), till = t + math.min(86400, tonumber(p.seconds) or 10) }
       slow_at = -10
       if type(p.skit) == "string" and not look.play(p.skit, t) then return false, "unknown skit" end

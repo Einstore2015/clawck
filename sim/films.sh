@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"; ./build.sh; export OUT="${OUT:-shots}" PRE="${PRE-skit_}" STRIP="${STRIP-1}"; mkdir -p "$OUT"
 ALL="sunspot:clear plane:partly doze:cloudy torch:fog catch:drizzle boat:rain zap:storm snowman:snow kite:wind lolly:hot firefly:night
- vacuum:clear cookie:cloudy flower:partly gum:snow peek:rain box:night dance:clear"
+ vacuum:clear cookie:cloudy flower:partly gum:snow peek:rain box:night dance:clear breath:snow magic:partly mime:cloudy"
 film() {
   IFS=: read -r s k secs n <<<"$1"; d=$(mktemp -d)
   if SKIT=$s KIND=$k SECS=$secs ./host sim.lua ../package "$d" skits.lua 2>"$d/err"; then
