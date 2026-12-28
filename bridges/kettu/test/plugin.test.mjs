@@ -87,6 +87,88 @@ test('turn end cancels deferred idle and suppresses duplicates until busy again'
   assert.equal(plugin.requests.length, 3)
 })
 
+const crew = { ...idle, background: { commands: 0, subagents: 2 } }
+
+test('a turn that leaves sub-agents at work is not over until they are', async () => {
+  const plugin = load()
+  await activity(plugin, 'read')
+  await plugin.advance(1000)
+  await plugin.emit('session.turnEnded', { ...end, session: crew })
+  await plugin.emit('session.activityChanged', { session: { ...crew, background: { subagents: 1 } } })
+  await plugin.advance(1000)
+  await activity(plugin, 'writing')
+  await plugin.advance(1000)
+  await plugin.emit('session.turnEnded', end)
+  assert.deepEqual(plugin.requests.map(r => [r.body.doing ?? r.body.ended, r.body.team]),
+    [['read', undefined], ['waiting_background', 2], ['waiting_background', 1], ['writing', undefined], ['done', undefined]])
+})
+
+test('the wait for sub-agents counts as part of the turn, and the next turn starts anew', async () => {
+  const plugin = load({ now: 1000000 })
+  const at = (doing, turnStartedAt) => plugin.emit('session.activityChanged', { session: { ...session, doing, turnStartedAt } })
+  await plugin.emit('session.turnEnded', { ...end, session: crew, durationMs: 30000 })
+  await plugin.advance(300000)
+  await at('writing', 1300000)
+  await plugin.advance(10000)
+  await plugin.emit('session.turnEnded', { ...end, durationMs: 10000 })
+  await plugin.advance(5000)
+  await at('read', 1315000)
+  await plugin.advance(5000)
+  await plugin.emit('session.turnEnded', { ...end, durationMs: 5000 })
+  assert.deepEqual(plugin.requests.map(r => [r.body.doing ?? r.body.ended, r.body.secs]),
+    [['waiting_background', 30], ['writing', 330], ['done', 340], ['read', 0], ['done', 5]])
+})
+
+test('an empty turn right after the real end changes nothing, unless it failed', async () => {
+  const plugin = load({ now: 1000000 })
+  const last = (endedAt, durationMs) => ({ ...idle, lastTurn: { outcome: 'end_turn', endedAt, durationMs } })
+  await plugin.emit('session.turnEnded', { ...end, session: crew, durationMs: 48000 })
+  await plugin.advance(25000)
+  await activity(plugin, 'writing')
+  await plugin.emit('session.turnEnded', { session: last(1025000, 2159), outcome: 'end_turn', durationMs: 2159 })
+  await plugin.emit('session.turnEnded', { session: last(1025010, 2), outcome: 'end_turn', durationMs: 2 })
+  assert.deepEqual(plugin.requests.map(r => [r.body.doing ?? r.body.ended, r.body.secs]),
+    [['waiting_background', 48], ['writing', 73], ['done', 73]])
+  await plugin.emit('session.turnEnded', { session: last(1025020, 2), outcome: 'error', durationMs: 2 })
+  assert.equal(plugin.requests.at(-1).body.ended, 'error')
+})
+
+test('a wait that goes quiet is forgotten, and one found at the start counts from its turn', async () => {
+  const waiting = { ...crew, lastTurn: { outcome: 'end_turn', endedAt: 990000, durationMs: 40000 } }
+  const plugin = load({ now: 1000000, sessions: [waiting] })
+  await plugin.advance(0)
+  assert.equal(plugin.requests[0].body.secs, 50)
+  await activity(plugin, null)
+  await plugin.advance(1000)
+  await plugin.emit('session.turnEnded', { ...end, durationMs: 2000 })
+  assert.equal(plugin.requests.at(-1).body.secs, 2)
+})
+
+test('a turn called off or failed is over, whatever still runs, and so is one with only a command left', async () => {
+  for (const [outcome, last] of [['cancelled', 'cancelled'], ['error', 'failed'], ['error', 'limit']]) {
+    const plugin = load()
+    const session = { ...crew, lastTurn: { outcome: last, endedAt: 9000 } }
+    await plugin.emit('session.turnEnded', { ...end, session, outcome })
+    await plugin.emit('session.activityChanged', { session })
+    await plugin.advance(2000)
+    assert.deepEqual(plugin.requests.map(r => r.body.ended), [outcome])
+  }
+  const plugin = load()
+  await plugin.emit('session.turnEnded', { ...end, session: { ...idle, background: { commands: 1, subagents: 0 } } })
+  assert.deepEqual(plugin.requests.map(r => r.body.ended), ['done'])
+})
+
+test('a long wait for sub-agents is repeated before the device gives up on it, and not once it is over', async () => {
+  const sessions = [crew]
+  const plugin = load({ sessions })
+  await plugin.advance(0)
+  await plugin.advance(1200000)
+  assert.deepEqual(plugin.requests.map(r => r.body.doing), Array(3).fill('waiting_background'))
+  await plugin.emit('session.turnEnded', end)
+  await plugin.advance(1200000)
+  assert.deepEqual(plugin.requests.slice(3).map(r => r.body.ended), ['done'])
+})
+
 test('archive cancels the trailing update and sends gone', async () => {
   const plugin = load()
   await activity(plugin, 'read')

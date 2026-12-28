@@ -21,10 +21,18 @@ function nextCounter(nowMs, prevN) {
   return n <= prevN ? (prevN + 1) % modulus : n
 }
 
+/** The turn is over, but sub-agents it sent out still work and will bring the agent back. Background commands
+ * do not count: a dev server never ends. Nor does a turn that was called off or failed.
+ * @param {SessionInfo} session */
+function awaitsSubagents({ background, lastTurn }) {
+  return (background?.subagents ?? 0) > 0 && !['cancelled', 'failed', 'limit'].includes(lastTurn?.outcome ?? '')
+}
+
 /** @param {SessionInfo} session */
 function resolveDoing(session) {
   if (typeof session.doing === 'string' && session.doing) return session.doing
-  return session.state === 'awaiting_permission' ? 'approval' : null
+  if (session.state === 'awaiting_permission') return 'approval'
+  return awaitsSubagents(session) ? 'waiting_background' : null
 }
 
 /** @param {unknown} value */
@@ -84,11 +92,14 @@ Object.assign(exports, {
 })
 
 /** @typedef {[string, string]} Message */
-/** @typedef {{timer?: number, lastSend: number, sent?: Promise<Message|null>, ended?: number|string, hash?: Promise<string>}} Tracking */
+/** startedAt: when the turn began that sent out sub-agents. What follows, the wait and the turns they bring the agent
+ * back for, counts as one with it, until it ends for good.
+ * @typedef {{timer?: number, startedAt?: number, lastSend: number, sent?: Promise<Message|null>, ended?: number|string, hash?: Promise<string>}} Tracking */
 /** @type {Map<string, Tracking>} */
 const sessions = new Map()
 /** @type {Set<Set<string>>} Live events take precedence over pending list snapshots. */
 const listing = new Set()
+const KEEP_ALIVE = 600000 // the device takes a session for idle after 20 minutes without a word
 let config = { url: '', enabled: false, endpoint: buildEndpoint(''), labelMode: 'project' }
 let counter = -1
 /** @type {Message|null} */
@@ -204,7 +215,20 @@ function forward(id, state, build, target) {
 
 /** @param {SessionInfo} session @param {Tracking} state */
 function activity(session, state) {
-  return forward(session.id, state, (hash, n) => buildActivityPayload(session, hash, Date.now(), n, config.labelMode))
+  const doing = resolveDoing(session)
+  const { lastTurn } = session
+  if (doing === null) delete state.startedAt
+  // for a wait that was already on when the script was loaded
+  else if (lastTurn && awaitsSubagents(session)) state.startedAt ??= lastTurn.endedAt - (lastTurn.durationMs ?? 0)
+  const whole = { ...session, turnStartedAt: state.startedAt ?? session.turnStartedAt }
+  if (doing === 'waiting_background') {
+    cancel(state)
+    state.timer = setTimeout(() => {
+      delete state.timer
+      void syncRunningSessions() // asks anew, so a wait that is over is not kept up
+    }, KEEP_ALIVE)
+  }
+  return forward(session.id, state, (hash, n) => buildActivityPayload(whole, hash, Date.now(), n, config.labelMode))
 }
 
 /** @returns {Promise<{count:number, error:Message|null}>} */
@@ -270,10 +294,18 @@ kettu.on('session.turnEnded', async ({ session, outcome, durationMs }) => {
   if (!await accept(session)) return
   const state = tracking(session.id)
   cancel(state)
+  if (mapEndedOutcome(outcome) === 'done' && awaitsSubagents(session)) {
+    state.startedAt ??= Date.now() - Math.max(0, durationMs || 0)
+    await activity({ ...session, doing: 'waiting_background' }, state)
+    return
+  }
   const key = session.lastTurn?.endedAt ?? session.turnStartedAt ?? 'ended'
-  if (state.ended === key) return
+  // Sub-agents that report back can leave an empty turn of a few ms behind the real one: it must not replace how long that took.
+  if (state.ended === key || state.ended !== undefined && mapEndedOutcome(outcome) === 'done') return
   state.ended = key
-  await forward(session.id, state, (hash, n) => buildEndedPayload(session, hash, outcome, durationMs, n, config.labelMode))
+  const took = state.startedAt === undefined ? durationMs : Date.now() - state.startedAt
+  delete state.startedAt
+  await forward(session.id, state, (hash, n) => buildEndedPayload(session, hash, outcome, took, n, config.labelMode))
 })
 
 kettu.on('session.renamed', async ({ session }) => {
