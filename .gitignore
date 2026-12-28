@@ -9,7 +9,8 @@
 .codex/
 .agents/
 
-# Exported gallery
+# Generated gallery media and exports
+docs/media/*.gif
 dist/
 
 # Node / Kettu plugin local dev dependencies

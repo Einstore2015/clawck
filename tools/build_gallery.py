@@ -93,7 +93,6 @@ def film(name):
     """The film of an action: its own name, with a sky if there are several, <festival>_stand for a festival, or stand_<scene> for a scene."""
     f = f"{name}_{SHOW[name]}" if name in SHOW else next((f for f in (name, f"{name}_stand") if f in skies), f"stand_{name}")
     if f not in skies: sys.exit(f"sim/gallery.sh does not film {name}, or films it under several skies and SHOW in {pathlib.Path(__file__).name} does not say which to use")
-    if not (root / f"docs/media/{f}.gif").is_file(): sys.exit(f"docs/media/{f}.gif is missing, run sim/gallery.sh")
     return f
 
 
@@ -114,13 +113,16 @@ data = '{"sections": [\n' + ",\n".join(lines) + '],\n"years": ' + rows(years) + 
 new, n = re.subn(r'(<script type="application/json" id="data">).*?(</script>)', lambda m: m[1] + data + m[2], html, flags=re.S)
 assert n == 1, "the data block is gone"
 count = sum(len(s["items"]) for s in sections)
-if new == html: print(f"docs/gallery.html is up to date, {count} films")
+missing = [f["film"] for s in sections for f in s["items"] if not (root / f"docs/media/{f['film']}.gif").is_file()]
+note = f" ({len(missing)} GIFs not generated locally)" if missing else ""
+if new == html: print(f"docs/gallery.html is up to date, {count} films{note}")
 elif args.check: sys.exit("docs/gallery.html is out of date, run tools/build_gallery.py")
-else: page.write_text(new, encoding="utf-8"); print(f"docs/gallery.html updated, {count} films")
+else: page.write_text(new, encoding="utf-8"); print(f"docs/gallery.html updated, {count} films{note}")
 
 if args.single:
     out = args.single.resolve()
     if out == page: sys.exit("--single would overwrite docs/gallery.html, choose another file")
+    if missing: sys.exit(f"docs/media/{missing[0]}.gif is missing, run sim/gallery.sh")
     films = {f["film"]: base64.b64encode((root / f"docs/media/{f['film']}.gif").read_bytes()).decode() for s in sections for f in s["items"]}
     media = '\n<script type="application/json" id="media">' + json.dumps(films) + "</script>"
     out.parent.mkdir(parents=True, exist_ok=True)
