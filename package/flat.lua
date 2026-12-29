@@ -11,32 +11,12 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local OX, OY, par = 0, 0, 0
   local function R(x, y, w, h, c) if w > 0 and h > 0 then hi.rect(ev(x + OX), ev(y + OY), max(2, ev(w)), max(2, ev(h)), c) end end
   local function layer(z) OX = ev(par * z) end
+  local palette = dofile(dir .. "/palette.lua")(G, kit)
+  local C = palette.C
+  local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, VIOLET, STEEL, SLATE, BLUE = C.SKIN, C.LITE, C.DEEP, C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.VIOLET, C.STEEL, C.SLATE, C.BLUE
+  local DIG, EDGE, LOW, PINK, BLUSH, WOOD, SOOT, PINE = C.DIG, C.EDGE, C.LOW, C.PINK, C.BLUSH, C.WOOD, C.SOOT, C.PINE
   -- Mist on the glass over whatever is drawn so far. It keeps to a grid of its own cells, so that several pieces fit together.
-  local function fog(x, y, w, h, cell, thin) if w > 0 and h > 0 then hi.fog(ev(x) + OX, ev(y) + OY, ev(w), ev(h), cell, thin and 64 or 32) end end
-
-  ------------------------------------------------------------ colour
-  local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, VIOLET, STEEL, SLATE, BLUE, DIG, EDGE, LOW, PINK, BLUSH, LEAFY, WOOD, BEAM, SOOT, PINE, MOONLIT, CRATER, RUST, GRAPE, PLUM =
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
-  local base = { 0xF28260, 0xFFB294, 0xC95B40, 0xFFFFFF, 0xA8BCE0, 0xFFD23F, 0xFF9A2E, 0x4FDCFF, 0x5BF0A4, 0xFF5548, 0xB8283C, 0xB08CFF,
-    0xD3DEEC, 0x8498BA, 0x5F8EE8, 0, 0, 0, 0xFF7E9C, 0xB9543C, 0x5CC86E, 0xA8693F, 0x5A4A1C, 0x343B52, 0x2F8F5B, 0xFFF3CC, 0xDCC58E, 0xD0641C, 0x8A5CE6, 0x5B36A8 }
-  -- One colour family per kind of weather, so a glance at the clock already tells it.
-  local family = { clear = { 0xFFFFFF, 0xBFE8FF, 0x3E8FC8 }, dusk = { 0xFFD9A0, 0xFFF1D4, 0xC8623C }, night = { 0x7480EE, 0xAEB8FF, 0x363C98 },
-    cloudy = { 0xD6E0EE, 0xFFFFFF, 0x66789A }, rain = { 0x9CCBF5, 0xE0F2FF, 0x3A6C9C }, snow = { 0x5E8CF0, 0x8FB2FF, 0x2C4CA0 },
-    storm = { 0x9C9CF0, 0xD2D2FF, 0x4A4A9C }, hot = { 0xFFC24A, 0xFFEAA8, 0xD0601E }, wind = { 0xF0C98A, 0xFFEBC8, 0x9A6430 }, lost = { 0xD48CFF, 0xF6DCFF, 0x5A2E92 } }
-  local shade
-  local function light(f, night)
-    if shade == f .. tostring(night) then return end
-    shade = f .. tostring(night)
-    local c = family[f]
-    base[DIG], base[EDGE], base[LOW] = c[1], c[2], 0
-    for k = 0, 16, 8 do base[LOW] = base[LOW] | floor((c[1] >> k & 255) * 0.55 + (c[3] >> k & 255) * 0.45) << k end
-    local k = night and 0.82 or 1
-    for i, v in ipairs(base) do G.color(i, (v >> 16 & 255) * k, (v >> 8 & 255) * k, (v & 255) * k) end
-    for i = 0, #base do                                    -- the same colours behind mist, for fog(): 32 and up thick, 64 and up thin
-      local v = base[i] or 0
-      for n, m in ipairs({ i == 0 and 0.55 or 0.76, 0.3 }) do G.color(n * 32 + i, lerp(v >> 16 & 255, 206, m) * k, lerp(v >> 8 & 255, 222, m) * k, lerp(v & 255, 244, m) * k) end
-    end
-  end
+  local function fog(x, y, w, h, cell, thin) if w > 0 and h > 0 then hi.fog(ev(x) + OX, ev(y) + OY, ev(w), ev(h), cell, thin and palette.THIN_MIST or palette.MIST) end end
 
   ------------------------------------------------------------ bitmaps
   -- {f = blocks x,y,w,h ; t = exposed top edges x,y,w}, in cells
@@ -192,8 +172,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     return B
   end
 
-  local feast = festivals.scenes({ kit = kit, moon = moon, R = R, art = art, shape = shape, seed = seed, TOP = TOP, BOT = BOT, C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE,
-    BLUE = BLUE, PINK = PINK, LEAFY = LEAFY, PINE = PINE, WOOD = WOOD, RUST = RUST, GRAPE = GRAPE, PLUM = PLUM, CREAM = MOONLIT, TAN = CRATER, STEEL = STEEL, SLATE = SLATE, SOOT = SOOT } })
+  local feast = festivals.scenes({ kit = kit, moon = moon, R = R, art = art, shape = shape, seed = seed, TOP = TOP, BOT = BOT, C = C })
 
   ------------------------------------------------------------ clock: the stage he stands on
   local DX, COLON = { 54, 104, 174, 224 }, { { 152, TOP + 16 }, { 152, TOP + 44, true } }
@@ -203,7 +182,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local function digits(now, t, sink, snow, dip, dots, gold)
     local set = { now.hour // 10, now.hour % 10, now.min // 10, now.min % 10 }
     local HUE, DARK = GOLD, AMBER
-    if gold and shade:find("^hot") then HUE, DARK = CYAN, BLUE end      -- gold would not show there
+    if gold and palette.hot() then HUE, DARK = CYAN, BLUE end      -- gold would not show there
     local function cut(x, y, w, h, c) if y < BOT then R(x, y, w, min(h, BOT - y), c) end end
     for i, g in ipairs(dg) do
       if g.v ~= set[i] then g.old = g.v; g.v = set[i]; g.t = g.old and t or -9 end
@@ -320,13 +299,13 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     local function edge(X) return B.bot - 10 - drop * (92 - X) / 96 end                      -- its upper edge
     local k = edge(85)
     R(x + 90, k + 16, 12, 6, PINE); R(x + 90 + s, k + 22, 12, 4, PINE)                       -- the end behind
-    R(x + 80, k + 16, 12, 6, LEAFY); R(x + 80 + s, k + 22, 12, 4, WHITE); R(x + 80 + s, k + 26, 12, 4, LEAFY)      -- the end in front
-    for i = 0, 1 do R(x + 80 + s + i * 8, k + 30, 4, 4, LEAFY) end
+    R(x + 80, k + 16, 12, 6, C.LEAF); R(x + 80 + s, k + 22, 12, 4, WHITE); R(x + 80 + s, k + 26, 12, 4, C.LEAF)      -- the end in front
+    for i = 0, 1 do R(x + 80 + s + i * 8, k + 30, 4, 4, C.LEAF) end
     for i = 0, 9 do
       local X, y, w = i * 8 - 4, edge(i * 8), i % 2 == 1
-      R(x + X, y, 8, 16, w and WHITE or LEAFY); R(x + X, y + 14, 8, 2, w and SOFT or PINE)
+      R(x + X, y, 8, 16, w and WHITE or C.LEAF); R(x + X, y + 14, 8, 2, w and SOFT or PINE)
     end
-    R(x + 76, k - 2, 18, 20, PINE); R(x + 78, k - 2, 14, 18, LEAFY)                          -- the knot
+    R(x + 76, k - 2, 18, 20, PINE); R(x + 78, k - 2, 14, 18, C.LEAF)                          -- the knot
     B.chin = edge(44)
   end
   WX.snow = { cap = true,
@@ -416,7 +395,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local function wax(p) local k = moon.step(p); if k ~= quarter then quarter, disc = k, shape(moon.rows(k)) end end      -- a new picture only every few days
   WX.night = {
     back = function(t)
-      stars(t); art(disc, 48, 26, 4, MOONLIT, CRATER, SOOT)
+      stars(t); art(disc, 48, 26, 4, C.CREAM, C.TAN, SOOT)
       local c = t % 8
       if c > 5 and c < 5.6 then local q = (c - 5) / 0.6; for k = 0, 4 do R(280 - q * 160 + k * 7, 16 + q * 60 - k * 2.4, k > 0 and 4 or 6, k > 0 and 2 or 4, WHITE) end end
     end,
@@ -448,7 +427,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local GIFT = {
     function(x, y, t) local f = floor(t * 6) % 2; art(FISH, x - 20, y - 24 - f * 6, 4, CYAN, BLUE, 0) end,
     function(x, y, t) art(DUCK, x - 20, y - 28 - floor(t * 3) % 2 * 2, 4, GOLD, AMBER, 0) end,
-    function(x, y) art(CACTUS, x - 16, y - 32, 4, LEAFY, WOOD) end,
+    function(x, y) art(CACTUS, x - 16, y - 32, 4, C.LEAF, WOOD) end,
     function(x, y, t) clawd({ x = x, y = y, u = 4, eye = "open", lx = 6, ly = -4, lean = sin(t * 2.4) * 6 }) end,
   }
   local function tiles(x, y, w, h, n) for j = 0, h - 1 do for i = 0, w - 1 do if (i + j + n) % 2 == 0 then R(x + i * 8, y + j * 8, 8, 8, PINK) else R(x + i * 8, y + j * 8, 8, 8, SOOT) end end end end
@@ -501,20 +480,16 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   WX.rain.room, WX.drizzle.room = -4, -4                    -- as tall as he can get before the umbrella leaves the screen
 
   ------------------------------------------------------------ idle stories
-  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, clawd = clawd, fog = fog, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
-    C = { DIG = DIG, EDGE = EDGE, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE,
-      PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, VIOLET = VIOLET, LEAF = LEAFY, WOOD = WOOD, BEAM = BEAM, SOOT = SOOT } })
+  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, clawd = clawd, fog = fog, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME, C = C })
   local direct = dofile(dir .. "/director.lua")
   local director = direct(acts, random, { timed = timed })
   H.playing, H.recent = director.playing, director.recent
 
   ------------------------------------------------------------ between stories
   local clock, sky = 0, nil                                -- this frame's time and sky
-  local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, art = art, shape = shape, layer = layer, laptop = laptop, TOP = TOP, HOME = HOME, time = function() return clock end, strike = function() return strike(clock) end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, AMBER = AMBER, VIOLET = VIOLET, WOOD = WOOD, SKIN = SKIN, DEEP = DEEP, SOOT = SOOT } })
+  local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, art = art, shape = shape, layer = layer, laptop = laptop, TOP = TOP, HOME = HOME, time = function() return clock end, strike = function() return strike(clock) end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end, C = C })
 
-  local sleepy = dofile(dir .. "/sleepy.lua")({ kit = kit, R = R, art = art, shape = shape, sleep = SLEEP, nightcap = nightcap, MARK = MARK, TOP = TOP, HOME = HOME,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, PINK = PINK, VIOLET = VIOLET, SKIN = SKIN, DEEP = DEEP, LITE = LITE } })
+  local sleepy = dofile(dir .. "/sleepy.lua")({ kit = kit, R = R, art = art, shape = shape, sleep = SLEEP, nightcap = nightcap, MARK = MARK, TOP = TOP, HOME = HOME, C = C })
 
   ------------------------------------------------------------ what Claude is up to
   local ACT = {
@@ -534,8 +509,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     done = { c = MINT, pose = function(t) local c = t % 0.9 / 0.9; local u = c < 0.75 and 4 * (c / 0.75) * (1 - c / 0.75) or 0; return { x = 116, up = u * 34, al = u > 0.05 and -34 or -10, ar = u > 0.05 and -34 or -10, eye = "happy", sq = c > 0.75 and 6 or 0 } end },
     error = { c = RED, pose = function(t) return { x = 116, eye = "x", duck = 8, sq = 10 + sin(t * 3) * 3, al = 12, ar = 12, dx = t % 1.2 < 0.3 and floor(t * 24) % 2 * 6 - 3 or 0 } end } }
 
-  local progress = dofile(dir .. "/progress.lua")({ kit = kit, R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, WOOD = WOOD, SOOT = SOOT } })
+  local progress = dofile(dir .. "/progress.lua")({ kit = kit, R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME, C = C })
   for name, a in pairs(progress.acts) do if a.alert then EV[name] = a else ACT[name] = a end end
   for name, a in pairs(sleepy.acts) do ACT[name] = a end
 
@@ -567,7 +541,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   -- Gestures have a director of their own, by the same rule.
   local little
   do
-    local list = dofile(dir .. "/gestures.lua")({ kit = kit, dir = dir, R = R, art = art, shape = shape, TOP = TOP, C = { SKIN = SKIN, LITE = LITE, DEEP = DEEP, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, PINK = PINK, VIOLET = VIOLET, AMBER = AMBER, WINE = WINE, WOOD = WOOD, RED = RED, STEEL = STEEL, SLATE = SLATE, SOOT = SOOT, BLUE = BLUE, LEAF = LEAFY } })
+    local list = dofile(dir .. "/gestures.lua")({ kit = kit, dir = dir, R = R, art = art, shape = shape, TOP = TOP, C = C })
     little = direct(list, random, { first = 90, low = 60, high = 180, fits = function(g, wx)
       local w, m = (WX[wx] or WX.cloudy).busy, S.rest and S.rest.busy or {}
       if not w or g.skies and not g.skies[wx] or g.poses and not g.poses[S.rest and S.rest.name or "stand"] then return false end
@@ -651,7 +625,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
       if weather.wind >= 38 then wx = "wind" elseif weather.temp >= 35 and not night then wx = "hot" elseif night then wx = "night" end
     elseif night and (kind == "clear" or kind == "partly") then wx = "night" end
     local f = wx == "lost" and wx or night and "night" or (wx == "clear" or wx == "partly") and (hour < r + 1 or hour > s0 - 1) and "dusk" or wx
-    light(({ partly = "clear", drizzle = "rain", fog = "cloudy" })[f] or f, night)
+    palette.light(f, night)
 
     local work, busy = env.work or {}, claude.BUSY[mood] or false
     local bed = director.act(); bed = bed and bed.drowsy and director.part() ~= "first"

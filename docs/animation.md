@@ -334,7 +334,7 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 | A random gesture | Random, gesture | `gestures.lua`; for one kind of weather `gestures_weather.lua` (clear, rain, snow) or `gestures_rough.lua` (storm, wind, heat) | `uses` `dur` `pose` `front`; `skies` `poses` if it only goes with some |
 | A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` for calm skies, `skits_wet.lua` for rain and snow, `skits_rough.lua` for storm, wind and heat | `dur` `pose` `back` `front` `deep`; `skies` if it suits more than one, `rain` if it changes how much falls |
 | A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
-| A weather scene | Scene | `WX` in `flat.lua`, colours in `family` | `back` `pose` `front` `fall` |
+| A weather scene | Scene | `WX` in `flat.lua`; the colours of the digits: `family` in `palette.lua` | `back` `pose` `front` `fall` |
 | A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
 | Something about being sleepy | Event, hold | `sleepy.lua` | `own` `pose` `front` `dur`; `on` to carry on from the pose before, `P.cap` to move the cap |
 | A stay | Clock, hold | `stays.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
@@ -427,6 +427,7 @@ Stories and gestures also wait for the right moment:
 | `skits.lua` `skits_*.lua` `stays.lua`, the stories | Their own poses, props and timing | When their turn comes |
 | `gestures.lua` `gestures_*.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
+| `palette.lua`, the colours | Every colour by name, the digits' colours for each sky, the dimming at night, the colours behind mist | Where a colour is used |
 | `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |
 | `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
 | `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What Claude is doing, the sleep itself, bedtime |
@@ -445,7 +446,7 @@ Agreed but not built yet:
 4. **Rare Easter eggs.** The hop at the minute has some; there are none among the stories yet.
 5. **Traces.** Something from a story stays for a while, such as a caught sock hung on the clock, or a seed that sprouts in the morning and flowers by evening.
 6. **More event actions.** There are no small gestures at work yet.
-7. **Splitting up `flat.lua`**, by moving the weather scenes out.
+7. **Splitting up `flat.lua`.** The colours are out. The bitmaps, the body, the digits and the weather scenes come next, one at a time and without changing the picture.
 
 Decided against:
 

@@ -69,8 +69,8 @@ function M.named(name, day) for _, f in ipairs(LIST) do if f.name == name then r
 function M.scenes(K)
   local R, art, shape, seed, C, TOP, BOT = K.R, K.art, K.shape, K.seed, K.C, K.TOP, K.BOT
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
-  local WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, PINK, LEAFY, PINE, WOOD, RUST, GRAPE, PLUM, CREAM =
-    C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.PINK, C.LEAFY, C.PINE, C.WOOD, C.RUST, C.GRAPE, C.PLUM, C.CREAM
+  local WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, PINK, LEAF, PINE, WOOD, RUST, GRAPE, PLUM, CREAM =
+    C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.PINK, C.LEAF, C.PINE, C.WOOD, C.RUST, C.GRAPE, C.PLUM, C.CREAM
   local STEEL, SLATE, BLUE, SOOT, TAN = C.STEEL, C.SLATE, C.BLUE, C.SOOT, C.TAN
   local clamp, sm = K.kit.clamp, K.kit.sm
   local sunk = 0                                           -- how far the side being drawn has gone into the ground
@@ -140,7 +140,7 @@ function M.scenes(K)
     local SANTA = hat("0000000001111110000000 0000000011111111110000 0000000111111111111000 0000001111111113111100 0000011111111133111100 0002222222222222000000 0002222222222222000000", 0)
     return { dur = 9, cap = RED,
       right = function(t)
-        put(TREE, 268, BOT - 38, { LEAFY, PINE, WOOD })
+        put(TREE, 268, BOT - 38, { LEAF, PINE, WOOD })
         for i, q in ipairs(LIGHTS) do local on = floor(t * 1.5 + i * 0.5) % 2 == 0; box(268 + q[1] * 2, BOT - 38 + q[2] * 2, 2, 2, on and ({ RED, GOLD, CYAN, PINK })[i % 4 + 1] or WHITE) end
         put(STAR, 280, BOT - 44, { GOLD })
       end,
@@ -199,7 +199,7 @@ function M.scenes(K)
       000012222210000 000001222100000 000000121000000 000000010000000]])
     return { dur = 10, cap = PINK,
       right = function(t)
-        put(ROSE, 274, BOT - 50, { RED, WINE, LEAFY, PINE, WHITE, CYAN, BLUE })
+        put(ROSE, 274, BOT - 50, { RED, WINE, LEAF, PINE, WHITE, CYAN, BLUE })
         local c = t % 9; if c > 5 then local q = c - 5; box(276 + sin(q * 3) * 4, BOT - 40 + q * 10, 4, 2, RED) end      -- a petal comes down
       end,
       left = function()
@@ -240,7 +240,7 @@ function M.scenes(K)
       end,
       left = function()
         put(EGG, 33, BOT - 24, { CYAN, WHITE, GRAPE }); put(EGG, 18, BOT - 22, { PINK, WHITE, GOLD })
-        for i = 0, 8 do box(17 + i * 4, BOT - 4 - i * 7 % 3 * 2, 2, 8, i % 2 == 0 and LEAFY or PINE) end
+        for i = 0, 8 do box(17 + i * 4, BOT - 4 - i * 7 % 3 * 2, 2, 8, i % 2 == 0 and LEAF or PINE) end
       end,
       sky = function(a, n, away)                           -- first here, then there
         local second = a > 5
@@ -274,9 +274,9 @@ function M.scenes(K)
         for k = 1, 3 do for i, q in ipairs(HANG) do put(q[1], 270 + q[2] * 2, BOT - 74 + k * 16 + floor(sin(t * 4 - i * 1.1 + k) * (i - 1) * 0.6 + 0.5) * 2, COAT[k]) end end
       end,
       left = function(t)                                   -- irises, for the same day
-        for i, q in ipairs({ { 20, 30 }, { 24, 50 }, { 34, 40 }, { 42, 26 }, { 48, 34 } }) do box(q[1], BOT - q[2], 2, q[2], i % 2 == 0 and LEAFY or PINE) end
+        for i, q in ipairs({ { 20, 30 }, { 24, 50 }, { 34, 40 }, { 42, 26 }, { 48, 34 } }) do box(q[1], BOT - q[2], 2, q[2], i % 2 == 0 and LEAF or PINE) end
         local s = sin(t * 1.3) > 0 and 2 or 0
-        put(IRIS, 16 + s, BOT - 60, { GRAPE, PLUM, GOLD }); put(IRIS, 32 + s, BOT - 46, { GRAPE, PLUM, GOLD }); box(24, BOT - 44, 2, 44, LEAFY); box(40, BOT - 30, 2, 30, LEAFY)
+        put(IRIS, 16 + s, BOT - 60, { GRAPE, PLUM, GOLD }); put(IRIS, 32 + s, BOT - 46, { GRAPE, PLUM, GOLD }); box(24, BOT - 44, 2, 44, LEAF); box(40, BOT - 30, 2, 30, LEAF)
       end,
       sky = function(a, n, away)
         local x, y, l = -60 + a / 10 * 390, 58 - sm(a, 0, 5.5) * 50 + sin(a * 1.6) * 4 - away * 90, {}

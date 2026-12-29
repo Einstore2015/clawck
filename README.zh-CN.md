@@ -72,6 +72,7 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/main.lua` | 入口：主循环、按键和倾斜 |
 | `package/gfx.lua` | 调色板、字体，输出到屏幕 |
 | `package/hires.lua` | 320x240 索引色画布 |
+| `package/palette.lua` | 按名字取用的颜色，以及各种天气下数字的配色 |
 | `package/flat.lua` | 全部画面：时钟、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
 | `package/kit.lua` | 各种动作共用的节奏函数和道具 |
 | `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |

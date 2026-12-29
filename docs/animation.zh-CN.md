@@ -336,7 +336,7 @@ end
 | 随机小动作 | 随机，小动作 | `gestures.lua`；只属于某种天气的放 `gestures_weather.lua`（晴、雨、雪）或 `gestures_rough.lua`（雷雨、大风、高温） | `uses` `dur` `pose` `front`；只配某些天气或姿势的加 `skies` `poses` |
 | 天气专属故事 | 随机，故事 | `weather.<天气>`：平静的天气在 `skits_weather.lua`，雨雪在 `skits_wet.lua`，雷雨、大风和高温在 `skits_rough.lua` | `dur` `pose` `back` `front` `deep`；适合多种天气时加 `skies`，要改雨量时加 `rain` |
 | 通用故事 | 随机，故事 | `skits_any.lua` | 同上；需要特定数字时加 `when` |
-| 新的天气场景 | 场景 | `flat.lua` 的 `WX`，颜色在 `family` | `back` `pose` `front` `fall` |
+| 新的天气场景 | 场景 | `flat.lua` 的 `WX`；数字的配色在 `palette.lua` 的 `family` | `back` `pose` `front` `fall` |
 | 定时故事 | 定时，故事 | `skits_timed.lua` | 同上，另加 `at`，决定什么时候演 |
 | 和犯困有关的 | 事件，保持 | `sleepy.lua` | `own` `pose` `front` `dur`；接着之前的姿势演加 `on`，要移动睡帽用 `P.cap` |
 | 持续动作 | 定时，保持 | `stays.lua` | `at` `first` `stay` `parts` `last` `again`，见 `director.lua` |
@@ -429,6 +429,7 @@ sim/test.sh
 | `skits.lua` `skits_*.lua` `stays.lua` 故事 | 自己的姿势、道具、节奏 | 什么时候轮到自己 |
 | `gestures.lua` `gestures_*.lua` 随机小动作 | 自己对姿势的修改、小道具、用到哪些部位 | 什么时候轮到自己、装扮占着什么 |
 | `moves.lua` 其他故事之外的动作 | 姿势、整分钟的跳、工具场景 | 什么时候轮到它们 |
+| `palette.lua` 颜色 | 所有颜色的名字、各种天气下数字的配色、夜里调暗、雾后面的颜色 | 颜色用在哪里 |
 | `flat.lua` 画面 | 场景、身体、优先级、现在能不能演、哪些部位空着 | 挑选演什么 |
 | `progress.lua` 进展 | 砖墙、咖啡杯、小分身、累不累，跟时长有关的场景，以及思考、整理记忆、等后台的场景和轮到哪一个 | Claude 在做什么 |
 | `sleepy.lua` 困 | 是不是被活叫起来的，相关的场景，还有多困，以及起来时戴的睡帽 | Claude 在做什么、睡觉本身、睡前那段 |
@@ -447,7 +448,7 @@ sim/test.sh
 4. **稀有彩蛋**：整分钟的跳已经有了几个，故事里还没有。
 5. **留下痕迹**：故事里的东西多留一会儿，比如钓到的袜子晾在时钟边上，早上种下的芽傍晚开花。
 6. **更多事件动作**：干活时还没有小动作。
-7. **拆分 `flat.lua`**：把天气场景拆出来。
+7. **拆分 `flat.lua`**：颜色已经拆出。接下来是图形、身体、数字和天气场景，一次拆一块，画面不变。
 
 决定不做：
 

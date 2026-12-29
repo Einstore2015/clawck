@@ -56,7 +56,7 @@ int32_t f(uint8_t *d, int32_t y0, int32_t y1, int32_t s) {
   }
   return 0;
 }]=])
-  -- Frosted glass: what is there already goes blocky, each block the colour in its middle, and takes the misty copy of that colour (see light() in flat.lua).
+  -- Frosted glass: what is there already goes blocky, each block the colour in its middle, and takes the misty copy of that colour (see palette.lua).
   local c_fog = viper.compile_c([=[
 int32_t f(uint8_t *d, int32_t x, int32_t y, int32_t w, int32_t h, int32_t cell, int32_t mist) {
   int32_t i=0; int32_t j=0; int32_t a=0; int32_t b=0; int32_t c=0; int32_t o=0;
