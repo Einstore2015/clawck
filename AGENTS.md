@@ -20,6 +20,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 | Being sleepy, when work gets him out of bed | `sleepy.lua` |
 | Festival | `festivals.lua` |
 | Colour, and what the digits look like under each sky | `palette.lua` |
+| Picture that more than one file uses, the shapes of the digits | `shapes.lua` |
 | Weather scene, the body itself, what wins when several things happen | `flat.lua` |
 
 `skits.lua` only puts the stories together and explains their fields.
@@ -30,7 +31,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 - **`dofile` does not cache.** Load a module once and pass it on, or the device holds it twice.
 - **Keep files whole.** Split one only past 400 lines or so, or when a single action passes 200. One file per story is too fine.
 - **Keep the order in `H.draw`.** Its steps depend on each other. Changing the order changes the picture.
-- **The logic of the engine is written to be read**: what wins, the order of a frame, what a module takes and returns. The engine is `flat.lua` and the files split off from it, so far `palette.lua`. Its drawing code only needs a note on what each block draws. `flat.lua` may pass 400 lines, since it is all one frame.
+- **The logic of the engine is written to be read**: what wins, the order of a frame, what a module takes and returns. The engine is `flat.lua` and the files split off from it, so far `palette.lua` and `shapes.lua`. Its drawing code only needs a note on what each block draws. `flat.lua` may pass 400 lines, since it is all one frame.
 - **Explain the numbers of the engine**: a name, or a comment with the reason, unless they are obvious. Keep the literals as they are: the device calculates with 32-bit floats, and `0.6 - 0.16` is not `0.44` there.
 - **Say it in a field.** An action states what it needs, such as `alert`, `hat` or `still`. Do not have `flat.lua` guess from a colour or compare names.
 - **Give travelling props depth.** What is thrown, flies or drifts away uses `deep`, so it can come close and go behind the digits and clouds. See "Near and far" in `docs/animation.md` for when and how.

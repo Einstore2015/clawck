@@ -22,7 +22,7 @@ end
 -- The eight phases there are pictures for: 0 new, 2 first quarter, 4 full, 6 last quarter.
 function M.step(p) return floor(p * 8 + 0.5) % 8 end
 
--- Rows of cells for shape() in flat.lua, as seen from the northern hemisphere: 1 lit, 2 a crater, 3 the dark side.
+-- Rows of cells for shape() in shapes.lua, as seen from the northern hemisphere: 1 lit, 2 a crater, 3 the dark side.
 local N = 12
 local CRATER = { [3 * N + 4] = true, [3 * N + 5] = true, [4 * N + 4] = true, [4 * N + 5] = true, [5 * N + 8] = true, [7 * N + 3] = true, [7 * N + 8] = true, [7 * N + 9] = true, [8 * N + 8] = true, [9 * N + 5] = true }
 function M.rows(k)

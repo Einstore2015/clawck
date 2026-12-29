@@ -428,6 +428,7 @@ Stories and gestures also wait for the right moment:
 | `gestures.lua` `gestures_*.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
 | `palette.lua`, the colours | Every colour by name, the digits' colours for each sky, the dimming at night, the colours behind mist | Where a colour is used |
+| `shapes.lua`, the pictures | Turning text into a picture and drawing it, the shapes of the digits, the signs for waiting, done and failed | Pictures that only one file uses, and how the digits move |
 | `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |
 | `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
 | `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What Claude is doing, the sleep itself, bedtime |
@@ -446,7 +447,7 @@ Agreed but not built yet:
 4. **Rare Easter eggs.** The hop at the minute has some; there are none among the stories yet.
 5. **Traces.** Something from a story stays for a while, such as a caught sock hung on the clock, or a seed that sprouts in the morning and flowers by evening.
 6. **More event actions.** There are no small gestures at work yet.
-7. **Splitting up `flat.lua`.** The colours are out. The bitmaps, the body, the digits and the weather scenes come next, one at a time and without changing the picture.
+7. **Splitting up `flat.lua`.** The colours and the pictures are out. The body, the digits and the weather scenes come next, one at a time and without changing the picture.
 
 Decided against:
 

@@ -18,64 +18,13 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   -- Mist on the glass over whatever is drawn so far. It keeps to a grid of its own cells, so that several pieces fit together.
   local function fog(x, y, w, h, cell, thin) if w > 0 and h > 0 then hi.fog(ev(x) + OX, ev(y) + OY, ev(w), ev(h), cell, thin and palette.THIN_MIST or palette.MIST) end end
 
-  ------------------------------------------------------------ bitmaps
-  -- {f = blocks x,y,w,h ; t = exposed top edges x,y,w}, in cells
-  local function shape(str)
-    local rows, s = {}, { f = {}, t = {} }
-    for r in str:gmatch("%d+") do rows[#rows + 1] = r end
-    s.w, s.h = #rows[1], #rows
-    local y = 1
-    while y <= #rows do
-      local e = y
-      while e < #rows and rows[e + 1] == rows[y] do e = e + 1 end
-      local x = 1
-      while x <= s.w do
-        local k, n = rows[y]:sub(x, x), x
-        while n < s.w and rows[y]:sub(n + 1, n + 1) == k do n = n + 1 end
-        if k ~= "0" then
-          s.f[#s.f + 1] = { x - 1, y - 1, n - x + 1, e - y + 1, tonumber(k) }
-          for i = x, n do
-            if y == 1 or rows[y - 1]:sub(i, i) == "0" then
-              local l = s.t[#s.t]
-              if l and l[2] == y - 1 and l[1] + l[3] == i - 1 then l[3] = l[3] + 1 else s.t[#s.t + 1] = { i - 1, y - 1, 1 } end
-            end
-          end
-        end
-        x = n + 1
-      end
-      y = e + 1
-    end
-    return s
-  end
-  local function art(s, x, y, u, c1, c2, c3)
-    for _, q in ipairs(s.f) do R(x + q[1] * u, y + q[2] * u, q[3] * u, q[4] * u, q[5] == 1 and c1 or q[5] == 2 and c2 or c3) end
-  end
-  -- Arcade digits, 10x17 cells: heavy strokes, clipped corners, the lower part in a darker tone.
-  local D = {}
-  do
-    local o, f, lr, r, l, L, Rr, m = "0111111110", "1111111111", "1110000111", "0000000111", "1110000000", "0111111111", "1111111110", "0000111000"
-    for d, rows in pairs({ [0] = { o, f, f, lr, lr, lr, lr, lr, lr, lr, lr, lr, lr, lr, f, f, o },
-      { "0001111000", "0011111000", "0111111000", "0111111000", m, m, m, m, m, m, m, m, m, m, f, f, f },
-      { Rr, f, f, r, r, r, r, L, f, Rr, l, l, l, l, f, f, f },
-      { Rr, f, f, r, r, r, r, "0011111110", "0011111110", "0011111110", r, r, r, r, f, f, Rr },
-      { lr, lr, lr, lr, lr, lr, lr, f, f, L, r, r, r, r, r, r, r },
-      { f, f, f, l, l, l, l, Rr, f, f, r, r, r, r, f, f, Rr },
-      { L, f, f, l, l, l, l, Rr, f, f, lr, lr, lr, lr, f, f, o },
-      { f, f, f, r, r, r, r, "0000001111", "0000011110", "0000011100", "0000111100", m, m, m, m, m, m },
-      { o, f, f, lr, lr, lr, lr, o, o, o, lr, lr, lr, lr, f, f, o },
-      { o, f, f, lr, lr, lr, lr, f, f, L, r, r, r, r, f, f, Rr } }) do
-      for y = 11, 17 do rows[y] = rows[y]:gsub("1", "2") end
-      local g, t = shape(table.concat(rows, " ")), {}
-      for _, q in ipairs(g.t) do if q[2] <= 2 or q[3] > 2 then t[#t + 1] = q end end      -- no glints on the small notches
-      g.t = t; D[d] = g
-    end
-  end
+  local shapes = dofile(dir .. "/shapes.lua")(R)
+  local shape, art, D, MARK = shapes.shape, shapes.art, shapes.DIGITS, shapes.MARK
+
   local SUN = shape("00111100 01111110 11111111 11111111 11111111 11111111 01111110 00111100")
   local CLOUD = shape("000011110000 001111111100 011111111110 111111111111 022222222220")
   local LEAF, MAPLE = shape("0110 1111 1121 0210"), shape("01110 11111 11211 01210 00200")
   local HEART = shape("01010 11111 01110 00100")
-  local MARK = { ask = shape("01110 11011 00011 00110 00100 00000 00100"), waiting = shape("011 011 011 011 011 000 011"),
-    done = shape("000000011 000000110 110001100 011011000 001110000 000100000"), error = shape("1100011 0110110 0011100 0011100 0110110 1100011") }
   local ZED = shape("1111 0010 0100 1111")
   local function cloud(x, y, u, c, d) art(CLOUD, x, y, u, c or WHITE, d or SOFT) end
 

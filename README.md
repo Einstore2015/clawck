@@ -68,6 +68,7 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/gfx.lua` | Palette, font and output to the panel |
 | `package/hires.lua` | The 320x240 indexed-color canvas |
 | `package/palette.lua` | The colours by name, and what the digits look like under each sky |
+| `package/shapes.lua` | Pictures written as text: how they are drawn, the digits, and the signs for waiting, done and failed |
 | `package/flat.lua` | Draws everything: the clock, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
 | `package/kit.lua` | Timing functions and props shared by the actions |
 | `package/skits.lua` | Puts the idle stories together and explains their fields. Add one by adding a table entry to one of the files below; `weight` and `rest` (recovery time in seconds) are optional |
