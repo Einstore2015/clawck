@@ -13,7 +13,7 @@ dofile("/sd/apps/clawd-cubic/main.lua")
 SIM.run(1000)
 local function st() return SIM.ok() end
 local function post(p, b) return SIM.json("POST", p, b) end
-eq(st().config.look, nil, "old look setting dropped"); eq(st().config.city, "北京", "the rest is kept"); eq(#SIM.req("GET", "/api/shot").body, 512 + 76800, "shot size"); eq(st().mood, "idle", "starts idle"); eq(st().weather.ok, true, "weather loaded"); eq(st().weather.kind, "clear", "kind")
+eq(st().config.look, nil, "old look setting dropped"); eq(st().config.lang, "en", "default lang"); eq(st().config.city, "北京", "the rest is kept"); eq(#SIM.req("GET", "/api/shot").body, 512 + 76800, "shot size"); eq(st().mood, "idle", "starts idle"); eq(st().weather.ok, true, "weather loaded"); eq(st().weather.kind, "clear", "kind")
 -- previews must work with no Claude session at all
 for _, m in ipairs({ "thinking", "working", "waiting", "done", "error" }) do post("/api/show", { preview = { mood = m } }); SIM.run(900); st() end
 post("/api/show", { preview = false }); SIM.run(400)
@@ -23,7 +23,10 @@ eq(ev("SessionStart").sessions[1].state, "idle", "start")
 eq(ev("UserPromptSubmit").mood, "thinking", "prompt")
 eq(ev("PreToolUse", "Bash").mood, "working", "tool")
 eq(ev("PostToolUse", "Bash").mood, "thinking", "after tool")
-eq(ev("PreToolUse", "AskUserQuestion").sessions[1].label, "有问题问你", "question")
+eq(ev("PreToolUse", "AskUserQuestion").sessions[1].label, "Question", "question")
+post("/api/config", { lang = "zh" }); eq(st().sessions[1].label, "有问题问你", "question zh")
+post("/api/config", { lang = "fr" }); eq(st().config.lang, "zh", "invalid lang ignored")
+post("/api/config", { lang = "en" }); eq(st().sessions[1].label, "Question", "question en")
 eq(ev("PostToolUse", "AskUserQuestion").mood, "thinking", "answered")
 SIM.ev("s2", "other", "UserPromptSubmit")
 eq(ev("PermissionRequest", "Bash").mood, "waiting", "permission wins over other sessions")
@@ -55,17 +58,22 @@ local t = st().todos; eq(#t, 3, "blank and junk dropped"); eq(t[1].text, "甲", 
 press(key.DOWN, key.LONG_START); eq(st().todos[1].done, true, "toggle by long press")
 press(key.UP); press(key.UP); press(key.DOWN); press(key.DOWN); st()
 eq(post("/api/todos", { todos = "x" }).ok, false, "todos type")
-eq(post("/api/config", { city = "上海", home_after = 5, led = false }).ok, true, "config")
-SIM.run(9000); eq(st().page, 1, "returns home"); eq(st().city, "上海", "city")
+eq(post("/api/config", { city = "上海", home_after = 5, led = false, lang = "zh" }).ok, true, "config")
+SIM.run(9000); eq(st().page, 1, "returns home"); eq(st().city, "上海", "city"); eq(st().config.lang, "zh", "lang")
 local again = loadfile and assert(loadfile(arg[2] .. "/store.lua"))()("/sd/apps/clawd-cubic", dofile("/sd/apps/clawd-cubic/u8.lua"))
-eq(#again.todos, 3, "todos persisted"); eq(again.cfg.led, false, "config persisted")
+eq(#again.todos, 3, "todos persisted"); eq(again.cfg.led, false, "config persisted"); eq(again.cfg.lang, "zh", "lang persisted")
+post("/api/config", { lang = "en" })
 eq(post("/api/todos", { todos = {} }).ok, true, "clear todos"); eq(#st().todos, 0, "cleared")
 -- offline weather, every weather kind and hour draws
 SIM.wx.offline = true; post("/api/config", { city = "Nowhere" }); SIM.run(2000); assert(st().weather.error, "offline reported")
 for _, k in ipairs({ "clear", "partly", "cloudy", "fog", "drizzle", "rain", "storm", "snow" }) do
   for h = 0, 23, 3 do post("/api/show", { preview = { hour = h, kind = k, mood = ({ "idle", "working", "sleeping", "error" })[h % 4 + 1] } }); SIM.run(200); st() end
 end
-for p = 1, 4 do post("/api/show", { page = p }); SIM.run(1000); eq(st().page, p, "show page"); end
+for _, code in ipairs({ "en", "zh" }) do
+  post("/api/config", { lang = code })
+  for p = 1, 4 do post("/api/show", { page = p }); SIM.run(1000); eq(st().page, p, "show page " .. code) end
+end
+post("/api/config", { lang = "en" })
 for _, look in ipairs({ "scene", "holo", "flat", "nope" }) do eq(post("/api/config", { look = look }).ok, true, "old setting ignored"); eq(st().config.look, nil, "and not kept") end
 -- every weather, hour and mood draws, and stays mostly black
 post("/api/show", { page = 1 }); SIM.run(1000)
@@ -93,11 +101,13 @@ do
   post("/api/show", { preview = { lost = true, mood = "idle", hour = 12, seconds = 200 } }); for _ = 1, 100 do SIM.run(500); st() end
   post("/api/show", { page = 3 }); SIM.run(600); st(); post("/api/show", { page = 1, preview = false }); SIM.run(600); st()
   -- a real city, then none: he moves to the made-up place at once, and it is looked up once an hour, not every minute
-  SIM.wx.offline = false; post("/api/config", { city = "北京" }); SIM.run(3000); eq(st().weather.ok, true, "real city")
+  SIM.wx.offline = false; post("/api/config", { city = "上海", lang = "en" }); SIM.run(3000); eq(st().weather.ok, true, "cjk city in en")
+  post("/api/config", { city = "Beijing", lang = "en" }); SIM.run(3000); eq(st().weather.ok, true, "real city"); eq(st().weather.city, "Beijing", "en city")
   local get, asked = http.get, 0; http.get = function(...) asked = asked + 1; return get(...) end
-  post("/api/config", { city = "" }); SIM.run(3000); eq(st().city, "蘑菇王国", "default city"); eq(st().weather.ok, false, "no weather there"); eq(st().weather.error, "找不到城市 蘑菇王国", "says why")
+  post("/api/config", { city = "" }); SIM.run(3000); eq(st().city, "Mushroom Kingdom", "default city en"); eq(st().weather.ok, false, "no weather there"); eq(st().weather.error, "City not found: Mushroom Kingdom", "says why en")
   SIM.run(1800000); eq(asked, 1, "no nagging"); SIM.run(1900000); eq(asked, 2, "hourly"); st()
-  http.get = get; post("/api/config", { city = "北京" }); SIM.run(3000); eq(st().weather.ok, true, "and back")
+  post("/api/config", { lang = "zh" }); SIM.run(3000); eq(st().city, "蘑菇王国", "default city zh"); eq(st().weather.ok, false, "no weather zh"); eq(st().weather.error, "找不到城市 蘑菇王国", "says why zh")
+  http.get = get; post("/api/config", { city = "北京", lang = "zh" }); SIM.run(3000); eq(st().weather.ok, true, "and back"); eq(st().weather.city, "北京", "zh city")
 end
 SIM.key(key.HOME, key.SHORT, 0); eq(SIM.exited, true, "HOME exits"); assert(next(SIM.routes) == nil, "routes released")
 io.write("ok ", n, " checks\n")

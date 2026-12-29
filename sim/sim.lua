@@ -105,8 +105,12 @@ http = { get = function(url, _, cb)
   local t = tmr.create()
   t:alarm(300, 0, function()
     if SIM.wx.offline then return cb(-1, nil) end
-    if url:find("%E8%98%91%E8%8F%87", 1, true) then return cb(200, '{"generationtime_ms":0.2}') end      -- 蘑菇王国 is on no map
-    if url:find("geocoding") then return cb(200, '{"results":[{"name":"北京","latitude":39.9075,"longitude":116.39723}]}') end
+    if url:find("%E8%98%91%E8%8F%87", 1, true) or url:find("Mushroom", 1, true) then return cb(200, '{"generationtime_ms":0.2}') end      -- 蘑菇王国 / Mushroom Kingdom is on no map
+    if url:find("geocoding") then
+      -- Match Open-Meteo: language=en does not find CJK city names.
+      if url:find("language=en", 1, true) and url:find("%%E[4-9]") then return cb(200, '{"generationtime_ms":0.2}') end
+      return cb(200, '{"results":[{"name":"' .. (url:find("language=zh", 1, true) and "北京" or "Beijing") .. '","latitude":39.9075,"longitude":116.39723}]}')
+    end
     local h = { time = {}, temperature_2m = {}, precipitation_probability = {}, weather_code = {} }
     for i = 1, 12 do h.time[i] = string.format("2026-12-24T%02d:00", (13 + i) % 24); h.temperature_2m[i] = SIM.wx.temp + 3 * math.sin(i / 3); h.precipitation_probability[i] = i > 7 and 60 or 0; h.weather_code[i] = 1 end
     local w, d = SIM.wx, SIM.date or {}

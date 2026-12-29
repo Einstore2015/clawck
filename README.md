@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 A pixel-art companion for the HoloCubic desktop display. Clawd stands on top of the clock and acts out little scenes that follow the real time and weather. The app also shows the clock, the weather, your to-dos and what your coding agents are doing in [Kettu](https://www.kettu.sh/) on your computer.
 
-On-screen text and the settings page are in Chinese.
+On-screen text and the settings page support English and Chinese (English by default).
 
 ## Using it
 
@@ -15,8 +15,8 @@ On-screen text and the settings page are in Chinese.
 | Hold Up / Down | On the to-do page, check or uncheck an item |
 | HOME | Exit |
 
-The default city is "蘑菇王国" (Mushroom Kingdom). It doesn't exist, so there is never a forecast and Clawd lives in the "lost weather" scene described below. Set a real city to see real weather.
-To-dos, the city, your birthday and the notification light are set on a web page at `http://<device IP>/clawd-cubic`. The app has to be open on the device.
+The default city is "Mushroom Kingdom" (or "蘑菇王国" in Chinese). It doesn't exist, so there is never a forecast and Clawd lives in the "lost weather" scene described below. Set a real city to see real weather.
+To-dos, the language, the city, your birthday and the notification light are set on a web page at `http://<device IP>/clawd-cubic`. The app has to be open on the device.
 
 ## Idle stories
 
@@ -83,6 +83,7 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/festivals.lua` | Festival weeks: their dates, decorations and hats |
 | `package/moon.lua` | The moon: eight pictures, and a formula for the phase when the forecast has none |
 | `package/store.lua` | Settings and to-dos, saved on the device |
+| `package/lang.lua` | On-screen text in English and Chinese |
 | `package/web.lua` `web.html` | HTTP API and settings page |
 
 ### HTTP API

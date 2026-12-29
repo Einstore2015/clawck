@@ -1,6 +1,6 @@
 -- Settings and todos, kept as JSON next to the app.
 return function(dir, u8)
-  local S = { todos = {}, cfg = { city = "", led = true, home_after = 45, birthday = "" } }
+  local S = { todos = {}, cfg = { city = "", led = true, home_after = 45, birthday = "", lang = "en" } }
   local path = dir .. "/data.json"
   local function read(p)
     local raw = file.getcontents(p)
@@ -29,6 +29,7 @@ return function(dir, u8)
       if c.birthday == "" then S.cfg.birthday = "" elseif m and m >= 1 and m <= 12 and d >= 1 and d <= ({ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 })[m] then S.cfg.birthday = ("%02d-%02d"):format(m, d) end
     end
     if type(c.home_after) == "number" then S.cfg.home_after = math.floor(math.max(0, math.min(600, c.home_after))) end
+    if c.lang == "en" or c.lang == "zh" then S.cfg.lang = c.lang end
   end
   function S.save()
     local ok = file.putcontents(path .. ".tmp", sjson.encode({ cfg = S.cfg, todos = #S.todos > 0 and S.todos or nil }))
@@ -42,7 +43,7 @@ return function(dir, u8)
     if type(d.todos) == "table" then S.set_todos(d.todos) end
   end
   -- With no city set he lives somewhere no forecast covers, on purpose: see WX.lost in flat.lua.
-  function S.city() return S.cfg.city ~= "" and S.cfg.city or "蘑菇王国" end
+  function S.city() return S.cfg.city ~= "" and S.cfg.city or (S.cfg.lang == "zh" and "蘑菇王国" or "Mushroom Kingdom") end
   function S.left() local n = 0; for _, t in ipairs(S.todos) do if not t.done then n = n + 1 end end; return n end
   function S.next_todo() for _, t in ipairs(S.todos) do if not t.done then return t.text end end end
   return S

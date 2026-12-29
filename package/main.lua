@@ -9,10 +9,11 @@ local u8 = dofile(DIR .. "/u8.lua")
 local G = dofile(DIR .. "/gfx.lua")(u8)
 G.open(); G.load_fonts(DIR)
 local store = dofile(DIR .. "/store.lua")(DIR, u8)
-local claude, weather = dofile(DIR .. "/claude.lua")(u8), dofile(DIR .. "/weather.lua")
+local lang = dofile(DIR .. "/lang.lua")
+local claude, weather = dofile(DIR .. "/claude.lua")(u8, lang), dofile(DIR .. "/weather.lua")
 local moon, festivals = dofile(DIR .. "/moon.lua"), dofile(DIR .. "/festivals.lua")
 local hi = dofile(DIR .. "/hires.lua")(G)
-local look = dofile(DIR .. "/flat.lua")(G, claude, weather, store, hi, DIR, moon, festivals)
+local look = dofile(DIR .. "/flat.lua")(G, claude, weather, store, hi, DIR, moon, festivals, lang)
 if time.ntpenabled and not time.ntpenabled() then pcall(time.initntp, "ntp.aliyun.com") end
 
 local boot = millis()
@@ -50,7 +51,7 @@ local function draw()
     slow_at = t
     now = time.getlocal(); now.epoch = time.get()
     claude.tick(now.yday)
-    weather.tick(store.city())
+    weather.tick(store.city(), store.cfg.lang)
     if override and t > override.till then override = nil end
     local o = override or {}
     kind = o.kind or weather.ok and weather.kind or "partly"
@@ -154,7 +155,7 @@ frame = dofile(DIR .. "/web.lua")(BASE, DIR, {
   shot = function() return G.palette() .. hi.shot() end,
   state = function()
     local list = {}
-    for i, s in ipairs(claude.list()) do list[i] = { project = s.name, state = s.state, label = claude.describe(s), tool = s.tool, team = s.team, plan = s.plan, seconds = (millis() - s.since) // 1000 } end
+    for i, s in ipairs(claude.list()) do list[i] = { project = s.name, state = s.state, label = claude.describe(s, store.cfg.lang), tool = s.tool, team = s.team, plan = s.plan, seconds = (millis() - s.since) // 1000 } end
     return { ok = true, version = VERSION, page = page, mood = mood, skit = look.playing(), recent = look.recent(T()), doing = look.doing(), todos = store.todos, config = store.cfg, city = store.city(),
       sessions = list, today = claude.today,
       weather = { ok = weather.ok, city = weather.city, temp = weather.temp, kind = weather.kind, error = weather.error, sunrise = weather.sunrise, sunset = weather.sunset },

@@ -1,18 +1,19 @@
 -- Turns what the computer reports into per-session state: Claude Code hook events (event), or how a session stands now (status).
-return function(u8)
+return function(u8, lang)
 local M = { sessions = {}, today = { day = 0, prompts = 0, tools = 0, done = 0 } }
 local now = millis
 
 local TOOL_ICON = { Bash = "term", BashOutput = "term", KillShell = "term", Edit = "pen", Write = "pen", MultiEdit = "pen", NotebookEdit = "pen",
   Read = "read", Grep = "read", Glob = "read", LS = "read", ToolSearch = "read", WebFetch = "web", WebSearch = "web", Task = "team", Agent = "team" }
-local TOOL_TEXT = { term = "跑命令", pen = "改代码", read = "翻代码", web = "查网页", team = "派分身" }
-local LABEL = { idle = "空闲", thinking = "思考中", working = "干活中", waiting = "等你确认", done = "完成啦", error = "出错了", compact = "整理记忆", background = "等后台", cancelled = "取消了" }
+local EN_TOOL = { term = "Running", pen = "Editing", read = "Reading", web = "Browsing", team = "Subagent" }
+local EN_LABEL = { idle = "Idle", thinking = "Thinking", model = "Model...", working = "Working", writing = "Writing", waiting = "Needs OK", ask = "Question", done = "Done", error = "Error", compact = "Compacting", background = "Background", cancelled = "Cancelled" }
+local LABEL = lang and lang.en.claude or EN_LABEL
 local RANK = { waiting = 6, error = 5, working = 4, compact = 4, thinking = 3, background = 3, done = 2, cancelled = 2, idle = 1 }
 local BUSY = { thinking = true, working = true, compact = true, background = true }
 -- status: what a session is doing -> { state, icon, label, ask }. A word that is not here counts as working.
-local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label = "等模型" }, waiting_background = { "background" }, compacting = { "compact" },
+local DOING = { thinking = { "thinking" }, waiting_model = { "thinking", label = "model" }, waiting_background = { "background" }, compacting = { "compact" },
   approval = { "waiting" }, question = { "waiting", ask = true }, read = { "working", "read" }, search = { "working", "read" }, execute = { "working", "term" }, fetch = { "working", "web" },
-  edit = { "working", "pen" }, writing = { "working", "pen", label = "写东西" }, working = { "working", "term", label = LABEL.working } }
+  edit = { "working", "pen" }, writing = { "working", "pen", label = "writing" }, working = { "working", "term", label = "working" } }
 M.LABEL, M.TOOL_ICON, M.DOING, M.BUSY = LABEL, TOOL_ICON, DOING, BUSY
 
 local function clean(v, n, tail)                             -- at most n bytes, whole characters; tail: what marks a cut
@@ -170,11 +171,13 @@ function M.facts(s)
   return { id = s.id, round = s.round, aside = s.state == "done" and s.aside, plan = s.plan, team = s.team, turn = s.turn and (t - s.turn) / 1000, waited = s.state == "waiting" and (t - s.since) / 1000 or nil, took = s.took and s.took / 1000 }
 end
 
-function M.describe(s)
-  if s.label then return s.label end
-  if s.state == "working" then return TOOL_TEXT[s.icon] or LABEL.working end
-  if s.state == "waiting" and s.ask then return "有问题问你" end
-  return LABEL[s.state] or s.state
+function M.describe(s, code)
+  local L = lang and lang.of(code)
+  local labels, tools = L and L.claude or EN_LABEL, L and L.tool or EN_TOOL
+  if s.label then return labels[s.label] or s.label end
+  if s.state == "working" then return tools[s.icon] or labels.working end
+  if s.state == "waiting" and s.ask then return labels.ask end
+  return labels[s.state] or s.state
 end
 return M
 end

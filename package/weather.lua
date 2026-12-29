@@ -2,7 +2,7 @@
 local W = { ok = false, hours = {}, days = {}, city = "" }
 local JSON = sjson
 local OPT = { timeout = 15000, headers = { ["Accept-Encoding"] = "identity" } }
-local LABEL = { clear = "晴", partly = "多云", cloudy = "阴", fog = "雾", drizzle = "小雨", rain = "雨", storm = "雷雨", snow = "雪" }
+local LABEL = { clear = "Clear", partly = "Partly", cloudy = "Cloudy", fog = "Fog", drizzle = "Drizzle", rain = "Rain", storm = "Storm", snow = "Snow" }
 W.LABEL = LABEL
 
 local function kind(c)
@@ -51,8 +51,10 @@ local function apply(d)
   W.ok, W.busy, W.error, W.at, W.next = true, false, nil, millis(), millis() + 1200000
 end
 
-function W.fetch(city)
+function W.fetch(city, code)
   if W.busy or not http then return end
+  code = code == "zh" and "zh" or "en"
+  local key = city .. "\0" .. code
   gen = gen + 1
   local my = gen
   W.busy, W.started = true, millis()
@@ -68,27 +70,31 @@ function W.fetch(city)
       if not ok then fail(tostring(err)) end
     end)
   end
-  if where == city and place then return forecast() end
-  http.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name=" .. esc(city), OPT, function(code, body)
+  if where == key and place then return forecast() end
+  -- Open-Meteo's language=en index does not match Chinese city names, so query CJK names with language=zh.
+  local qlang = city:find("[\228-\233]") and "zh" or code
+  http.get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=" .. qlang .. "&format=json&name=" .. esc(city), OPT, function(http_code, body)
     if my ~= gen then return end
-    local d, e = decode(code, body)
+    local d, e = decode(http_code, body)
     if not d then return fail(e) end
     local r = type(d.results) == "table" and d.results[1]
     if type(r) ~= "table" then      -- no such place: drop the old city's sky, and ask again only once an hour
-      fail("找不到城市 " .. city); W.next = millis() + 3600000
+      fail((code == "zh" and "找不到城市 " or "City not found: ") .. city); W.next = millis() + 3600000
       W.ok, W.kind, W.snowy, W.city = false, nil, false, ""
       return
     end
-    where, place = city, { string.format("%.3f", r.latitude), string.format("%.3f", r.longitude) }
+    where, place = key, { string.format("%.3f", r.latitude), string.format("%.3f", r.longitude) }
     W.city = tostring(r.name)
     forecast()
   end)
 end
-function W.tick(city)
+function W.tick(city, code)
   local t = millis()
+  code = code == "zh" and "zh" or "en"
+  local key = city .. "\0" .. code
   if W.busy and t - W.started > 45000 then gen = gen + 1; fail("timeout") end
-  if city ~= W.asked then W.asked = city; W.next = nil; W.busy = false; gen = gen + 1 end
-  if not W.busy and (not W.next or t - W.next > 0) then W.fetch(city) end
+  if key ~= W.asked then W.asked = key; W.next = nil; W.busy = false; gen = gen + 1 end
+  if not W.busy and (not W.next or t - W.next > 0) then W.fetch(city, code) end
 end
 -- Nothing trustworthy to show: the first try failed or drags on, or the last good answer is 3 hours old.
 local born = millis()

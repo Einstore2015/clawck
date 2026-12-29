@@ -1,7 +1,7 @@
 -- Everything on screen: pure 2D pixel art for the prism. Nothing rotates; depth comes from
 -- layers that slide apart as the cube tilts (sky behind, digits, Clawd, weather in front).
 -- Drawn only with rectangles on a 2-pixel grid. Black is transparent.
-return function(G, claude, weather, store, hi, dir, moon, festivals)
+return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local H = {}
   local floor, sin, cos, abs, max, min, random, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, math.random, 3.14159
   local text = hi.text
@@ -558,7 +558,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
   end
   local function small(t, p) p.u = 4; p.x, p.y = p.x or 160, p.y or 214; local B = clawd(p); if feast.hatted() then feast.hat(B, t) end return B end
   local function page_todo(t)
-    local l, n = store.todos, 0
+    local l, n, L = store.todos, 0, lang.of(store.cfg.lang)
     for _, it in ipairs(l) do
       if not it.done and n < 4 then
         local y, on = 28 + n * 36, n == 0
@@ -566,15 +566,15 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
         left(G.fit(it.text, 118), 56, y, on and WHITE or SOFT); n = n + 1
       end
     end
-    if n == 0 then text(#l == 0 and "没有待办" or "全部做完啦", 160, 60, MINT); text("可以歇会儿", 160, 96, SOFT) end
+    if n == 0 then text(#l == 0 and L.no_todos or L.all_done, 160, 60, MINT); text(L.rest, 160, 96, SOFT) end
     layer(4); small(t, { eye = n == 0 and "happy" or blink(t), ly = -4, ar = sin(t * 5) > 0 and -10 or 0, sq = sin(t * 2.4) > 0.2 and 2 or 0 })
   end
   local function page_claude(t)
-    local l = claude.list()
-    if #l == 0 then text("还没有会话", 160, 70, WHITE) end
+    local l, L = claude.list(), lang.of(store.cfg.lang)
+    if #l == 0 then text(L.no_sessions, 160, 70, WHITE) end
     for i = 1, min(4, #l) do
       local s, y = l[i], 28 + (i - 1) * 36
-      local c, label = TINT[s.state] or SOFT, claude.describe(s)
+      local c, label = TINT[s.state] or SOFT, claude.describe(s, store.cfg.lang)
       if (s.state == "idle" or s.state == "done" or s.state == "error") or t % 0.9 < 0.6 then R(26, y + 6, 12, 12, c) end
       marquee(s, "list", s.name ~= "" and s.name or "session", 48, 296 - G.width(label) * 2 - 12, y, WHITE, t); right(label, 296, y, c)
     end
@@ -588,14 +588,15 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     if wet then for i = 0, 3 do R(x + 8 + i * 9, y + 28 + i % 2 * 4, 2, 8, CYAN) end elseif kind == "snow" then for i = 0, 3 do R(x + 8 + i * 9, y + 30 + i % 2 * 5, 4, 4, WHITE) end end
     if kind == "storm" then R(x + 22, y + 26, 8, 6, GOLD); R(x + 18, y + 32, 8, 6, GOLD) end
   end
-  local function page_sky(t, night, lost)
-    if lost or not weather.ok then text(lost and G.fit(store.city(), 66) .. " 天气走丢了" or "正在看天", 160, 44, WHITE); if lost then layer(-9); planet(t, 134, 98) end; layer(4); small(t, { eye = blink(t), ly = -4, lean = lost and (t % 3 < 1.5 and -4 or 4) or 0 }) return end
+  local function page_sky(t, night, lost, now)
+    local L = lang.of(store.cfg.lang)
+    if lost or not weather.ok then text(lost and G.fit(store.city(), L.lost_fit) .. L.lost_tail or L.checking, 160, 44, WHITE); if lost then layer(-9); planet(t, 134, 98) end; layer(4); small(t, { eye = blink(t), ly = -4, lean = lost and (t % 3 < 1.5 and -4 or 4) or 0 }) return end
     icon(weather.kind, 34, 30, night)
-    left(weather.temp .. "° " .. weather.LABEL[weather.kind], 96, 28, WHITE); left("体感" .. weather.feels .. "°", 96, 58, SOFT)
-    right("湿" .. weather.humid .. "%", 296, 28, CYAN)
+    left(weather.temp .. "° " .. L.weather[weather.kind], 96, 28, WHITE); left(L.feels .. weather.feels .. "°", 96, 58, SOFT)
+    right(L.humid(weather.humid), 296, L.humid_y, CYAN)
     for i = 2, 3 do
       local d = weather.days[i]
-      if d then local x = i == 2 and 30 or 172; icon(d.kind, x, 108); left(i == 2 and "明天" or "后天", x + 56, 104, GOLD); left(d.lo .. "~" .. d.hi .. "°", x + 10, 150, WHITE) end
+      if d then local x = i == 2 and 30 or 172; icon(d.kind, x, 108); left(L:forecast_day(now, i), x + 56, 104, GOLD); left(d.lo .. "~" .. d.hi .. "°", x + 10, 150, WHITE) end
     end
     layer(4); small(t, { eye = blink(t), ly = -4 })
   end
@@ -693,7 +694,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
 
     if page ~= 1 then
       director.tick(t, false); little.tick(t, false); S.hop, S.gest = nil, nil
-      if page == 2 then page_claude(t) elseif page == 3 then page_sky(t, night, env.lost) else page_todo(t) end
+      if page == 2 then page_claude(t) elseif page == 3 then page_sky(t, night, env.lost, now) else page_todo(t) end
       return
     end
     local work, busy = env.work or {}, claude.BUSY[mood] or false
@@ -822,9 +823,10 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     if wx == "lost" and not alert and t % 5.3 < 0.16 then local y = 24 + floor(t / 5.3) * 37 % 90; hi.slip(y, y + 10, 8); hi.slip(y + 18, y + 24, -6) end
 
     layer(0)
-    if alert then text(mood == "waiting" and (s and s.state == "waiting" and claude.describe(s) or claude.LABEL.waiting) or mood == "done" and "搞定了" or "出错了", 160, 208, alert.c)
+    local L = lang.of(store.cfg.lang)
+    if alert then text(mood == "waiting" and (s and s.state == "waiting" and claude.describe(s, store.cfg.lang) or L.claude.waiting) or mood == "done" and L.done_alert or L.claude.error, 160, 208, alert.c)
     elseif ACT[act] then
-      local label = s and s.state ~= "idle" and claude.describe(s) or claude.LABEL[mood]
+      local label = s and s.state ~= "idle" and claude.describe(s, store.cfg.lang) or L.claude[mood]
       local name = s and s.name or ""
       local lw, nw = G.width(label), G.width(name)
       local w = lw + (name ~= "" and 6 or 0) + nw
@@ -834,8 +836,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
         left(label, 26, 208, TINT[mood]); marquee(s, "home", name, 26 + lw * 2 + 12, 294, 208, WHITE, t)
       end
     else
-      local lines = { now.mon .. "月" .. now.day .. "日 " .. ({ "周日", "周一", "周二", "周三", "周四", "周五", "周六" })[now.wday] }
-      if env.lost then lines[2] = G.fit(store.city(), 66) .. " 天气走丢了" elseif weather.ok then lines[2] = weather.LABEL[weather.kind] .. " " .. weather.temp .. "°  " .. weather.days[1].lo .. "~" .. weather.days[1].hi .. "°" end
+      local lines = { L:date(now) }
+      if env.lost then lines[2] = G.fit(store.city(), L.lost_fit) .. L.lost_tail elseif weather.ok then lines[2] = L.weather[weather.kind] .. " " .. weather.temp .. "°  " .. weather.days[1].lo .. "~" .. weather.days[1].hi .. "°" end
       local td = store.next_todo()
       if td then lines[#lines + 1] = G.fit(td, 136) end
       text(lines[floor(t / 6) % #lines + 1], 160, 208, EDGE)
