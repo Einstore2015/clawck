@@ -33,22 +33,22 @@ local function tally(runs)
   return count, kinds, gaps
 end
 
-ok(#acts == 23, "every story is listed")
+ok(#acts == 30, "every story is listed")
 local seen = {}; for _, s in ipairs(acts) do ok(type(s.dur) == "number" and s.dur < 50 and not seen[s.name], "story " .. tostring(s.name)); seen[s.name] = true end
 
-for _, k in ipairs({ { "clear", "sunspot", 12 }, { "partly", "plane", 13 }, { "night", "firefly", 13 } }) do
+for _, k in ipairs({ { "clear", "sunspot", 14 }, { "partly", "plane", 13 }, { "night", "firefly", 13 } }) do
   local runs = idle(acts, k[1], 20)
   local count, kinds, gaps = tally(runs)
   local share = count[k[2]] / #runs
   ok(kinds == k[3], k[1] .. ": all of them come up, not " .. kinds); ok(#runs / 20 > 110 and #runs / 20 < 140, k[1] .. ": stories a day " .. #runs / 20)
-  ok(share > 0.1 and share < 0.22, k[1] .. ": share of its own story " .. share); ok(gaps[1] >= 450, k[1] .. ": shortest repeat " .. gaps[1])
+  ok(share > 0.07 and share < 0.22, k[1] .. ": share of its own story " .. share); ok(gaps[1] >= 450, k[1] .. ": shortest repeat " .. gaps[1])
   io.write(("%s: %.0f stories a day, own story %.0f%%, same story again after %d min (median), never under %.1f\n"):format(k[1], #runs / 20, share * 100, gaps[#gaps // 2] // 60, gaps[1] / 60))
 end
 do -- no weather: general stories only, and only between two rounds of the mystery block
   local count, kinds = tally(idle(acts, "lost", 5, function(t) return t % 12 < 1 end)); ok(kinds == 11 and not count.sunspot and not count.breath, "lost")
 end
 do -- eyes in the holes of the digits need a hole
-  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == 11 and not count.peephole, "no holes in 11:11")
+  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == 13 and not count.peephole, "no holes in 11:11")
   SHOWN = { 1, 2, 5, 9 }; ok(tally(idle(acts, "clear", 5)).peephole, "one is enough"); SHOWN = { 1, 0, 0, 8 }
 end
 do -- breathing on the glass: now and then, more often when it snows, never when it is warm
@@ -143,7 +143,8 @@ do -- drawing from other lists: a hop every minute, mostly the plain one
   local spin, late = count.spin / 160, count.late / 20
   ok(spin > 3 and spin < 7, "spins an hour " .. spin); ok(late > 1.5 and late < 6, "late a day " .. late)
   for m = 1, 500 do ok(d.pick(hops, 1e6 + m * 60, "busy").name == "hop", "only the plain hop during work") end
-  io.write(("hops: %.1f spins an hour, knocked off his feet %.1f times a day\n"):format(spin, late))
+  for _, h in ipairs(hops) do if h.weight < 1 then local k = (count[h.name] or 0) / 20; ok(k > 1 and k < 12, h.name .. " a day " .. k) end end      -- easter eggs stay rare
+  io.write(("hops: %.1f spins an hour; a day: knocked off his feet %.1f, flip %.1f, stumble %.1f, lazy %.1f\n"):format(spin, late, count.flip / 20, count.stumble / 20, count.lazy / 20))
 end
 do -- gestures: the options a second director takes, an act asked for, a cue that asks back
   local gestures = SIM.acts("gestures")

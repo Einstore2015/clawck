@@ -1,23 +1,34 @@
 -- What Clawd does between stories: how he rests, how he hops as the minute turns, and what he does while Claude uses a tool.
--- rest: { name, skies = { sky = weight }, busy = { part = true }, pose = f(P, a), front = f(a, B) }
+-- rest: { name, skies = { sky = weight }, busy = { part = true }, pose = f(P, a), front = f(a, B, P) }
 --   laid over the weather's own pose P, so the outfit stays; no pose: on his feet. a: seconds since he settled
 --   busy: parts of him that gestures cannot have meanwhile, see gestures.lua
--- hops: { name, dur, up, skies, weight, rest, pose = f(P, c), sync = true, sits = true }
---   c: seconds since :59, the digits turn at about 1; up: when he leaves his resting pose
+--   In storm, wind and heat the weather's own pose is an act of its own: start with fresh(P). P.cool = true: the heat does not get to him
+--   P.squat = true: he crouches (duck = 16, no sit), so he is not taken to lie on his belly; P.low: how far the umbrella is pulled down
+-- hops: { name, dur, up, skies, weight, rest, pose = f(P, c), front = f(c, B), sync = true, sits = true, calm = true }
+--   c: seconds since :59, the digits turn at about 1; up: when he leaves his resting pose, past dur: he stays in it
 --   sync: hold c at 1.1 until the digits have really turned; sits: he lands straight back in his resting pose
+--   calm: not if he is about to stroll off or shake off the snow, it takes him too long
 -- work: [icon] = { pose = f(t), front = f(t, B), still = true }, by the kind of tool, see TOOL_ICON in claude.lua: every kind there needs an entry
 --   still: no hop at the minute
 -- weight and rest work as in director.lua.
 return function(K)
-  local R, C, TOP = K.R, K.C, K.TOP
+  local R, C, TOP, HOME = K.R, K.C, K.TOP, K.HOME
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
-  local WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SLATE, BLUE, PINK = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.BLUE, C.PINK
-  local sm, arc, blink = K.kit.sm, K.kit.arc, K.kit.blink
+  local WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SLATE, BLUE, PINK, AMBER, WOOD, SKIN, DEEP, SOOT = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.BLUE, C.PINK, C.AMBER, C.WOOD, C.SKIN, C.DEEP, C.SOOT
+  local sm, arc, span, blink, lerp = K.kit.sm, K.kit.arc, K.kit.span, K.kit.blink, K.kit.lerp
+  local function fresh(P) for k in pairs(P) do P[k] = nil end; P.x = HOME end
 
   ------------------------------------------------------------ resting poses
+  local NUM = { [4] = K.shape("101 101 111 001 001"), [7] = K.shape("111 001 010 010 010"), [8] = K.shape("111 101 111 101 111"), [9] = K.shape("111 101 111 001 111"), [10] = K.shape("10111 10101 10101 10101 10111") }
+  local SCORES = { 9, 7, 10, 4, 8 }
+  local function score() return SCORES[floor(K.time() / 12) % #SCORES + 1] end      -- a new one for every bolt
+  local DUCK = K.shape("011000 211000 011001 011111 001110")
+  local function gust(a) return max(0, sin(a * 1.1) * 0.75 + sin(a * 2.7) * 0.25) end      -- 0..1, with a rest in between
+  local function dropped(a) return span(a % 11, 7.4, 7.6, 9.2, 10) end      -- the wind lets go of the hero
+  local function away(a) return span(a % 9, 4.4, 5.4, 7.4, 8.4) end         -- the fan has turned away
   -- An outfit needs him upright: no lying on his back in sunglasses, no umbrella to lie under.
   local rest = {
-    { name = "stand", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 } },
+    { name = "stand", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1, storm = 1, wind = 1, hot = 1 } },
     { name = "sit", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 }, busy = { feet = true },
       pose = function(P, a)                                              -- on the edge, legs dangling
         local c = a % 10
@@ -43,12 +54,159 @@ return function(K)
         P.rot, P.sq, P.al, P.ar = 2, 6 + (P.sq or 0), -20, -20
         P.walk, P.lx, P.ly, P.eye = kick and a * 1.1 or nil, c > 5 and -4 or 3, -2, kick and "happy" or blink(a)
       end },
-    { name = "back", skies = { partly = 0.5, cloudy = 0.5, fog = 0.5, night = 2 }, busy = { feet = true, face = true, mouth = true, head = true },
+    { name = "back", skies = { partly = 0.5, cloudy = 0.5, fog = 0.5, night = 2 }, busy = { feet = true, face = true, mouth = true, head = true, front = true },
       pose = function(P, a)                                              -- his back to you; the shooting star comes at 5 of every 8 s
         local c = K.time() % 8
         P.turn = 1 - 0.56 * sm(c, 1, 1.4) * (1 - sm(c, 3.2, 3.6))
         P.al, P.ar, P.lx, P.ly, P.eye = 10, 10, 0, 0, c > 2 and c < 2.15 and "blink" or "open"
         if K.starry() and c > 5 and c < 6.6 then P.al = -24; P.up = arc(c, 5.05, 5.4) * 12 end
+      end },
+    { name = "huddle", skies = { rain = 1.2, drizzle = 1 }, busy = { feet = true, mouth = true },
+      pose = function(P, a)                                              -- crouching with the umbrella pulled over his head; now and then he lifts it: still raining?
+        local c = a % 11
+        local q = span(c, 6.6, 7, 9, 9.4)
+        P.duck, P.squat, P.sq, P.low = 16, true, 12 - 6 * q + (P.sq or 0), 12 * (1 - q)
+        P.al, P.lx2, P.ar = 10 - 14 * q, 8 * q, -2 - 8 * q
+        P.lx, P.ly = -6 * q, -6 * q
+        P.dx = c > 2.4 and c < 3.6 and floor(a * 18) % 2 * 2 or 0
+        P.eye = c > 3.6 and c < 5.4 and "half" or c > 9.4 and c < 10.2 and "shut" or blink(a)
+      end },
+    { name = "bundle", skies = { snow = 1.2 }, busy = { feet = true, mouth = true },
+      pose = function(P, a)                                              -- a ball with a scarf round it, only the eyes move
+        local c, shake = a % 12, P.eye == "x"
+        P.duck, P.squat, P.sq = 16, true, 12 + sin(a * 1.6) * 2
+        if shake then return end                                         -- the snow still has to come off his head
+        P.al, P.ar, P.lx2, P.rx2 = 0, 0, -18, -18
+        if c < 4.5 then P.lx, P.ly, P.eye = 0, -5, c < 4 and "shut" or "half"
+        elseif c < 9 then local q = (c - 4.5) / 4.5; P.lx, P.ly, P.eye = sin(q * 9) * 7, -9 + q * 9, blink(a)      -- after one snowflake, all the way down
+        else P.lx, P.ly, P.eye = 0, 0, c < 9.6 and "happy" or blink(a) end
+      end },
+    { name = "blanket", skies = { storm = 1.2 }, busy = { feet = true, mouth = true, head = true, left = true, right = true, body = true, front = true },
+      pose = function(P, a)                                              -- under a blanket; at every bolt it goes over his eyes as well
+        local c = K.strike()
+        fresh(P)
+        P.duck, P.squat, P.sq, P.al, P.ar, P.lx2, P.rx2 = 16, true, 12, 0, 0, -18, -18
+        P.hood = c < 0.25 and 24 or c < 3 and 0 or c < 4.4 and 10 or 24  -- how far it is open
+        P.up = 14 * arc(c, 0, 0.35); P.dx = c > 0.35 and c < 4.1 and floor(a * 18) % 2 * 2 or 0
+        P.lx, P.ly = c < 7.8 and -6 or c < 9.4 and 5 or -6, c < 4.4 and 0 or -2
+        P.eye = c < 0.25 and "wide" or c < 4.4 and "open" or blink(a)
+      end,
+      front = function(a, B, P)
+        local h, ln, y0 = P.hood or 24, P.lean or 0, B.top - 6
+        local y1, n = B.ey + 8 - h / 2, 8                                -- y1: the opening, around his eyes
+        local d = (TOP - (P.up or 0) - y0) / n
+        for i = 0, n - 1 do                                              -- in slices, so that it leans with him
+          local y, x = y0 + i * d, B.x + 60 + ln * (n - i) / n
+          local w = ({ 42, 48, 50, 50, 50, 50, 52, 58 })[i + 1]
+          local function slice(l, r, t, b) t, b = floor(t / 2 + 0.5) * 2, floor(b / 2 + 0.5) * 2; if b > t then R(x + l, t, r - l, b - t, WINE) end end      -- whole edges, or cracks open up
+          slice(-w, w, y, min(y + d, y1)); slice(-w, w, max(y, y1 + h), y + d)
+          slice(-w, -36, max(y, y1), min(y + d, y1 + h)); slice(36, w, max(y, y1), min(y + d, y1 + h))
+        end
+        local x = B.x + 60 + ln
+        R(x - 42, y0, 84, 4, PINK)
+        if h > 0 then R(x - 36, y1 - 4, 72, 4, PINK) end                 -- the hem
+        for _, q in ipairs({ { -44, 14 }, { 38, 20 }, { -46, 34 }, { 42, 38 }, { -26, 44 }, { 0, 46 }, { 24, 44 } }) do R(B.x + 60 + ln * 0.5 + q[1], y0 + q[2], 6, 6, PINK) end
+        for i = 0, 7 do R(B.x + i * 16 - 2, TOP - (P.up or 0) - 4, 8, 6, PINK) end      -- the fringe
+      end },
+    { name = "judge", skies = { storm = 1 }, busy = { feet = true, right = true },
+      pose = function(P, a)                                              -- has the best seat in the house, and gives every bolt a score
+        local c, n = K.strike(), score()
+        fresh(P)
+        P.duck, P.sit, P.al, P.ar, P.lx, P.ly = 16, a, 14, 14, -6, -5
+        P.eye = c < 0.5 and "wide" or c < 1.2 and "half" or blink(a); P.up = 8 * arc(c, 0, 0.3)
+        if c > 0.5 and c < 1.2 then P.lx, P.ly, P.lean = 4, -6, 6        -- let me think
+        elseif c >= 1.2 and c < 4.1 then
+          P.ar, P.lx, P.ly = -10, 0, 0
+          if n > 7 then P.eye, P.mouth = "happy", "smile" else P.eye, P.mouth = "half", "flat" end
+        elseif c > 10.6 then P.lean, P.sq = -8, 2 end                    -- any moment now
+      end,
+      front = function(a, B)
+        local c = K.strike(); local q = span(c, 1.2, 1.4, 3.8, 4.1)
+        if q <= 0.1 then return end
+        local n, x, y = score(), B.x + 118, lerp(B.ar, B.ar - 50, q)
+        R(x - 2, y + 24, 4, B.ar + 8 - y - 24, WOOD); R(x - 18, y - 4, 36, 30, SOFT); R(x - 16, y - 2, 32, 26, WHITE)
+        K.art(NUM[n], x - NUM[n].w * 2, y + 1, 4, n > 7 and RED or SLATE)
+      end },
+    { name = "cling", skies = { wind = 1.2 }, busy = { feet = true, body = true, mouth = true, left = true, right = true },
+      pose = function(P, a)                                              -- flat on the clock, holding on with both hands while the gusts lift the rest of him
+        local g = gust(a); local up = floor(g * 11) * 2
+        fresh(P)
+        P.duck, P.up, P.sq, P.lean, P.dx = 16, up, 24 - g * 8, g * 10, up > 2 and floor(a * 16) % 2 * 2 or 0
+        P.al, P.ar, P.lx2, P.rx2 = 10 + up + g * 8, 10 + up + g * 8, 6, 6      -- the hands stay where they are
+        P.walk = up > 2 and a * 1.5 or nil
+        P.lx, P.ly, P.eye = g > 0.1 and 0 or -8, -2, up > 12 and "x" or up > 2 and "half" or blink(a)
+      end,
+      front = function(a, B, P)
+        if (P.up or 0) > 2 then for s = -1, 1, 2 do                      -- his arms, stretched
+          local x, y = s < 0 and B.x or B.x + 106, s < 0 and B.al or B.ar
+          if P.loose ~= s then R(x, B.bot - 16, 14, y - B.bot + 18, SKIN); R(x + (s < 0 and 12 or 0), B.bot, 2, max(2, y - B.bot), DEEP) end
+        end end
+      end },
+    { name = "hero", skies = { wind = 1 }, busy = { feet = true, body = true, face = true, left = true, right = true },
+      pose = function(P, a)                                              -- leans on the wind with a cape on, until it lets go of him for a moment
+        local q, c = dropped(a), a % 11
+        fresh(P)
+        P.lean = lerp(-20 + sin(a * 3) * 3, 8 * sin((c - 7.4) * 7) - 6, q)
+        P.al, P.lx2, P.ar = lerp(-8 + sin(a * 5) * 2, -10 + sin(a * 19) * 14, q), 12 * (1 - q), lerp(6, -10 - sin(a * 19) * 14, q)
+        P.lx, P.ly, P.eye = -6, q > 0.5 and 3 or -3, q > 0.3 and "wide" or c > 10 and "blink" or c % 5 < 2.6 and "happy" or blink(a)
+        if q < 0.2 then P.mouth = "smile" end
+        P.blow = 1 - q                                                   -- how hard it blows into the cape
+      end,
+      front = function(a, B, P)
+        if P.wrap then                                                   -- right over his face
+          for i = 0, 6 do R(B.L - 8 + i * 15 + (P.lean or 0) * -0.3, B.top - 6 + sin(a * 14 + i) * 2, 16, 46 + sin(a * 11 + i * 1.3) * 5, i % 3 == 2 and WINE or RED) end
+          return
+        end
+        local k = P.blow or 0
+        for i = 0, 8 do
+          local w = sin(a * 12 - i * 0.8) * (1 + i * 0.7) * k
+          R(B.R - 4 + i * lerp(1, 6, k), B.top + 12 + i * lerp(4, 0.6, k) + w, lerp(10, 8, k), lerp(14, 26 + i, k), i % 4 == 3 and WINE or RED)
+        end
+        R(B.R - 12, B.top + 8, 12, 8, GOLD)      -- the clasp
+      end },
+    { name = "pool", skies = { hot = 1.2 }, busy = { feet = true, body = true, mouth = true, left = true },
+      pose = function(P, a)                                              -- sits in a paddling pool; now and then he kicks the water about
+        local c = a % 12
+        fresh(P)
+        P.cool, P.duck, P.squat, P.sq, P.up = true, 16, true, 6 + floor(sin(a * 1.5) + 0.5) * 2, 14
+        P.al, P.lx2, P.ar, P.rx2 = 8, -18, 10, 4
+        P.eye = c < 5 and "shut" or c < 7.5 and blink(a) or c < 10 and "happy" or blink(a)
+        P.lx, P.ly = c > 5 and c < 7.5 and -8 or 0, c > 5 and c < 7.5 and 3 or 0      -- a look at the duck
+        if c > 7.5 and c < 10 then P.dx = floor(a * 10) % 2 * 2 end
+      end,
+      front = function(a, B)
+        local c, y, l, w = a % 12, TOP - 24, HOME - 84, 160
+        R(l + 6, y - 4, w - 12, 10, CYAN)
+        for i = 0, 5 do R(l + 12 + (i * 27 + a * 9) % 128, y - 4 + i % 2 * 2, 12, 2, WHITE) end
+        local x, dy = l + 14 + sin(a * 0.6) * 6, floor(sin(a * 2.2) + 0.5) * 2
+        K.art(DUCK, x, y - 20 + dy, 4, GOLD, RED); R(x + 6, y - 16 + dy, 4, 4, 0)
+        for i = 0, 9 do R(l + i * 16, y + 4, 16, 18, i % 2 == 0 and WHITE or BLUE) end      -- blown up: a fat ring at the top, another at the bottom
+        R(l - 4, y + 2, w + 8, 8, BLUE); R(l - 2, y + 2, w + 4, 2, CYAN); R(l - 4, TOP - 6, w + 8, 6, BLUE)
+        if c > 7.5 and c < 10.2 then for k = 0, 7 do local p = (a * 1.5 + k * 0.29) % 1; R(B.cx + (k % 2 * 2 - 1) * (18 + k * 4 + p * 22), y - 4 - 130 * p * (1 - p) * (0.6 + k % 3 * 0.25), 4, 6, k % 3 == 0 and WHITE or CYAN) end end
+      end },
+    { name = "fan", skies = { hot = 1 }, busy = { feet = true },
+      pose = function(P, a)                                              -- in front of a fan. It turns away, and he goes after it
+        local q = away(a)
+        fresh(P)
+        P.cool, P.duck, P.sit, P.al, P.ar = true, 16, a, 14, 14
+        P.lean = -4 - 18 * q; P.lx, P.ly = -5 - 3 * q, 0
+        P.eye = q > 0.4 and "half" or a % 9 < 4 and a % 9 > 0.4 and "happy" or blink(a)
+        P.mouth = q > 0.4 and "flat" or a % 9 > 1.4 and a % 9 < 3.6 and "o" or nil      -- aaaah
+        P.dx = P.mouth == "o" and floor(a * 14) % 2 * 2 or 0
+      end,
+      front = function(a, B)
+        local q = away(a)
+        local x, y, w = 124, 86, floor(lerp(36, 20, q) / 2) * 2          -- narrower when it looks the other way
+        R(x - 16, TOP - 4, 32, 4, STEEL); R(x - 2, y + 18, 4, 26, STEEL)
+        R(x - w / 2 - 2 + 6 * q, y - 14, w + 4, 28, SLATE); R(x - w / 2 + 4 + 6 * q, y - 20, w - 8, 40, SLATE); R(x - w / 2 + 2 + 6 * q, y - 12, w - 4, 24, SOOT)
+        local k = w / 36; local X = x + 6 * q
+        if floor(a * 12) % 2 == 0 then R(X - 14 * k, y - 3, 28 * k, 6, CYAN); R(X - 3 * k, y - 14, 6 * k, 28, CYAN)
+        else for _, d in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do R(X + d[1] * 8 * k - 4 * k, y + d[2] * 8 - 4, 8 * k, 8, CYAN) end end
+        R(X - 3 * k, y - 3, 6 * k, 6, WHITE)
+        for i = 0, 3 do                                                  -- the breeze
+          local p = (a * 1.8 + i * 0.27) % 1
+          if q < 0.3 then R(x + 22 + p * 22, y - 14 + i * 9, 12 - p * 4, 2, SOFT) elseif q > 0.7 then R(x - 24 - p * 22, y - 14 + i * 9, 12 - p * 4, 2, SOFT) end
+        end
       end },
   }
 
@@ -70,6 +228,95 @@ return function(K)
         elseif c < 2.05 then P.up = 48 * arc(c, 1.12, 2.05); P.rot = floor((c - 1.15) / 0.225 + 0.5) * 3 % 4; P.eye = "wide"
         elseif c < 3 then P.sq = 16 * arc(c, 2.05, 2.5); P.eye, P.t, P.mouth = "dizzy", c, "flat"; P.lean = sin(c * 7) * 6
         else P.brow, P.mouth, P.ly, P.eye = "angry", "sad", 5, "open" end
+      end },
+    { name = "flip", dur = 3.4, up = 0.4, weight = 0.4, rest = 3600, skies = BARE, calm = true,
+      pose = function(P, c)                                              -- a somersault, and a bow for the audience
+        if c < 0.4 then return end
+        local q = (c - 0.72) / 0.78
+        P.walk, P.lx, P.ly = nil, 0, 0
+        P.sq = 12 * arc(c, 0.4, 0.76) + 14 * arc(c, 1.5, 1.8); P.up = 40 * arc(c, 0.72, 1.5)
+        if q > 0 and q < 1 then P.rot = floor(q * 4 + 0.5) % 4; P.al, P.ar, P.eye = -14, -14, "open"
+        elseif c >= 1.5 then
+          local bow = span(c, 2.2, 2.45, 2.85, 3.1)
+          P.al = -18 + 28 * bow; if P.sip == nil then P.ar = P.al end
+          P.sq = P.sq + 12 * bow; P.ly = 8 * bow; P.eye, P.mouth = bow > 0.3 and "shut" or "happy", bow < 0.3 and "smile" or nil
+        end
+      end },
+    { name = "stumble", dur = 4.4, up = 0.8, weight = 0.25, rest = 7200, skies = BARE, calm = true,
+      pose = function(P, c)                                              -- comes down too close to the edge, flails, and just makes it back
+        if c < 0.8 then return end
+        P.x = P.x + 16 * sm(c, 0.8, 1.35) * (1 - sm(c, 3, 3.4)); P.up = 40 * arc(c, 0.8, 1.35); P.walk = nil
+        if c < 1.35 then P.al, P.ar = -20, -20
+        elseif c < 3 then
+          local w = c - 1.35
+          P.lean = 6 + 16 * sin(w * 5.7); P.walk = c * 0.7; P.eye, P.lx, P.ly = "wide", 4, 4
+          P.al, P.ar = -8 + sin(w * 17) * 16, -8 - sin(w * 17) * 16
+        elseif c < 3.4 then P.walk, P.eye = c, "wide"
+        else P.sq = 10 * span(c, 3.4, 3.6, 3.9, 4.3); P.eye, P.ly = c < 4.1 and "shut" or "open", 0; if c < 4.1 then P.mouth = "flat" end end
+      end,
+      front = function(c, B)
+        if c > 1.5 and c < 3 then for k = 0, 2 do local p = (c * 1.7 + k / 3) % 1; R(k == 1 and B.L - 8 - p * 24 or B.R + 4 + p * 24, B.top + 4 - 40 * p * (1 - p) + k * 4 + p * 14, 4, 6, CYAN) end end
+        local q = (c - 3.6) / 0.6
+        if q > 0 and q < 1 then for k = 0, 2 do R(B.L - 22 - q * 24 - k * 8, B.ey + 16 - q * 6 - k * 3, 6 - k, 6 - k, SOFT) end end      -- phew
+      end },
+    { name = "lazy", dur = 3.4, up = 99, weight = 0.25, rest = 7200, sync = true, calm = true,
+      skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 },
+      pose = function(P, c)                                              -- can't be bothered: sinks along with the old digit, gets a push from the new one, and one eye opens
+        P.up = (P.up or 0) - 14 * span(c, 1.1, 1.2, 1.22, 1.4) + 12 * arc(c, 1.34, 1.7)
+        P.sq = (P.sq or 0) + 8 * arc(c, 1.7, 1.95)
+        if not P.rot and not P.turn then P.lean = (P.lean or 0) + 9 * span(c, 1.1, 1.2, 1.25, 1.5) end      -- the last digit goes first
+        P.eye = c < 1.9 and (c < 0.3 and "half" or "shut") or c < 2.7 and { "half", "shut" } or c < 3.1 and "shut" or "half"
+        P.lx = 0
+      end },
+    { name = "float", dur = 4.4, up = 0.6, weight = 1, rest = 3600, skies = { night = 1 },
+      pose = function(P, c)                                              -- by moonlight he weighs next to nothing
+        if c < 0.6 then return end
+        local q = (c - 0.85) / 2.75
+        P.sq = 12 * arc(c, 0.6, 0.95) + 6 * arc(c, 3.6, 4.1); P.lx, P.ly = 0, 0
+        if q > 0 and q < 1 then
+          P.up = 46 * sin(q * PI) ^ 0.7; P.walk = c * 0.35; P.lean = sin(q * 9) * 6; P.sq = P.sq - 6 * sin(q * PI)
+          P.al, P.ar = -12 + sin(c * 4) * 8, -12 - sin(c * 4) * 8; P.lx, P.ly = -6, q < 0.5 and -6 or 5; P.eye = q > 0.25 and q < 0.7 and "happy" or "open"
+        elseif q >= 1 then P.eye, P.mouth = "happy", "smile" end
+      end },
+    { name = "splash", dur = 3.6, up = 0.5, weight = 1.2, rest = 1800, skies = { rain = 1, drizzle = 1 }, calm = true,
+      pose = function(P, c)                                              -- right into the puddle on top of the digits, and once more because it was fun
+        if c < 0.5 then return end
+        P.al, P.lx2, P.lx, P.ly = 8, 0, 0, 0
+        P.sq = 12 * arc(c, 0.5, 0.8) + 14 * arc(c, 1.4, 1.75) + 10 * arc(c, 2.3, 2.6); P.up = 26 * arc(c, 0.75, 1.4) + 18 * arc(c, 1.85, 2.3)
+        if P.up > 4 then P.al = -20; P.eye = c < 1.4 and "open" or "happy" elseif c > 1.4 then P.eye = c < 1.8 and "x" or "happy" end
+        if c > 1.8 then P.mouth = "smile" end
+      end,
+      front = function(c, B)
+        for k, s in ipairs({ 1.4, 2.3 }) do
+          local q, n = c - s, k == 1 and 1 or 0.7
+          if q > 0 and q < 0.7 then
+            for i = 0, 9 do                                              -- up and out on both sides, back down onto the digits
+              local dir, v = i % 2 * 2 - 1, i // 2
+              local y = TOP - 4 - (150 + v * 42) * n * q + 420 * q * q
+              if y < TOP then R(B.cx + dir * (34 + (50 + (4 - v) * 26) * n * q), y, v % 2 == 0 and 6 or 4, 8, v == 1 and WHITE or CYAN) end
+            end
+            if q < 0.3 then for dir = -1, 1, 2 do R(B.cx + dir * (50 + q * 90) - 10, TOP - 6, 20, 4, WHITE) end end
+          end
+        end
+      end },
+    { name = "skid", dur = 4.6, up = 0.8, weight = 2, rest = 900, skies = { snow = 1 }, calm = true,
+      pose = function(P, c)                                              -- ice! he runs on the spot, and down he sits
+        if c < 0.8 then return end
+        P.dx, P.lx, P.ly = 0, 0, 0
+        if c < 1.35 then P.up = 40 * arc(c, 0.8, 1.35); P.al, P.ar = -20, -20
+        elseif c < 2.5 then
+          local w = c - 1.35
+          P.walk = c * 2.4; P.lean = sin(w * 8.5) * 16; P.x = P.x - sin(w * 5.5) * 12; P.eye = "wide"
+          P.al, P.ar = -8 + sin(w * 19) * 16, -8 - sin(w * 19) * 16
+        elseif c < 2.8 then P.up = 22 * arc(c, 2.5, 2.8); P.al, P.ar, P.eye = -24, -24, "wide"
+        elseif c < 4.2 then
+          P.duck, P.sit, P.al, P.ar = 16, 0, 14, 14                      -- on his bottom, legs out in front
+          P.sq = 16 * arc(c, 2.8, 3.1); P.eye = c < 3.4 and "x" or c < 3.9 and (c % 0.3 < 0.12 and "blink" or "open") or "happy"
+        else P.up = 10 * arc(c, 4.2, 4.5) end
+      end,
+      front = function(c, B)
+        local q = (c - 2.8) / 0.6
+        if q > 0 and q < 1 then for i = 0, 7 do local dir, v = i % 2 * 2 - 1, i // 2; R(B.cx + dir * (44 + q * (20 + v * 9)), TOP - 8 - v * 5 - 26 * q * (1.5 - q), 6 - q * 3, 6 - q * 3, WHITE) end end
       end },
   }
 

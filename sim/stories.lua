@@ -9,7 +9,7 @@ local function show(kind, name, mood) return post("/api/show", { page = 1, previ
 eq(show("clear", "nope").ok, false, "unknown story")
 local own = { clear = "sunspot", partly = "plane", cloudy = "doze", fog = "torch", drizzle = "catch", rain = "boat", storm = "zap", snow = "snowman" }
 for kind, mine in pairs(own) do
-  for _, name in ipairs({ mine, "kite", "lolly", "firefly", "vacuum", "cookie", "flower", "gum", "peek", "box", "dance", "ball", "peephole", "breath", "magic", "mime" }) do
+  for _, name in ipairs({ mine, "kite", "lolly", "firefly", "vacuum", "cookie", "flower", "gum", "peek", "box", "dance", "ball", "peephole", "breath", "magic", "mime", "lens", "bubble", "tap", "snowball", "static", "flag", "egg" }) do
     eq(show(kind, name).ok, true, name); SIM.run(1500); eq(st().skit, name, "playing"); SIM.run(9000); eq(st().skit, nil, name .. " ends")
   end
 end

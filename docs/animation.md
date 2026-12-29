@@ -51,11 +51,11 @@ The scene is always there, and actions play on top of it. It sets three things: 
 | `partly` | Partly cloudy | White | None | Looks around | Sit, belly down, on its back, back to you |
 | `cloudy` | Overcast | Pale grey | None | Looks around, waves | Same |
 | `fog` | Fog | Pale grey | None | Looks around | Same |
-| `drizzle` `rain` | Drizzle, rain | Sky blue | Umbrella | Reaches out to feel the rain | Sit |
-| `snow` | Snow | Blue, snow on top | Scarf, snow on its head | Shivers, shakes the snow off | Sit |
-| `storm` | Thunderstorm | Pale violet | None | Startled by lightning, curls up | None |
-| `wind` | Clear or partly cloudy with strong wind | Sand | None | Leans into the wind, gets a leaf in the face | None |
-| `hot` | Clear or partly cloudy, daytime, very hot | Orange | None | Melts, then springs back | None |
+| `drizzle` `rain` | Drizzle, rain | Sky blue | Umbrella | Reaches out to feel the rain | Sit, crouch under the umbrella |
+| `snow` | Snow | Blue, snow on top | Scarf, snow on its head | Shivers, shakes the snow off | Sit, curl up |
+| `storm` | Thunderstorm | Pale violet | None | Startled by lightning, curls up, then keeps an eye on the sky | Under a blanket, scoring the lightning |
+| `wind` | Clear or partly cloudy with strong wind | Sand | None | Leans into the wind, gets a leaf in the face, catches its breath when the wind lets up | Clinging to the clock, in a cape |
+| `hot` | Clear or partly cloudy, daytime, very hot | Orange | None | Pants, melts, then springs back | In a paddling pool, in front of a fan |
 | `night` | Clear or partly cloudy at night | Indigo | None | Watches the moon | Sit, belly down, on its back, back to you |
 | `lost` | No forecast | Purple | None | Bumps a question-mark block | None |
 
@@ -63,7 +63,8 @@ The scene is always there, and actions play on top of it. It sets three things: 
 - **The moon is the real one**, in eight pictures. The phase comes with the forecast; `moon.lua` works it out from the clock when the forecast has none. At new moon a dark disc stays, so that Clawd has something to watch. The small moon on the weather page only means "clear at night" and is always a crescent.
 - **An outfit takes up part of the body**, which limits what Clawd can do: no lying on its back in sunglasses, no lying down under an umbrella.
 - **Festival weeks** go on top of any scene, see [below](#festival-weeks).
-- **Scenes without other poses** are moving all the time already, and a pose on top would be a mess.
+- **`lost` has no other poses**: it is moving all the time already, and a pose on top would be a mess.
+- **`storm`, `wind` and `hot` come and go.** The weather has its say, then it leaves Clawd alone for 6 to 9 seconds. That is when gestures fit in. Their poses start from scratch with `fresh(P)` instead of changing the weather's own.
 
 ### Festival weeks
 
@@ -97,7 +98,7 @@ Each festival lasts seven days. All week there are decorations beside the clock 
 - **When two weeks overlap**, a big day comes first, then the festival that is nearer, then the one still to come. If two big days meet, the one that is first in `LIST` wins.
 - **The decorations make way for information**: the left one sinks when the wall goes up, the right one when the cups do, and both go down with the clock.
 - **The visitor only comes while Clawd is idle**, and leaves when a story or work begins.
-- **A hat keeps `head` busy**, so there is no `scratch` or `fly` on those days. It is worn in any weather, also while Claude works, and the nightcap changes colour with it. It comes off for stories (except lunch), while Claude compacts its memory and under the umbrella, and stands on the clock while Clawd lies on its back. A way to think that needs the room above its head (`mood.spark`) is left out on those days, and the bubble comes instead.
+- **A hat keeps `head` busy**, so there is no `scratch`, `fly`, `leaf` or `bird` on those days. It is worn in any weather, also while Claude works, and the nightcap changes colour with it. It comes off for stories (except lunch), while Claude compacts its memory and under the umbrella, and stands on the clock while Clawd lies on its back. A way to think that needs the room above its head (`mood.spark`) is left out on those days, and the bubble comes instead.
 - **The date is a rule**: `on(year)` returns that year's month and day, and the week is counted from there. So fixed and movable festivals work the same way. Lunar New Year and Mid-Autumn are tables up to 2050, because a formula that is a few minutes off gets the New Year wrong in 2027 and 2030. After 2050 they need more entries.
 
 To add a festival, put its date in `LIST` in `festivals.lua` and its looks in `scenes()`. The pictures are only made when the week begins, so more festivals do not take more memory.
@@ -107,10 +108,10 @@ Then add its date to the last loop of `sim/gallery.sh`, its name to `sim/calenda
 
 | Kind | When | Today | Planned |
 | --- | --- | --- | --- |
-| **Idle** | Nothing else is going on | The weather's own idle actions, 5 poses, sleeping at night | |
+| **Idle** | Nothing else is going on | The weather's own idle actions, 13 poses, sleeping at night | |
 | **Event** | The computer reports what Claude is doing | Thinking (3 scenes that take turns), compacting its memory, waiting for the background (2 scenes that take turns), working (4 scenes by tool), waiting for you (3 stages, the first with 2 scenes that take turns), done (3 sizes), called off, error. On top of the work: the wall, the cups, the crew | |
-| **Random** | Drawn by the director while idle | 8 gestures, and 23 stories: 12 for certain skies, 11 general | Rare Easter eggs |
-| **Clock** | The clock reaches a moment | The hop at the minute, 3 kinds; 5 timed stories: waking up, on the hour, 9:45 and 21:45, 11:11 and 22:22, the end of the workday; 2 stays: lunch and bedtime | Waking up and the end of the workday as stays |
+| **Random** | Drawn by the director while idle | 53 gestures, and 30 stories: 19 for certain skies, 11 general | Rare Easter eggs |
+| **Clock** | The clock reaches a moment | The hop at the minute, 9 kinds; 5 timed stories: waking up, on the hour, 9:45 and 21:45, 11:11 and 22:22, the end of the workday; 2 stays: lunch and bedtime | Waking up and the end of the workday as stays |
 | **Touch** | You touch the device | Petting, tilting | |
 
 The next pose is drawn at random too, but a pose answers "how do I pass the time", so it counts as idle.
@@ -134,14 +135,17 @@ A gesture plays on top of an outfit and a pose, and both may need the same part 
 | Part | What it means | Kept busy by |
 | --- | --- | --- |
 | `face` | Eyes in plain sight | Sunglasses; back to you |
-| `mouth` | Room for a mouth | Belly down, on its back, back to you |
+| `mouth` | Room for a mouth | Crouching, curled up, under the blanket, in the pool; Belly down, on its back, back to you |
 | `head` | The space on top of its head | Umbrella, snow; back to you |
 | `left` `right` | That arm; `arm` means either one | Right: drink, umbrella. Both: on its back |
 | `body` | Its height and lean | Belly down, on its back |
 | `feet` | Standing on them | Every pose except standing |
+| `front` | Its front, turned to you; sunglasses are fine | Back to you |
 
 For example, scratching needs `head`, `arm` and `body`. In sunglasses only the left hand is free, so it uses that one; under an umbrella it doesn't come up at all.
-Scenes without other poses (`storm`, `wind`, `hot`, `lost`) take no gestures either.
+A light gesture needs few parts or none, like humming or a look at the clock, so there is something for every outfit and pose. With `uses = {}` it has to look at the pose itself: `P.rot` is on its back, `P.turn` back to you, `P.squat` crouching, `P.duck` without `P.sit` or `P.squat` on its belly.
+A gesture made for one pose says `poses = { flop = true }`. It knows how Clawd lies, so `uses` only has to keep it clear of the outfit. `films.sh` picks that pose by itself: `poke:partly`.
+`lost` takes no gestures: a scene that says nothing about `busy` in `flat.lua` keeps all of Clawd busy.
 
 ### Branches: one trigger, several outcomes
 
@@ -153,6 +157,7 @@ flowchart LR
   B -->|usually| C[Plain hop]
   B -->|a few times an hour| D[Hop with a spin]
   B -->|a few times a day| E[Forgets, and the digits knock it into the air]
+  B -->|now and then| L[Somersault, stumble, too lazy, by moonlight, into a puddle, on ice]
   F[Claude uses a tool] --> G{Which kind}
   G -->|read, search| H[Book]
   G -->|edit, sub-agents| K[Typing]
@@ -186,7 +191,7 @@ Before adding something here, ask what it tells you. If it is only nice to look 
 | --- | --- | --- | --- |
 | **Idle** | Weather idle actions, poses, sleep | | |
 | **Event** | Thinking, compacting, waiting for the background, working, waiting for you, done, called off, error | | |
-| **Random** | | 8 gestures | 23 stories |
+| **Random** | | 53 gestures | 30 stories |
 | **Clock** | 2 stays | The hop at the minute | 5 timed stories |
 | **Touch** | | Petting, tilting | |
 
@@ -206,7 +211,7 @@ From the top, the first one that applies gets the body:
 | 6 | Any other time | Idles |
 
 - **Anything higher interrupts anything lower at once**, and what was interrupted is not made up for. An interrupted story still counts as played.
-- **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, while Claude compacts its memory, with the hourglass and under the word THINK, when a turn is called off, in the heat, and while Clawd is curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.
+- **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, while Claude compacts its memory, with the hourglass and under the word THINK, when a turn is called off, and while Clawd is melting in the heat or curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.
 - **Any interruption ends a random gesture**, even a change of weather, and it is not made up for.
 - **Of several sessions, only one is shown**: waiting for you > error > working or compacting > thinking or waiting for the background > done. Two that are both busy take turns, at least 20 seconds each, so the wall does not jump about. One that finishes while another is at work only gets a nod, about 4.5 seconds, whatever it took. An error is on for 10 seconds, then gives way and leaves a small red cross in the top right corner until something new happens in that session, or for 4 hours.
 - **The text at the bottom always shows the real state.** Many tools finish within a second. The tool scene lingers for a few seconds, the text does not. Compacting and waiting for the background don't wait for it: their scenes come on at once.
@@ -299,11 +304,11 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 | To add | Kind | Where | Main fields |
 | --- | --- | --- | --- |
 | A pose | Idle, hold | `rest` in `moves.lua` | `skies` `pose` `front` |
-| A kind of hop | Clock, gesture | `hops` in `moves.lua` | `skies` `weight` `rest` `dur` `up` |
+| A kind of hop | Clock, gesture | `hops` in `moves.lua` | `skies` `weight` `rest` `dur` `up`; `calm` if it is long, `front` for props |
 | A tool scene | Event, hold | `work` in `moves.lua`; `claude.lua` sorts the tools | `pose` `front` `still` |
 | A scene for how long something took, for thinking, compacting or waiting for the background, or something beside the clock | Event, hold | `progress.lua` | `own` `pose` `front`; `still` for no hop at the minute; `bare` for no hat; `alert` and `c` if the clock should make way for it. Another way to think or to wait also goes into `THINKS` or `WAITS` |
-| A random gesture | Random, gesture | `gestures.lua` | `uses` `dur` `pose` `front` |
-| A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` | `dur` `pose` `back` `front` `deep`; `skies` if it suits more than one |
+| A random gesture | Random, gesture | `gestures.lua`; for one kind of weather `gestures_weather.lua` (clear, rain, snow) or `gestures_rough.lua` (storm, wind, heat) | `uses` `dur` `pose` `front`; `skies` `poses` if it only goes with some |
+| A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` for calm skies, `skits_wet.lua` for rain and snow, `skits_rough.lua` for storm, wind and heat | `dur` `pose` `back` `front` `deep`; `skies` if it suits more than one, `rain` if it changes how much falls |
 | A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
 | A weather scene | Scene | `WX` in `flat.lua`, colours in `family` | `back` `pose` `front` `fall` |
 | A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
@@ -336,14 +341,14 @@ A pose is different. It changes the weather's own pose `P`, so the outfit stays 
 A gesture works the same way, on top of the outfit and the pose. It also gets `v`, which is settled once at the start; `v.side` is -1 or 1, so it doesn't always go the same way. Return everything to normal by the end:
 
 ```lua
-new("nod", 2, QUIET, { "face" }, {
-  pose = function(P, a, v) if a < 1.6 then P.lx = v.side * 4; P.ly = sin(a * 8) * 4; P.eye = "happy" end end })
+new("peer", 2, QUIET, { "face" }, {
+  pose = function(P, a, v) if a < 1.6 then P.lx = v.side * 6; P.ly = sin(a * 8) * 4; P.eye = "half" end end })
 ```
 
 ### Before you commit
 
 - [ ] A single still frame shows what is going on.
-- [ ] You have looked at it under every sky in `skies`, and the outfit sits right. For a gesture, look at the poses too: `sit+nod:rain`.
+- [ ] You have looked at it under every sky in `skies`, and the outfit sits right. For a gesture, look at the poses too: `sit+peer:rain`.
 - [ ] Nothing is cut off at the top of the screen, also with a festival hat on and when the minute turns and Clawd hops.
 - [ ] A prop that travels has depth, or there is a reason why not. The digits are covered for no more than about a second.
 - [ ] There are no random numbers in `pose`, `front` or `deep`. They run 20 times a second, and the picture would jitter.
@@ -354,7 +359,7 @@ new("nod", 2, QUIET, { "face" }, {
 Useful commands:
 
 ```bash
-sim/films.sh hello:clear lean:cloudy sit+nod:partly   # film to sim/shots/
+sim/films.sh hello:clear lean:cloudy sit+peer:partly   # film to sim/shots/
 sim/gallery.sh                         # film every GIF in the docs again and refresh gallery.html
 sim/test.sh
 ```
@@ -379,7 +384,8 @@ It is the only rule, because each of the earlier ideas had a problem:
 Stories and gestures also wait for the right moment:
 
 - On every frame, the renderer tells the director whether Clawd is free. After an interruption, the next story waits for a short breather.
-- A gesture first looks ahead at the weather's own idle action, and doesn't start if Clawd is about to stroll off or shake off the snow.
+- A gesture first looks ahead at the weather's own idle action, and doesn't start if Clawd is about to stroll off, shake off the snow or be startled by lightning. The weather's pose says so: `busy` counts while Clawd is on its feet, `jolt` in any pose.
+- A gesture may use the outfit itself: it sets a field on the pose, and the weather draws the sunglasses, the umbrella or the cape accordingly. The top of `gestures_weather.lua` and of `gestures_rough.lua` lists these fields.
 - Timed stories stay out of the draw. `at` tells the director whether their moment has come. They start as soon as Clawd is free, even halfway through a round of "lost weather", and only once; if the moment passes first, they are dropped. When `at` answers `"soon"`, no other story or gesture starts, so the way is clear.
 - A moment is as long as the clock shows that time. The end of the workday gets ten minutes, because Claude is often busy right then; near the end of a minute it answers `"soon"` and waits for the next one.
 - A **stay** goes on for minutes, because a story of nine seconds once a day is easily missed. It has a beginning and an end, and in between Clawd keeps still, with a small part every now and then, drawn by the same rule as everything else. Its `at` gives the seconds left, so the end comes on time. After an interruption Clawd returns to it, without the beginning. It hops as the minute turns, and petting doesn't end it. No random stories or gestures play meanwhile.
@@ -394,7 +400,7 @@ Stories and gestures also wait for the right moment:
 | `director.lua`, the director | When to play and which story | How anything is drawn, or the timing inside a story |
 | `kit.lua`, the kit | Timing functions, and props that more than one file of stories needs | Any action |
 | `skits.lua` `skits_*.lua` `stays.lua`, the stories | Their own poses, props and timing | When their turn comes |
-| `gestures.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
+| `gestures.lua` `gestures_*.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
 | `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |
 | `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
@@ -408,9 +414,9 @@ The clock is only read four times a second, so the hop in which the digits knock
 Agreed but not built yet:
 
 1. **Variation and alternative endings.** Gestures already settle their side and pace at the start. Stories should get the same, and an ending too.
-2. **More gestures and clock toys**, once the first ones have been on the desk for a while: a spin until it's dizzy, a handstand, a somersault, a foot stuck in the notch of a 4, balancing on a 1.
+2. **More gestures and clock toys**, once the latest 45 and the six new hops have been on the desk for a while: hiccups, a spin until it's dizzy, a handstand, a foot stuck in the notch of a 4, balancing on a 1.
 3. **More stays**: waking up slowly until 7:10, sitting around after work until 18:15, and golden digits for all of 11:11. Once lunch and bedtime have been on the desk for a few days.
-4. **Rare Easter eggs.** The rules already support them, but none exist yet.
+4. **Rare Easter eggs.** The hop at the minute has some; there are none among the stories yet.
 5. **Traces.** Something from a story stays for a while, such as a caught sock hung on the clock, or a seed that sprouts in the morning and flowers by evening.
 6. **More event actions.** There are no small gestures at work yet.
 7. **Splitting up `flat.lua`**, by moving the weather scenes out.
@@ -432,7 +438,7 @@ Decided against:
   - `hat.lua`: on which days the Christmas hat is worn, and when it comes off
   - `festivals.lua`: the dates of the festivals up to 2051, the decorations making way, and the visitor in the sky
   - `status.lua`: session status, the wall, the cups and the crew, the scenes that take turns, how a turn ends, and that nothing touches the top edge
-  - `hours.lua`: four hours left alone, under three skies
+  - `hours.lua`: four hours left alone, under seven skies
   - `test.lua`: everything else
 - For a refactor that should not change the picture, film the actions with `sim/skits.lua` before and after, then compare the hashes of `film.rgb565`. The simulator gives the same output every time, so even a one-pixel difference shows up.
 - On the device, check `GET state`. `doing` shows the current pose, gesture, hop and tool, `recent` lists the last 10 stories, and `stats` includes frame rate and memory use, and how far the device is tilted. Anything beyond 1 or so interrupts stories and gestures.

@@ -12,9 +12,9 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 | What | File in `package/` |
 | --- | --- |
 | Timing functions, and props that more than one file of stories needs | `kit.lua` |
-| Story for one sky, for every sky, started by the clock | `skits_weather.lua`, `skits_any.lua`, `skits_timed.lua` |
+| Story for one sky, for every sky, started by the clock | `skits_weather.lua` (calm skies), `skits_wet.lua` (rain, snow) and `skits_rough.lua` (storm, wind, heat); `skits_any.lua`; `skits_timed.lua` |
 | Something that goes on for minutes, such as lunch | `stays.lua` |
-| Random gesture | `gestures.lua` |
+| Random gesture | `gestures.lua`; those of one kind of weather: `gestures_weather.lua` (clear, rain, snow) and `gestures_rough.lua` (storm, wind, heat) |
 | Resting pose, hop at the minute, tool scene | `moves.lua` |
 | Scene for how the work is going | `progress.lua` |
 | Festival | `festivals.lua` |

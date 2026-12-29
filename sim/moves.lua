@@ -1,6 +1,8 @@
 -- Between stories: resting poses, the hop at the minute, and one scene per kind of tool. hours.lua: how often the pose changes.
 local n = 0
 local function eq(a, b, what) n = n + 1; if a ~= b then error(("%s: expected %s, got %s"):format(what, tostring(b), tostring(a)), 2) end end
+local SKY = os.getenv("KIND")                              -- wind, hot: only the poses, under that sky. Neither can be previewed, so the forecast has to say so
+if SKY == "wind" then SIM.wx = { temp = 20, code = 0, wind = 45 } elseif SKY == "hot" then SIM.wx = { temp = 38, code = 0 } else SKY = nil end
 SIM.date = { hour = 14, min = 1 }
 -- Only what is asked for: no story by chance, and a clock that skips the hour, which he would strike.
 local load = dofile
@@ -13,16 +15,25 @@ local function run(ms) for _ = 1, ms // 50 do SIM.run(50); SIM.date.min = millis
 run(1000)
 local function st() return SIM.ok() end
 local function post(p, b) return SIM.json("POST", p, b) end
-local function show(kind, name, more) local p = { hour = kind == "night" and 21 or 12, kind = kind == "night" and "clear" or kind, mood = "idle", skit = name, seconds = 80000 }; for k, v in pairs(more or {}) do p[k] = v end; return post("/api/show", { page = 1, preview = p }) end
+local function show(kind, name, more) local p = { hour = kind == "night" and 21 or 12, kind = (kind == "night" or kind == SKY) and "clear" or kind, mood = "idle", skit = name, seconds = 80000 }; for k, v in pairs(more or {}) do p[k] = v end; return post("/api/show", { page = 1, preview = p }) end
 local function till(sec) while time.getlocal().sec ~= sec do run(50) end end
 local moves = SIM.acts("moves")
 
 -- each pose under each sky: there where it fits, on his feet where it doesn't
 for _, m in ipairs(moves.rest) do
-  for _, kind in ipairs({ "clear", "partly", "cloudy", "fog", "night", "rain", "drizzle", "snow", "storm" }) do
+  for _, kind in ipairs(SKY and { SKY } or { "clear", "partly", "cloudy", "fog", "night", "rain", "drizzle", "snow", "storm" }) do
     eq(show(kind, m.name).ok, true, m.name); run(2500); eq(st().doing.rest, m.skies[kind] and m.name or "stand", m.name .. " / " .. kind)
   end
 end
+if SKY then                                               -- an interruption, the minute, work, and back to the pose
+  for _, m in ipairs(moves.rest) do if m.skies[SKY] and m.pose then
+    show(SKY, m.name); run(1000); post("/api/show", { pet = true }); run(6000); eq(st().doing.rest, m.name, "after petting")
+    till(57); till(3); run(3000); eq(st().doing.rest, m.name, "after the minute")
+    show(SKY, nil, { mood = "working" }); run(3000); show(SKY); run(3000); eq(st().doing.rest, m.name, "after work")
+  end end
+  io.write("ok ", n, " move checks ", SKY, "\n"); return
+end
+show("rain", "huddle"); run(1000); show("snow"); run(500); eq(st().doing.rest, "stand", "each has its own way to crouch")
 show("partly", "belly"); run(1000); show("rain"); run(500); eq(st().doing.rest, "stand", "up when it starts to rain")
 -- petting, tilting, a story and work come first; he goes back to his pose afterwards
 show("partly", "flop"); run(1000); post("/api/show", { pet = true }); run(6000); eq(st().doing.rest, "flop", "after petting")
@@ -30,10 +41,11 @@ for _ = 1, 30 do SIM.imu(nil, 30) end; run(3000); st(); for _ = 1, 40 do SIM.imu
 show("partly", "box"); run(1000); eq(st().skit, "box", "a story over a pose"); run(9000); eq(st().skit, nil, "story over"); eq(st().doing.rest, "flop", "after a story")
 show("partly", nil, { mood = "working" }); run(3000); show("partly"); run(3000); eq(st().doing.rest, "flop", "after work")
 -- hops: a preview waits for the minute, is used once, and only under a sky where it fits
-for _, q in ipairs({ { "late", "clear", "late" }, { "spin", "night", "spin" }, { "late", "rain", "hop" } }) do
+for _, q in ipairs({ { "late", "clear", "late" }, { "spin", "night", "spin" }, { "flip", "partly", "flip" }, { "stumble", "clear", "stumble" }, { "float", "night", "float" }, { "lazy", "rain", "lazy" }, { "splash", "rain", "splash" }, { "skid", "snow", "skid" }, { "late", "rain", "hop" } }) do
   till(20); show(q[2], "sit"); show(q[2], q[1]); till(58); eq(st().doing.hop, nil, "not before the minute"); eq(st().skit, nil, "no story near the minute")
   till(59); run(300); eq(st().doing.hop, q[3], q[1] .. " / " .. q[2]); till(6); eq(st().doing.hop, nil, "down again"); eq(st().doing.rest, "sit", "and seated")
 end
+till(20); show("partly", "belly"); show("partly", "lazy"); till(1); eq(st().doing.hop, "lazy", "too lazy"); eq(st().doing.rest, "belly", "even to get up"); till(6)
 till(40); show("clear", "late"); till(59); run(1500); post("/api/show", { page = 2 }); run(8000); post("/api/show", { page = 1 }); run(100); eq(st().doing.hop, nil, "another page drops the hop")
 till(40); show("clear", "late"); till(59); run(1300); show("clear", nil, { mood = "thinking" }); run(300); eq(st().doing.hop, nil, "so does work"); show("clear"); run(500)
 for _, m in ipairs({ "storm", "snow", "fog" }) do show(m); for _ = 1, 3 do till(58); till(2); st() end end

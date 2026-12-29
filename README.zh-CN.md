@@ -75,10 +75,10 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/flat.lua` | 全部画面：四个页面、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
 | `package/kit.lua` | 各种动作共用的节奏函数和道具 |
 | `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
-| `package/skits_weather.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |
+| `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |
 | `package/stays.lua` | 午饭和睡前，一演就是好几分钟 |
 | `package/director.lua` | 导演：决定什么时候演、演哪段，不涉及绘制 |
-| `package/gestures.lua` | 随机小动作，叠加在当时的姿势上；每个写明用到身体哪些部位 |
+| `package/gestures.lua` `gestures_weather.lua` `gestures_rough.lua` | 随机小动作，叠加在当时的姿势上，依次是：通用的，晴、雨、雪的，雷雨、大风、高温的；每个写明用到身体哪些部位 |
 | `package/moves.lua` | 故事之外的其他动作：平时的姿势、整分钟的跳跃、每类工具的场景 |
 | `package/progress.lua` | 工作进展：计划每步一块砖、按时间摞咖啡杯、分身对应的小 Clawd，以及等久了和结束时的场景 |
 | `package/claude.lua` | 钩子事件和 `POST status` → 会话状态 |

@@ -45,6 +45,7 @@ function M.props(K)
     local q = (a - s) / 0.45
     if q > 0 and q < 1 then for i = 1, n or 6 do local g = i * 6.283 / (n or 6); R(x + cos(g) * (8 + q * 22), y + sin(g) * (8 + q * 18), q < 0.6 and 6 or 4, q < 0.6 and 6 or 4, c) end end
   end
+  function P.star(x, y, z, c) R(x - z * 2, y - z / 2, z * 4, z, c); R(x - z / 2, y - z * 2, z, z * 4, c); R(x - z, y - z, z * 2, z * 2, c); R(x - z / 2, y - z / 2, z, z, WHITE) end      -- a twinkle, 4 z wide
   function P.above(x, y, w, h, c) if y < TOP then R(x, y, w, min(h, TOP - y), c) end end      -- cut off by the digits
   function P.note(x, y, c, two) R(x, y + 14, 8, 6, c); R(x + 6, y, 4, 16, c); R(x + 6, y, 10, 4, c); if two then R(x + 14, y, 4, 12, c); R(x + 8, y + 12, 8, 6, c) end end
   function P.sized(x, y, s)                                              -- R for a prop that grows and shrinks: from its middle, s times as large. Edges are rounded, not widths, so no cracks open up

@@ -272,11 +272,13 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       elseif B.face < 0.99 then
         R(B.L, y - 2, 88, 4, 0); x, cx = x + B.side * 30, B.cx - 8 + B.face * 60        -- the strap; the drink goes round with his hand
       end
-      if B.rot == 0 and B.face > 0.5 then
-        R(x + 24, y - 2, 72, 4, 0); R(x + 24, y - 2, 28, 20, 0); R(x + 68, y - 2, 28, 20, 0)
+      if B.rot == 0 and B.face > 0.5 and not P.bare then
+        local k = P.askew or 0
+        if k == 0 then R(x + 24, y - 2, 72, 4, 0) else R(x + 24, y - 2 + k, 36, 4, 0); R(x + 60, y - 2 - k, 36, 4, 0) end
+        R(x + 24, y - 2 + k, 28, 20, 0); R(x + 68, y - 2 - k, 28, 20, 0)
         local g = t % 4 * 60
         if g < 20 then R(x + 28 + g, y + 4, 4, 4, WHITE); R(x + 74 + g, y + 4, 4, 4, WHITE) end
-        R(x + 28, y + 2, 4, 2, SOFT); R(x + 72, y + 2, 4, 2, SOFT)
+        R(x + 28, y + 2 + k, 4, 2, SOFT); R(x + 72, y + 2 - k, 4, 2, SOFT)
       end
       if B.side > 0 and abs(B.face) < 0.7 then return end                                -- behind his back
       R(cx + 8, cy - 10, 2, 12, RED); R(cx, cy, 16, 18, CYAN); R(cx + 2, cy + (P.sip and 8 or 4), 12, P.sip and 8 or 12, AMBER)
@@ -294,12 +296,20 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       local feel = c > 3 and c < 5
       return { x = 208, ar = -14, al = feel and -4 + sin(t * 9) * 2 or 6, lx2 = feel and 8 or 0, lx = feel and -8 or 0, eye = blink(t), sq = sin(t * 2) > 0.3 and 2 or 0 }
     end,
-    front = function(t, B)
-      local x, y = B.cx, B.top - 38
+    front = function(t, B, P)
+      local x, y = B.cx, B.top - 38 + (P.low or 0)
+      if P.furled then layer(9); rain(t, 34, { B.L, B.R, B.top }, CYAN); return end      -- a gesture has it in hand
       R(B.R + 6, y + 24, 4, B.ar - y - 16, WHITE)
-      for i, w in ipairs({ 44, 88, 116, 136, 148 }) do R(x - w / 2, y + (i - 2) * 8 - 4, w, 8, RED); R(x - w * 0.17, y + (i - 2) * 8 - 4, w * 0.34, 8, WHITE) end
-      for k = 0, 2 do R(x - 60 + k * 49, y + 28, 22, 4, WINE) end
-      R(x - 2, y - 18, 4, 6, WHITE)
+      if P.out then R(x - 2, y + 28, B.R + 12 - x, 4, WHITE) end                 -- the stick is bent too
+      for i, w in ipairs({ 44, 88, 116, 136, 148 }) do
+        local Y = y + (P.out and 4 - i or i - 2) * 8 - 4
+        R(x - w / 2, Y, w, 8, RED)
+        for k = -1, 1 do                                   -- three white panels go round, at rest only the middle one is in front
+          local g = ((P.spin or 0) + k / 3) * 2 * PI; local c = cos(g)
+          if c > 0 then local l, r = max(-w / 2, sin(g) * w / 2 - w * 0.17 * c), min(w / 2, sin(g) * w / 2 + w * 0.17 * c); R(x + l, Y, r - l, 8, WHITE) end
+        end
+      end
+      if not P.out then for k = 0, 2 do R(x - 60 + k * 49, y + 28, 22, 4, WINE) end; R(x - 2, y - 18, 4, 6, WHITE) end
       layer(9); rain(t, 34, { x - 78, x + 76, y - 2 }, CYAN)
     end }
   WX.drizzle = { back = WX.rain.back, pose = WX.rain.pose, front = WX.rain.front }
@@ -325,7 +335,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     pose = function(t)
       local c = t % 9
       local sh, b = c > 8, c % 2.6 < 0.5
-      return { x = HOME, dx = sh and (floor(t * 20) % 2 * 8 - 4) or b and floor(t * 18) % 2 * 2 or 0, al = 10, ar = 10, eye = sh and "x" or blink(t), sq = 2 }
+      return { x = HOME, dx = sh and (floor(t * 20) % 2 * 8 - 4) or b and floor(t * 18) % 2 * 2 or 0, al = 10, ar = 10, eye = sh and "x" or blink(t), sq = 2, jolt = sh }
     end,
     front = function(t, B)
       local c = t % 9
@@ -341,19 +351,22 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     fall = function(t)
       for i = 1, 34 do local q = seed[i]; R(20 + (q[1] * 280 + sin(t * 0.9 + i) * 9) % 280, 12 + (q[2] * 190 + t * (16 + q[3] * 20)) % 190, i % 3 == 0 and 2 or 4, i % 3 == 0 and 2 or 4, WHITE) end
     end }
+  -- One bolt close by, two flickers far away, and time in between to do something else. Seconds since the bolt.
+  local function strike(t) return t > 1 and t % 12 or 5 end
   WX.storm = {
     back = function(t, calm)
-      local c = calm and 4 or t % 5
-      local on = t > 1 and (c < 0.1 or c > 0.2 and c < 0.28)
-      cloud(24, 16, 9, on and WHITE or SLATE, on and SOFT or BLUE); cloud(108, 12, 6, on and WHITE or SLATE, on and SOFT or BLUE)
-      if t > 1 and c < 0.34 then for _, q in ipairs({ { 76, 58, 12, 14 }, { 68, 70, 12, 12 }, { 60, 80, 26, 8 }, { 70, 88, 12, 12 }, { 62, 98, 12, 12 }, { 56, 108, 8, 14 } }) do R(q[1], q[2], q[3], q[4], on and WHITE or GOLD) end end
+      local c = calm and 5 or strike(t)
+      local on, far = c < 0.1 or c > 0.2 and c < 0.28, c > 7 and c < 7.12 or c > 9.6 and c < 9.7 or c > 9.8 and c < 9.88
+      cloud(24, 16, 9, on and WHITE or SLATE, on and SOFT or BLUE); cloud(108, 12, 6, on and WHITE or far and STEEL or SLATE, (on or far) and SOFT or BLUE)
+      if c < 0.34 then for _, q in ipairs({ { 76, 58, 12, 14 }, { 68, 70, 12, 12 }, { 60, 80, 26, 8 }, { 70, 88, 12, 12 }, { 62, 98, 12, 12 }, { 56, 108, 8, 14 } }) do R(q[1], q[2], q[3], q[4], on and WHITE or GOLD) end end
     end,
     pose = function(t)
-      local c = t > 1 and t % 5 or 4
-      if c < 0.45 then return { x = HOME, up = 30 * sin(c / 0.45 * PI), eye = "wide", al = -24, ar = -24 } end
-      if c < 2.9 then return { x = HOME, duck = 16, sq = 12, eye = "none", al = -12, ar = -12, lx2 = -18, rx2 = -18, dx = floor(t * 18) % 2 * 2, scared = 1 } end
-      if c < 4.1 then return { x = HOME, duck = 8, sq = 6, eye = { "open", "none" }, lx = -4, al = 2, ar = -8, rx2 = -18, scared = 2 } end
-      return { x = HOME, eye = blink(t), lx = -6, ly = -4, sq = 2 }
+      local c = strike(t)
+      if c < 0.45 then return { x = HOME, up = 30 * sin(c / 0.45 * PI), eye = "wide", al = -24, ar = -24, jolt = true } end
+      if c < 2.9 then return { x = HOME, duck = 16, sq = 12, eye = "none", al = -12, ar = -12, lx2 = -18, rx2 = -18, dx = floor(t * 18) % 2 * 2, scared = 1, jolt = true } end
+      if c < 4.1 then return { x = HOME, duck = 8, sq = 6, eye = { "open", "none" }, lx = -4, al = 2, ar = -8, rx2 = -18, scared = 2, jolt = true } end
+      if c > 7 and c < 7.7 or c > 9.6 and c < 10.4 then return { x = HOME, eye = "wide", lx = -6, ly = -4, sq = 6, dx = floor(t * 18) % 2 * 2 } end      -- was that another one?
+      return { x = HOME, eye = blink(t), lx = c > 5.4 and c < 6.4 and 5 or -6, ly = -4, sq = 2 }
     end,
     front = function(t, B, P)
       if P.scared then if P.scared == 1 then R(B.x + 24, B.ey, 22, 18, BLUSH) end; R(B.x + 76, B.ey, 22, 18, BLUSH) end
@@ -361,13 +374,15 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     end }
   WX.wind = {
     back = function(t) cloud(24 + (t * 40) % 200, 20, 5, STEEL, SLATE); for i = 1, 6 do local q = seed[i]; R(20 + (t * (200 + i * 23) + i * 97) % 240, 24 + i * 24, 30 + i * 5, 2, SOFT) end end,
-    pose = function(t)
-      local g, c = 0.6 + 0.4 * sin(t * 1.7), t % 6
-      return { x = 206 + g * 10, lean = -6 - g * 12, eye = c > 2 and c < 3.3 and "x" or g > 0.75 and "x" or "half", al = g * -6, ar = -4, dx = floor(t * 14) % 2 * 2, walk = g > 0.8 and t or nil }
+    pose = function(t)                                     -- two rounds of gusts, each with a leaf, then the wind lets up for six seconds
+      local k = 1 - kit.span(t % 18, 11, 11.6, 17.4, 18)
+      local g, c = (0.6 + 0.4 * sin(t * 1.7)) * k, t % 6
+      if k < 0.5 then return { x = 206 + g * 10, lean = -6 - g * 12, eye = blink(t), lx = c > 2 and c < 4 and -6 or 0, al = g * -6, ar = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 } end
+      return { x = 206 + g * 10, lean = -6 - g * 12, eye = (c > 2 and c < 3.3 or g > 0.75) and "x" or "half", al = g * -6, ar = -4, dx = floor(t * 14) % 2 * 2, walk = g > 0.8 and t or nil, busy = true, leaf = c > 1.6 and c < 3.6 and t % 18 < 12 }
     end,
-    front = function(t, B)
+    front = function(t, B, P)
       local c = t % 6
-      if c > 1.6 and c < 3.6 then
+      if P.leaf then
         local x, y = B.ex + 30, B.ey - 10
         if c <= 2 then x = lerp(20, x, (c - 1.6) / 0.4) elseif c >= 3.3 then x = x + (c - 3.3) * 160; y = y - (c - 3.3) * 70 end
         art(MAPLE, x, y, 8, AMBER, WINE)
@@ -382,18 +397,20 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     back = function(t) local g = floor(t * 2) % 2; art(SUN, 32 - g * 4, 18 - g * 4, 9 + g, AMBER); art(SUN, 44, 30, 6, GOLD)
       for i = 0, 3 do for k = 0, 3 do R(134 + i * 34 + sin(t * 4 + k * 1.4 + i) * 4, 20 + k * 10 + i % 2 * 8, 4, 8, AMBER) end end end,
     pose = function(t)
-      local c = t % 11
+      local c = t % 20 - 9                                 -- so far he only pants; then he melts
+      if c < 0 then return { x = HOME, sq = 4 + floor(sin(t * 7) + 0.5) * 2, al = 6, ar = 6, eye = t % 5 < 2.4 and "half" or blink(t), ly = 2, pant = t % 5 < 2.4 } end
       local m = c < 1.2 and 0 or c < 4.5 and 1 - (1 - (c - 1.2) / 3.3) ^ 3 or c < 9.6 and 1 or c < 9.9 and 1 - (c - 9.6) / 0.3 or 0
-      return { x = HOME, up = c > 9.7 and c < 10.3 and 24 * sin((c - 9.7) / 0.6 * PI) or 0, duck = m * 16, sq = m * 26, al = m * 8, ar = m * 8, eye = m > 0.1 and "half" or blink(t), ly = m * 2, melt = m }
+      return { x = HOME, up = c > 9.7 and c < 10.3 and 24 * sin((c - 9.7) / 0.6 * PI) or 0, duck = m * 16, sq = m * 26, al = m * 8, ar = m * 8, eye = m > 0.1 and "half" or blink(t), ly = m * 2, melt = m, busy = true }
     end,
     front = function(t, B, P)
-      local m = P.melt
+      local m = P.melt or 0
+      if P.cool then return end                            -- he has found himself something better, see moves.lua
       if m > 0.15 then
         R(B.x + 4 - m * 14, TOP - m * 10, 112 + m * 28, m * 10 + 2, SKIN)
         for _, q in ipairs({ { -6, 22, 0 }, { 24, 10, 1.2 }, { 56, 26, 0.5 }, { 92, 12, 2 }, { 114, 24, 1.6 } }) do local l = q[2] * m * (0.85 + 0.15 * sin(t * 1.5 + q[3])); R(B.x + q[1], TOP, 8, l, SKIN); R(B.x + q[1] - 1, TOP + l - 4, 10, 6, DEEP) end
       end
       for k = 0, 1 do local p = (t * 0.7 + k * 0.5) % 1; R(k == 1 and B.R - 14 or B.L + 6, B.top + 4 + p * 26, 4, 8, CYAN) end
-      if m > 0.6 then local o = floor(t * 3) % 2; R(B.cx - 6, B.ey + 20, 12, 4 + o * 2, 0); R(B.cx - 4, B.ey + 24 + o * 2, 8, 4, PINK) end
+      if m > 0.6 or P.pant and P.eye == "half" then local o = floor(t * 3) % 2; R(B.cx - 6, B.ey + 20, 12, 4 + o * 2, 0); R(B.cx - 4, B.ey + 24 + o * 2, 8, 4, PINK) end
     end }
   local function stars(t) for i = 1, 14 do local q = seed[i]; if sin(t * (0.6 + q[1]) + i * 2) > -0.5 then local z = i % 4 == 0 and 4 or 2; R(24 + q[2] * 268, 16 + q[3] * 100, z, z, SOFT) end end end
   local disc, quarter
@@ -480,11 +497,11 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     end }
 
   -- What an outfit needs him for, see gestures.lua. A sky that is not listed keeps all of him busy.
-  for k, busy in pairs({ clear = { face = true, right = true }, partly = {}, cloudy = {}, fog = {}, night = {}, rain = { right = true, head = true }, drizzle = { right = true, head = true }, snow = { head = true } }) do WX[k].busy = busy end
+  for k, busy in pairs({ clear = { face = true, right = true }, partly = {}, cloudy = {}, fog = {}, night = {}, rain = { right = true, head = true }, drizzle = { right = true, head = true }, snow = { head = true }, storm = {}, wind = {}, hot = {} }) do WX[k].busy = busy end
   WX.rain.room, WX.drizzle.room = -4, -4                    -- as tall as he can get before the umbrella leaves the screen
 
   ------------------------------------------------------------ idle stories
-  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, fog = fog, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
+  local acts, timed = dofile(dir .. "/skits.lua")({ kit = kit, clawd = clawd, fog = fog, dir = dir, sleep = SLEEP, nightcap = nightcap, laptop = laptop, R = R, art = art, shape = shape, seed = seed, cells = cells, layer = layer, digit = function(i) return dg[i].v end, DX = DX, TOP = TOP, HOME = HOME,
     C = { DIG = DIG, EDGE = EDGE, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE,
       PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, VIOLET = VIOLET, LEAF = LEAFY, WOOD = WOOD, BEAM = BEAM, SOOT = SOOT } })
   local direct = dofile(dir .. "/director.lua")
@@ -493,8 +510,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
 
   ------------------------------------------------------------ between stories
   local clock, sky = 0, nil                                -- this frame's time and sky
-  local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, layer = layer, laptop = laptop, TOP = TOP, time = function() return clock end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
-    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK } })
+  local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, art = art, shape = shape, layer = layer, laptop = laptop, TOP = TOP, HOME = HOME, time = function() return clock end, strike = function() return strike(clock) end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
+    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, AMBER = AMBER, VIOLET = VIOLET, WOOD = WOOD, SKIN = SKIN, DEEP = DEEP, SOOT = SOOT } })
 
   ------------------------------------------------------------ what Claude is up to
   local ACT = {
@@ -589,10 +606,10 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
   -- Gestures have a director of their own, by the same rule.
   local little
   do
-    local list = dofile(dir .. "/gestures.lua")({ kit = kit, R = R, TOP = TOP, C = { SKIN = SKIN, LITE = LITE, DEEP = DEEP, WHITE = WHITE, SOFT = SOFT, CYAN = CYAN, PINK = PINK, VIOLET = VIOLET } })
+    local list = dofile(dir .. "/gestures.lua")({ kit = kit, dir = dir, R = R, art = art, shape = shape, TOP = TOP, C = { SKIN = SKIN, LITE = LITE, DEEP = DEEP, WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, PINK = PINK, VIOLET = VIOLET, AMBER = AMBER, WINE = WINE, WOOD = WOOD, RED = RED, STEEL = STEEL, SLATE = SLATE, SOOT = SOOT, BLUE = BLUE, LEAF = LEAFY } })
     little = direct(list, random, { first = 90, low = 60, high = 180, fits = function(g, wx)
       local w, m = (WX[wx] or WX.cloudy).busy, S.rest and S.rest.busy or {}
-      if not w or g.skies and not g.skies[wx] then return false end
+      if not w or g.skies and not g.skies[wx] or g.poses and not g.poses[S.rest and S.rest.name or "stand"] then return false end
       for _, part in ipairs(g.uses) do
         if w[part] or m[part] or part == "head" and feast.hatted() or part == "arm" and (w.left or m.left) and (w.right or m.right) then return false end
       end
@@ -635,13 +652,16 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     if m and m.pose then P.x, P.walk = HOME, nil end
     if q < 1 then P.up = 14 * sin(q * PI) elseif m and m.pose and not S.up and not (S.hop and t - S.hopped >= S.hop.up) and director.booked() ~= true then m.pose(P, t - S.sat); return m end
   end
+  -- The weather's pose has no memory, so one can look ahead: false if something is about to jolt him, whatever pose he is in,
+  -- or if he is on his feet and about to stroll off or busy with the weather.
+  local function calm(W, t, dur)
+    for k = 0, dur + 0.5, 0.5 do local q = W.pose(t + k); if q.jolt or (q.walk or q.busy) and not (S.rest and S.rest.pose) then return false end end
+    return true
+  end
   -- A gesture on top of that. Everything that varies is settled as it starts.
   local function gesture(P, t, wx, a, sec, W)
     local free = a > 3 and not S.hop and not S.up and not (S.sat and t - S.sat < 1) and not director.booked()
-    local g, began = little.tick(t, free, wx, sec, function(g)      -- the weather's pose has no memory, so one can look ahead: not while he is about to stroll off or shake
-      for k = 0, g.dur + 0.5, 0.5 do local q = W.pose(t + k); if q.eye == "x" or q.walk and not (S.rest and S.rest.pose) then return false end end
-      return true
-    end)
+    local g, began = little.tick(t, free, wx, sec, function(g) return calm(W, t, g.dur) end)
     if g and began ~= S.gest_at then
       S.gest_at = began
       S.how = { side = random() < 0.5 and -1 or 1, inward = P.x > 160 and -1 or 1, rate = 1 + random() * 0.2 }
@@ -651,6 +671,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     local c = g and (t - began) * S.how.rate
     if not g or c >= g.dur then return end
     if P.sip then P.sip, P.ar = false, 8 end                  -- no drinking meanwhile
+    P.pant = nil                                            -- and his tongue in
     g.pose(P, c, S.how)
     if W.room then P.sq = max(P.sq or 0, W.room) end
     return g, c
@@ -714,6 +735,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     local dip, gold, dots = nil, nil, skit and M.dots and M.dots(a) or nil
     if skit and M.digits then dip, gold = M.digits(a) end
     if S.gest and S.gest.dip then local q, k = S.gest.dip((t - S.gest_at) * S.how.rate), S.last.x > 160 and 3 or 1; dip = { [k] = q, [k + 1] = q } end      -- the two he stands on
+    if S.gest and S.gest.dots then dots = S.gest.dots((t - S.gest_at) * S.how.rate) end
     if S.sink < 1 and not M.behind then stage(dip, dots, gold) end
 
     local T = (skit or M.own) and a or t      -- stories run on their own clock
@@ -723,17 +745,18 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
     if turning and not alert and (M.hops or not skit and not M.still and not P.duck) then
       local m = S.encore; S.encore = nil
       S.hop, S.hopped, S.min = m and M == W and (not m.skies or m.skies[wx]) and m or director.pick(moves.hops, t, M == W and wx or "busy"), t, now.min
+      if S.hop ~= m and S.hop.calm and not calm(W, t, S.hop.dur) then S.hop = director.pick(moves.hops, t, "busy") end      -- the plain one
     end
     if S.hop and (alert or skit and not M.hops or S.hop.skies and M ~= W) then S.hop = nil end
     local rest = M == W and settle(P, t, wx, a, tilt) or nil
     if S.hop then
       local m = S.hop
       if m.sync then if S.min ~= now.min then S.hopped, S.min = t - 1, now.min elseif now.sec == 59 then S.hopped = max(S.hopped, t - 1.1) end end
-      if t - S.hopped < m.dur then m.pose(P, t - S.hopped) else S.hop, S.sat = nil, m.sits and t - SETTLE or t end
+      if t - S.hopped < m.dur then m.pose(P, t - S.hopped) else S.hop = nil; if m.up < m.dur then S.sat = m.sits and t - SETTLE or t end end
     end
     local g, c
     if M == W then g, c = gesture(P, t, wx, a, now.sec, W) else little.tick(t, false); S.gest = nil end
-    if feast.hatted() and not skit and not P.rot and (P.up or 0) > 20 then P.up = 20 + (P.up - 20) * 0.35 end      -- lower, or the hat would leave the screen
+    if feast.hatted() and not skit and (P.up or 0) > 20 then P.up = 20 + (P.up - 20) * 0.35 end      -- lower, or the hat would leave the screen
     P.y = (alert and 194 or TOP) + (P.y or 0) - (P.up or 0)
     P.u = P.u or alert and 10 or 8                          -- an action may bring him closer: u for his size, z for the layer
     if S.petted and t < S.petted then P.eye = "happy"; if (P.duck or 0) > 10 then P.duck = 8 end; P.y = P.y - 16 * abs(sin(t * 9)) end
@@ -774,11 +797,12 @@ return function(G, claude, weather, store, hi, dir, moon, festivals)
       progress.crew(t, busy and work.team or 0, work.plan, sea and function(t, x) return sea(t, x, B.cx) end)
       layer(0); progress.side(t, dt, work, busy, act); layer(4)
     end
-    if rest and rest.front then rest.front(t - S.sat, B) end
+    if rest and rest.front then layer(4); rest.front(t - S.sat, B, P) end
     if g and g.front then layer(4); g.front(c, B, P, S.how) end
+    if S.hop and S.hop.front then layer(4); S.hop.front(t - S.hopped, B) end
     if M.behind then layer(0); R(-20, TOP, 360, 240 - TOP, 0); stage(); if M.over then M.over(a) end end
     if W.fall and (skit or M == W and a <= 0.35) then layer(9); W.fall(t) end
-    if not alert and (M ~= W or a <= 0.35) and (wx == "rain" or wx == "storm" or wx == "drizzle") then layer(9); rain(t, 24, { B.L, B.R, min(B.top, TOP) }, wx == "storm" and BLUE or CYAN) end
+    if not alert and (M ~= W or a <= 0.35) and (wx == "rain" or wx == "storm" or wx == "drizzle") then layer(9); rain(t, floor(24 * (skit and M.rain and M.rain(a) or 1)), { B.L, B.R, min(B.top, TOP) }, wx == "storm" and BLUE or CYAN) end
     if alert and a > 0.3 and not M.sign then
       layer(8)
       local k = mark

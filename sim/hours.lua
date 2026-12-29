@@ -1,7 +1,9 @@
--- Left alone for four hours under one sky, KIND=partly|clear|rain. Resting poses change now and then and never fidget;
+-- Left alone for four hours under one sky, KIND=partly|clear|rain|snow|storm|wind|hot. Resting poses change now and then and never fidget;
 -- gestures turn up as often as they should, and never across the minute, a story, a hop, a stroll or a change of pose.
 local kind = os.getenv("KIND") or "partly"
-local want = ({ partly = { poses = 5, gestures = 7 }, clear = { poses = 3, gestures = 5 }, rain = { poses = 2, gestures = 4 } })[kind]
+local want = ({ partly = { poses = 5, gestures = 20 }, clear = { poses = 3, gestures = 12 }, rain = { poses = 3, gestures = 12 }, snow = { poses = 3, gestures = 14 },
+  storm = { poses = 3, gestures = 12 }, wind = { poses = 3, gestures = 10 }, hot = { poses = 3, gestures = 14 } })[kind]
+if kind == "wind" then SIM.wx = { temp = 20, code = 0, wind = 45 } elseif kind == "hot" then SIM.wx = { temp = 38, code = 0 } end      -- these two come from the forecast
 SIM.date = { hour = 14, min = 0, mon = 5, day = 9 }      -- no festival, see hat.lua
 viper.compile_c = function() return function() return 0 end end      -- only the timing matters: pixels are left out to save time
 dofile("/sd/apps/clawd-cubic/main.lua")
@@ -9,7 +11,7 @@ SIM.run(1000)
 local function sec() return millis() // 1000 % 60 end
 local function set() local n, s = 0, {}; return function(k) if k and not s[k] then s[k] = true; n = n + 1 end return n end end
 local DUR = {}; for _, g in ipairs(SIM.acts("gestures")) do DUR[g.name] = g.dur end
-assert(SIM.json("POST", "/api/show", { page = 1, preview = { hour = 12, kind = kind, mood = "idle", seconds = 80000 } }).ok)
+assert(SIM.json("POST", "/api/show", { page = 1, preview = { hour = 12, kind = (kind == "wind" or kind == "hot") and "clear" or kind, mood = "idle", seconds = 80000 } }).ok)
 local poses, gestures, runs = set(), set(), 0
 local was, since, last, rest, settled = nil, 0, nil, "stand", millis()
 for i = 1, 4 * 3600 * 2 do
@@ -31,6 +33,7 @@ for i = 1, 4 * 3600 * 2 do
   elseif was then assert(t - since <= (DUR[was] + 0.6) * 1000, was .. " goes on for too long") end
   was = g
 end
-assert(poses() == want.poses, "poses in four hours of " .. kind .. ": " .. poses()); assert(gestures() == want.gestures, "kinds of gesture in four hours of " .. kind .. ": " .. gestures())
+assert(poses() == want.poses, "poses in four hours of " .. kind .. ": " .. poses()); assert(gestures() >= want.gestures,      -- some only go with a pose that may not come up
+   "kinds of gesture in four hours of " .. kind .. ": " .. gestures())
 assert(runs / 4 > 8 and runs / 4 < 30, "gestures an hour " .. runs / 4)
 io.write(("ok %s: %d poses, %d gestures, %.0f gestures an hour\n"):format(kind, poses(), gestures(), runs / 4))

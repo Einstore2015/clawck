@@ -117,7 +117,7 @@ http = { get = function(url, _, cb)
 end }
 -- One of the modules that hold actions, without a screen: only for the names, times and skies in its lists.
 function SIM.kit() return dofile(DEV .. "/kit.lua") end
-function SIM.acts(name) return dofile(DEV .. "/" .. name .. ".lua")({ C = {}, kit = SIM.kit(), shape = function() end }) end
+function SIM.acts(name) return dofile(DEV .. "/" .. name .. ".lua")({ C = {}, kit = SIM.kit(), dir = DEV, shape = function() end }) end
 function SIM.run(ms)
   local stop = clock + ms
   while true do
