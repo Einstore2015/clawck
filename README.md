@@ -52,7 +52,8 @@ Other agents can report through `POST status`, see [HTTP API](#http-api).
 sim/test.sh            # run the automated tests on your computer
 sim/shots.sh           # render every scene to sim/shots/ (or name the ones you want)
 sim/films.sh           # record the stories as GIFs (or name any action, e.g. box:rain sit:snow yawn:night tool.term:clear)
-sim/gallery.sh         # record the GIFs in docs/ again and refresh docs/gallery.html
+sim/gallery.sh         # record the GIFs in docs/ again and refresh the action catalog and docs/gallery.html
+tools/build_gallery.py # only refresh the catalog and the gallery, from the comments above the actions
 tools/build_gallery.py --single   # export the gallery as one file with every GIF inside, to dist/clawd-cubic-gallery.html
 cp .env.example .env    # set CUBIC_HOST for the device scripts below
 tools/deploy.sh        # upload changed files and launch the app

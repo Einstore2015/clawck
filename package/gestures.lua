@@ -31,6 +31,11 @@ return function(K)
   local function upright(P) return not P.rot and (P.sit or P.squat or not P.duck) end      -- what only looks right off his belly and off his back
   local function flat(P) return P.duck and not P.sit and not P.squat end
   local function tall(P) return upright(P) and not P.squat end           -- there is room for a mouth
+  --- @section gestures
+  --- @action glance
+  --- @en Tilts its head, looks at you and blinks. | partly, cloudy, fog, drizzle, rain, snow, storm, wind, hot, night
+  --- @zh 歪着头看你，眨眨眼。 | 多云、阴、雾、雨、雪、雷雨、大风、高温、夜晚
+  --- @film partly
   new("glance", 3, QUIET, { "face" }, {                                  -- a look at you, head to one side
     pose = function(P, a, v)
       P.lx, P.ly = 0, flat(P) and -2 or 0; if upright(P) then to(P, "lean", v.side * 16, span(a, 0.2, 0.45, 2.4, 2.8)) end
@@ -38,6 +43,10 @@ return function(K)
       P.eye = (a > 0.8 and a < 0.92 or a > 1.1 and a < 1.22) and "blink" or a > 1.5 and a < 2.5 and "happy" or "open"
     end })
 
+  --- @action yawn
+  --- @en Yawns with a tear in its eye. | All that take gestures, except storm and wind; more often at night
+  --- @zh 打个大哈欠，挤出一滴眼泪。 | 能演小动作的场景都有，雷雨和大风除外；夜晚更常见
+  --- @film night
   new("yawn", 3.4, QUIET, { "mouth", "body" }, { skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, drizzle = 1, rain = 1, snow = 1, night = 2, hot = 1 },
     pose = function(P, a)
       local q = span(a, 0.5, 1.2, 2, 2.4)
@@ -49,6 +58,10 @@ return function(K)
       if a > 1.9 and a < 3 then R(v.side < 0 and B.L + 10 or B.R - 14, B.ey + 12 + (a - 1.9) * 14, 4, 6, CYAN) end      -- a tear
     end })
 
+  --- @action scratch
+  --- @en Scratches its head with either hand. | clear (left hand only), partly, cloudy, fog, storm, wind, hot, night
+  --- @zh 挠头，左右手都可能。 | 晴（只用左手）、多云、阴、雾、雷雨、大风、高温、夜晚
+  --- @film cloudy
   new("scratch", 2.8, QUIET, { "head", "arm", "body" }, {
     pose = function(P, a, v)
       local s, q = v.side, span(a, 0, 0.3, 2.3, 2.7)
@@ -67,6 +80,10 @@ return function(K)
     end })
 
   local function gnat(a) if a > 2.7 then return end local g = a * 3.4 + 2; return cos(g) * 62, -16 - 14 * sin(g * 2.6) - 12 * (1 - cos(g) ^ 2) end
+  --- @action fly
+  --- @en Follows a bug that circles it, lands on its head and flies off. When Clawd is on its back, the bug lands on a foot. | partly, cloudy, fog, hot, night
+  --- @zh 盯着一只小虫绕圈，小虫落到头上，又飞走。四脚朝天时落在脚上。 | 多云、阴、雾、高温、夜晚
+  --- @film partly
   new("fly", 4.4, QUIET, { "face", "head" }, { skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, hot = 1 },      -- it circles him, sits down on his head, and off it goes
     pose = function(P, a, v)
       local gx, flip = gnat(a), P.rot and -1 or 1                        -- on his back everything is upside down, and it sits on a foot
@@ -84,6 +101,10 @@ return function(K)
       if a > 2.7 and a < 3.55 then R(x - 7, y - 10, 6, 4, WHITE) else local f = floor(a * 18) % 2 * 4; R(x - 9, y - 14 + f, 6, 6, WHITE); R(x + 3, y - 14 + f, 6, 6, WHITE) end
     end })
 
+  --- @action stretch
+  --- @en Raises both arms, stretches up and slumps back. | partly, cloudy, fog, snow, storm, wind, hot, night
+  --- @zh 举起双手伸懒腰，再一下子松下来。 | 多云、阴、雾、雪、雷雨、大风、高温、夜晚
+  --- @film snow
   new("stretch", 3, SOME, { "left", "right", "body" }, {
     pose = function(P, a)
       local q, d = span(a, 0, 0.7, 1.8, 2), arc(a, 1.9, 2.5)
@@ -93,6 +114,10 @@ return function(K)
       P.eye = a > 0.3 and a < 2 and "shut" or a >= 2 and a < 2.8 and "happy" or P.eye
     end })
 
+  --- @action sneeze
+  --- @en Holds it back, then sneezes. Its sunglasses slip down if it wears any. | All that take gestures; less often
+  --- @zh 憋了一会儿，打个喷嚏。戴着墨镜时会被震下来。 | 能演小动作的场景都有，次数较少
+  --- @film rain
   new("sneeze", 2.8, LOUD, { "mouth", "body" }, {
     pose = function(P, a, v)
       local s, b, n = v.inward, span(a, 0.1, 0.5, 1.25, 1.35), span(a, 1.3, 1.38, 1.8, 2.3)
@@ -110,6 +135,10 @@ return function(K)
     end })
 
   local function dip(a) return spring(a - 1.05, 12) end
+  --- @action stomp
+  --- @en Jumps on the two digits under its feet; they sink and spring back. | All that take gestures; less often, and only while standing
+  --- @zh 跳起来一踩，脚下两个数字沉下去再弹回来。 | 能演小动作的场景都有，次数较少，站着时才演
+  --- @film partly
   new("stomp", 2.6, LOUD, { "feet", "body" }, { dip = dip,               -- are they loose? two digits give way and spring back
     pose = function(P, a)
       add(P, "up", 26 * arc(a, 0.7, 1.05) - dip(a)); add(P, "sq", 10 * arc(a, 0.4, 0.75) + 12 * span(a, 1.05, 1.08, 1.12, 1.3))
@@ -132,6 +161,10 @@ return function(K)
     R(x, y, w, 14, SKIN); R(x, y, w, 2, LITE); R(x, y + 12, w, 2, DEEP); R(s < 0 and x + w or x - 2, y, 2, 14, DEEP)
   end
 
+  --- @action hum
+  --- @en Hums a tune with its eyes shut, and notes float up. | All that take gestures, in any pose
+  --- @zh 闭着眼睛哼歌，音符一个个飘上去。 | 能演小动作的场景都有，什么姿势都行
+  --- @film partly
   new("hum", 4.4, QUIET, {}, {                                             -- humming to himself, with his back to you as well
     pose = function(P, a)
       if a > 4 then return end
@@ -147,6 +180,10 @@ return function(K)
       end
     end })
 
+  --- @action wave
+  --- @en Raises a hand and waves; with its back to you, over the shoulder. | All that take gestures, except when it lies on its back; clear and rain (left hand only)
+  --- @zh 举起手朝你挥挥；背对你时头也不回地挥。 | 能演小动作的场景都有，四脚朝天时除外；晴天和雨天只用左手
+  --- @film clear
   new("wave", 3, QUIET, { "arm" }, {
     pose = function(P, a, v)
       local s, q = v.side, span(a, 0, 0.3, 2.5, 2.8)
@@ -164,6 +201,10 @@ return function(K)
       R(x + w, y - 14, 16, 22, SKIN); R(x + w, y - 14, 16, 2, LITE)
     end })
 
+  --- @action time
+  --- @en Looks down at the clock, first the hours, then the minutes. Its sunglasses go up on its forehead for that. | All that take gestures, in any pose
+  --- @zh 低头瞄一眼时钟，先看小时，再看分钟。戴着墨镜时会先推到额头上。 | 能演小动作的场景都有，什么姿势都行
+  --- @film partly
   new("time", 3.2, QUIET, {}, {                                          -- what time is it? first the hours, then the minutes under him
     pose = function(P, a)
       local q, flip = span(a, 0.1, 0.35, 2.2, 2.5), P.rot and -1 or 1
@@ -177,6 +218,10 @@ return function(K)
       if upright(P) and not P.turn then to(P, "lean", a < 1.2 and -12 or -4, q) end
     end })
 
+  --- @action wink
+  --- @en Winks, and a little star flies off. | partly, cloudy, fog, drizzle, rain, snow, storm, wind, hot, night
+  --- @zh 朝你眨一只眼，飞出一颗小星星。 | 多云、阴、雾、小雨、雨、雪、雷雨、大风、高温、夜晚
+  --- @film cloudy
   new("wink", 2.4, QUIET, { "face" }, {                                  -- at you, with a little star
     pose = function(P, a, v)
       if a > 2.2 then return end
@@ -196,6 +241,10 @@ return function(K)
   local function bubble(a)                                               -- how big it is, nil: not there. It breathes with him, once too often
     if a > 0.5 and a < POP then return a < 1.9 and 5 + 4 * sin((a - 0.5) * 4.3 - 1.2) or 3 + 13 * (a - 1.9) / 1.1 end
   end
+  --- @action nap
+  --- @en Nods off with a bubble at its nose, until the bubble pops. | All that take gestures, except storm and wind; not with its back to you
+  --- @zh 打起瞌睡，鼻涕泡越吹越大，啪地破了，惊醒。 | 能演小动作的场景都有，雷雨和大风除外；背对你时不演
+  --- @film partly
   new("nap", 4.4, QUIET, { "front" }, { skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, drizzle = 1, rain = 1, snow = 1, night = 1, hot = 1 },      -- nods off, until the bubble at his nose pops
     pose = function(P, a)
       P.lx, P.walk = 0, nil; if flat(P) then P.ly = -6 end
@@ -214,6 +263,10 @@ return function(K)
       else local x, y = spot(B, v.side * 18, 14); props.burst(x, y, a, POP, WHITE, 7) end
     end })
 
+  --- @action clap
+  --- @en Claps its hands. | partly, cloudy, fog, snow, storm, wind, hot, night
+  --- @zh 拍拍手。 | 多云、阴、雾、雪、雷雨、大风、高温、夜晚
+  --- @film partly
   new("clap", 2.6, SOME, { "left", "right", "front" }, {
     pose = function(P, a)
       if a > 0.15 and a < 2.35 then
@@ -232,6 +285,10 @@ return function(K)
     end })
 
   ---------------------------------------------------------- on his feet or sitting
+  --- @action nod
+  --- @en Nods twice and smiles. | All that take gestures; not lying down
+  --- @zh 笑着点两下头。 | 能演小动作的场景都有，趴着、躺着时除外
+  --- @film partly
   new("nod", 2.2, QUIET, { "front", "body" }, {
     pose = function(P, a)
       local d = arc(a, 0.3, 0.75) + arc(a, 0.85, 1.3)
@@ -239,12 +296,20 @@ return function(K)
       if a > 0.2 and a < 1.8 then P.eye, P.mouth = "happy", tall(P) and "smile" or nil end
     end })
 
+  --- @action no
+  --- @en Shakes its head with its eyes shut. | All that take gestures; not lying down
+  --- @zh 闭着眼睛摇头。 | 能演小动作的场景都有，趴着、躺着时除外
+  --- @film cloudy
   new("no", 2.4, QUIET, { "front", "body" }, {                           -- shakes his head, eyes shut: certainly not
     pose = function(P, a)
       if a > 0.2 and a < 2.1 then P.mouth, P.lx, P.eye = tall(P) and "flat" or nil, 0, a < 1.7 and "shut" or "open" end
       if a > 0.3 and a < 1.7 then P.turn = 0.15 * sin((a - 0.3) * 13.46) end      -- three times to and fro, and back in the middle
     end })
 
+  --- @action shrug
+  --- @en Lifts both hands: no idea. | partly, cloudy, fog, snow, storm, wind, hot, night; less often
+  --- @zh 两手一摊：我也不知道。 | 多云、阴、雾、雪、雷雨、大风、高温、夜晚，次数较少
+  --- @film partly
   new("shrug", 2.6, SOME, { "left", "right", "front", "body" }, {        -- no idea either
     pose = function(P, a, v)
       local q = span(a, 0.2, 0.42, 1.5, 1.7)
@@ -257,6 +322,10 @@ return function(K)
     end })
 
   local function wobble(q, n) return q > 0 and n * exp(-q * 2.4) * sin(q * 15) or 0 end
+  --- @action jelly
+  --- @en Pokes its belly and wobbles all over like jelly, then pokes it harder. | All that take gestures; less often, not lying down
+  --- @zh 戳一下肚子，全身像果冻一样晃，觉得好玩，又用力戳一下。 | 能演小动作的场景都有，次数较少，趴着、躺着时除外
+  --- @film partly
   new("jelly", 3.8, SOME, { "arm", "front", "body" }, {                  -- pokes his belly, and all of him wobbles. Once more, harder
     pose = function(P, a, v)
       local arm, reach = v.side < 0 and "al" or "ar", v.side < 0 and "lx2" or "rx2"
@@ -272,6 +341,10 @@ return function(K)
   ---------------------------------------------------------- flat on his belly
   local FLOP, BELLY, BACK = { flop = true }, { belly = true }, { back = true }
   local function press(a) return a < 0.7 and 0 or a < 0.8 and (a - 0.7) * 160 or a < 1.7 and 16 or a < 2.6 and -34 * exp(-(a - 1.7) * 2.6) * abs(sin((a - 1.7) * 7)) or 0 end
+  --- @action poke
+  --- @en Pushes the upper dot of the colon down onto the lower one. It jumps back up, and Clawd is startled, then amused. | On its belly: clear, partly, cloudy, fog, night
+  --- @zh 把冒号上面那个点往下按，一松手它弹得老高，先吓一跳，然后乐了。 | 趴着时：晴、多云、阴、雾、夜晚
+  --- @film clear
   new("poke", 3.6, QUIET, { "left" }, { poses = FLOP,                    -- his hand lies right on the colon: he pushes the upper dot down, lets go, and it jumps
     dots = function(a) if a > 0.3 and a < 3 then return { { 152, TOP + 16 + press(a) }, { 152, TOP + 44, true } } end end,
     pose = function(P, a)
@@ -283,6 +356,10 @@ return function(K)
       if a > 1.7 and a < 1.95 then add(P, "up", 6 * arc(a, 1.7, 1.95)) end
     end })
 
+  --- @action inch
+  --- @en Crawls to the edge like a caterpillar, looks down into the gap, and backs off in a hurry. | On its belly: clear, partly, cloudy, fog, night
+  --- @zh 像毛毛虫一样拱到边上，往缝里一看，赶紧退回来。 | 趴着时：晴、多云、阴、雾、夜晚
+  --- @film partly
   new("inch", 4.6, QUIET, {}, { poses = FLOP,                            -- crawls like a caterpillar to the edge, looks down into the gap, and backs off in a hurry
     pose = function(P, a)
       local x = 0
@@ -296,6 +373,10 @@ return function(K)
     front = function(a, B) if a > 2.7 and a < 3.3 then props.bang(B.L - 8, B.top - 4, GOLD) end end })
 
   local function beat(a) return a > 0.3 and a < 2.5 and floor((a - 0.3) * 7) or nil end
+  --- @action drum
+  --- @en Plays a drum roll on the digits, pauses, and hits the last one with both hands. | On its belly: partly, cloudy, fog, night; less often
+  --- @zh 在数字上敲一串鼓点，停一下，最后双手一起砸下去。 | 趴着时：多云、阴、雾、夜晚，次数较少
+  --- @film partly
   new("drum", 4, SOME, { "left", "right" }, { poses = FLOP,              -- a roll on the digits, a pause, and the last one with both hands
     dip = function(a) return beat(a) and (a - 0.3) * 7 % 1 < 0.5 and 2 or spring(a - 2.95, 10) end,
     pose = function(P, a)
@@ -313,6 +394,10 @@ return function(K)
     end })
 
   ---------------------------------------------------------- on his back
+  --- @action cycle
+  --- @en Rides a bicycle in the air, faster and faster, until it is out of breath. | On its back: partly, cloudy, fog, night
+  --- @zh 在空中蹬自行车，越蹬越快，最后累得直喘。 | 四脚朝天时：多云、阴、雾、夜晚
+  --- @film partly
   new("cycle", 4.6, QUIET, {}, { poses = BELLY,                          -- rides a bicycle in the air, faster and faster, until he is out of breath
     pose = function(P, a)
       if a > 0.2 and a < 3.1 then P.walk = 0.3 * a + 0.3 * a * a; P.dx = a > 2 and floor(a * 18) % 2 * 2 or 0; P.lx, P.ly, P.eye = 0, -2, a > 1.9 and "x" or "open"
@@ -325,6 +410,10 @@ return function(K)
       elseif a > 3.2 and a < 4.2 then local q = a - 3.2; for k = 0, 2 do R(B.L - 24 - q * 20 - k * 8, TOP - 26 - q * 8 - k * 3, 6 - k, 6 - k, SOFT) end end
     end })
 
+  --- @action turtle
+  --- @en Wants to turn over, gets as far as its side and falls back, on one side and then the other. | On its back: partly, cloudy, fog, night; less often
+  --- @zh 想翻身，翻到一半又倒回去；换一边，还是差一点。 | 四脚朝天时：多云、阴、雾、夜晚，次数较少
+  --- @film partly
   new("turtle", 5, SOME, { "head" }, { poses = BELLY,                    -- wants to turn over, gets as far as his side, falls back. The other side, nearly! Oh well
     pose = function(P, a)
       local one, two = a > 0.9 and a < 1.5, a > 2.3 and a < 3.4
@@ -341,6 +430,10 @@ return function(K)
     end })
 
   ---------------------------------------------------------- with his back to you
+  --- @action caught
+  --- @en Looks round on the sly, finds you watching, and turns back at once, whistling. | With its back to you: partly, cloudy, fog, night
+  --- @zh 偷偷回头，发现你正看着，赶紧转回去吹口哨。 | 背对你时：多云、阴、雾、夜晚
+  --- @film partly
   new("caught", 4.6, QUIET, {}, { poses = BACK,                          -- looks round on the sly, you are watching, and he has never been so interested in the sky
     pose = function(P, a)
       P.turn = 1 - 0.34 * span(a, 0.3, 1, 1.9, 2.02) - 0.34 * span(a, 1.15, 1.4, 1.9, 2.02)
@@ -353,6 +446,10 @@ return function(K)
       for k = 0, 1 do local q = (a - 2.5 - k * 0.7) / 1.2; if q > 0 and q < 1 then props.note(B.L - 30 - q * 22, B.top + 8 - q * 40, k == 0 and MINT or GOLD, k == 1) end end      -- whistling
     end })
 
+  --- @action wiggle
+  --- @en Wiggles its bottom and thinks nobody can see. | With its back to you: partly, cloudy, fog, night; less often
+  --- @zh 扭扭屁股，以为没人看见。 | 背对你时：多云、阴、雾、夜晚，次数较少
+  --- @film partly
   new("wiggle", 3.4, SOME, {}, { poses = BACK,                           -- wiggles his bottom, and thinks nobody sees it
     pose = function(P, a)
       if a < 0.3 or a > 3 then return end

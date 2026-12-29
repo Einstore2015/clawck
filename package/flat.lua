@@ -120,6 +120,11 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   -- ACTS: on top of the clock, by the names that progress.lua and sleepy.lua give them. ALERTS: the clock sinks and he walks up close, all in the colour c.
   local ALERT_X = 116
   local ACTS = {
+    --- @section messages
+    --- @action mood.thinking
+    --- @en A thought bubble appears. | Claude is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark
+    --- @zh 头上冒出思考气泡。 | Claude 在思考，或在等模型。气泡、灯泡、THINK 三种，每次提问换下一种
+    --- @film partly
     thinking = {                                           -- a bubble with three dots that bounce
       pose = function(t) return { x = 214, eye = blink(t), lx = 4, ly = -4, ar = -10 + sin(t * 2) * 3, rx2 = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 } end,
       front = function(t, B)
@@ -133,15 +138,27 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     working = moves.work.pen,
   }
   local ALERTS = {
+    --- @action mood.waiting
+    --- @en The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark. | Claude needs your approval or an answer
+    --- @zh 时钟沉下去，它走到前面挥手。Claude 提问时，感叹号换成问号。 | 等你确认或回答
+    --- @film partly:4
     waiting = { c = C.GOLD, pose = function(t)             -- two jumps every 1.8 seconds, and he waves all the time
       local c = t % 1.8
       return { x = ALERT_X, up = c < 0.6 and 18 * abs(sin(c / 0.3 * PI)) or 0, ar = floor(t * 6) % 2 == 1 and -34 or -22, rx2 = 2, lx = 4, ly = -2, eye = blink(t) }
     end },
+    --- @action mood.done
+    --- @en Jumps with its arms up under falling confetti. | Done in 1 to 20 minutes, or nobody knows how long it took
+    --- @zh 举手蹦跳，撒彩纸。 | 1～20 分钟完成，或不知道用了多久
+    --- @film partly:5
     done = { c = C.MINT, pose = function(t)                -- jumps for joy
       local c = t % 0.9 / 0.9
       local u = c < 0.75 and 4 * (c / 0.75) * (1 - c / 0.75) or 0
       return { x = ALERT_X, up = u * 34, al = u > 0.05 and -34 or -10, ar = u > 0.05 and -34 or -10, eye = "happy", sq = c > 0.75 and 6 or 0 }
     end },
+    --- @action mood.error
+    --- @en Lies flat with crossed-out eyes. | Error
+    --- @zh 趴在地上，眼睛变成叉。 | 出错
+    --- @film partly:4
     error = { c = C.RED, pose = function(t)                -- slumped, with a twitch now and then
       return { x = ALERT_X, eye = "x", duck = 8, sq = 10 + sin(t * 3) * 3, al = 12, ar = 12, dx = t % 1.2 < 0.3 and floor(t * 24) % 2 * 6 - 3 or 0 }
     end },
@@ -151,6 +168,11 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
 
   ------------------------------------------------------------ for main.lua
   H.playing, H.recent = director.playing, director.recent
+  --- @section touch
+  --- @action pet
+  --- @en Bounces happily, with hearts. | Press Up or Down
+  --- @zh 开心地蹦，冒出爱心。 | 按上或下
+  --- @film partly
   function H.pet(t) S.petted_until = t + 1.6 end
   -- Preview by name: a story at once, a resting pose at once, a gesture as soon as he is free, or a hop the next time the minute turns.
   function H.play(name, t)
@@ -405,6 +427,10 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   end
 
   -- F.tilt is 0 when level, and 4 at most. He leans into it, slides downhill once it gets steep, and walks back when it is level again.
+  --- @action tilt
+  --- @en Leans and slides downhill, then walks back once level. | Tilt the device
+  --- @zh 歪着身子滑下去，放平后走回来。 | 倾斜设备
+  --- @film partly
   local function slide(P)
     local STEEP = 1.2
     local SLIDE_L, SLIDE_R = 92, 228                       -- as far as he slides before he bumps into the edge

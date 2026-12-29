@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
-"""Refresh the data inside docs/gallery.html.
+"""Refresh the catalogs in docs/ and the data inside docs/gallery.html.
 
 usage: tools/build_gallery.py [--check | --single [FILE]]
-  --check   change nothing, and fail if the page is out of date or a document shows a film that sim/gallery.sh does not make
+  --check   change nothing. Fails with 1 if something is wrong, such as a document that shows a film nobody makes,
+            and with 3 if all is well and only the catalogs or the page are behind the code
   --single  also write a copy with every film inside, one file to show or send -> dist/clawd-cubic-gallery.html, or FILE
-The actions come from the tables in docs/actions.md and docs/actions.zh-CN.md, their films in docs/media and the sky
-each was filmed under from sim/gallery.sh, and the pixel letters from package/font/f12.bin. The dates of the festivals and their icons
+The actions and the skies they are filmed under come from the comments above them, see tools/build_catalog.py, their films from docs/media,
+and the pixel letters from package/font/f12.bin. The dates of the festivals and their icons
 come from the app itself, run by sim/calendar.lua. The page has no other copy of any of it.
 """
 import argparse, base64, json, pathlib, re, struct, subprocess, sys, tempfile
+sys.dont_write_bytecode = True
+import build_catalog
 root = pathlib.Path(__file__).resolve().parent.parent
 page = root / "docs/gallery.html"
-SHOW = {"stand": "partly", "sit": "rain", "late": "cloudy"}     # filmed under several skies: the one the gallery shows
 LEFT = {"easter"}                                               # the icon of a festival is what stands right of the clock, for these what stands left
 cli = argparse.ArgumentParser(description="Refresh the data inside docs/gallery.html.")
 mode = cli.add_mutually_exclusive_group()
-mode.add_argument("--check", action="store_true", help="change nothing, and fail if the page is out of date")
+mode.add_argument("--check", action="store_true", help="change nothing, and fail with 1 if something is wrong, with 3 if the catalogs or the page are only behind the code")
 mode.add_argument("--single", nargs="?", type=pathlib.Path, const=root / "dist/clawd-cubic-gallery.html", metavar="FILE", help="also write a copy with every film inside (default: dist/clawd-cubic-gallery.html)")
 args = cli.parse_args()
 
 
-def catalog(path):
+def catalog(text):
     """[(heading, last column, [(name, text, when)])] for every table of actions."""
     out, heading = [], None
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         if line.startswith("## "): heading = line[3:].strip()
         if not line.startswith("| "): continue
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
@@ -78,33 +80,19 @@ def festivals():
 
 
 html = page.read_text(encoding="utf-8")
-en, zh = catalog(root / "docs/actions.md"), catalog(root / "docs/actions.zh-CN.md")
-names = lambda c: [[f[0] for f in s[2]] for s in c]
-if names(en) != names(zh): sys.exit("docs/actions.md and docs/actions.zh-CN.md list different actions")
-
-skies = {}                                      # as films.sh names them: a name filmed under several skies gets the sky in its file name
-script = (root / "sim/gallery.sh").read_text() + "\n"
-takes = re.findall(r"(?<=\s)([a-z.]+):([a-z]+)(?::\d+)?(?=\s)", script)
-for name, sky in takes: skies[name if [t[0] for t in takes].count(name) == 1 else f"{name}_{sky}"] = sky
-dated, sky = re.search(r"^for f in (.*?); do .* stand:([a-z]+)", script, re.M).groups()      # the festivals, name:date
-for name in re.findall(r"([a-z]+):[\d-]+", dated): skies[f"{name}_stand"] = sky
+actions = build_catalog.read()
+texts = build_catalog.render(actions)
+en, zh = catalog(texts["en"]), catalog(texts["zh"])
+skies, show = build_catalog.films(actions)
 
 # The GIFs are not in git, so a fresh clone has none of them. What counts is that they would be made.
 for path in [*root.glob("README*.md"), *root.glob("docs/*.md")]:
     unknown = sorted(set(re.findall(r"media/([\w.]+)\.gif", path.read_text(encoding="utf-8"))) - set(skies))
-    if unknown: sys.exit(f"{path.relative_to(root)} shows films that sim/gallery.sh does not make: {', '.join(unknown)}")
-
-
-def film(name):
-    """The film of an action: its own name, with a sky if there are several, <festival>_stand for a festival, or stand_<scene> for a scene."""
-    f = f"{name}_{SHOW[name]}" if name in SHOW else next((f for f in (name, f"{name}_stand") if f in skies), f"stand_{name}")
-    if f not in skies: sys.exit(f"sim/gallery.sh does not film {name}, or films it under several skies and SHOW in {pathlib.Path(__file__).name} does not say which to use")
-    return f
-
+    if unknown: sys.exit(f"{path.relative_to(root)} shows films that no action has in its @film: {', '.join(unknown)}")
 
 sections, chars = [], {chr(c) for c in range(0x20, 0x7F)}
 for a, b in zip(en, zh):
-    items = [{"name": f[0], "film": film(f[0]), "sky": skies[film(f[0])], "text": [f[1], g[1]], "when": [f[2], g[2]]} for f, g in zip(a[2], b[2])]
+    items = [{"name": f[0], "film": show[f[0]], "sky": skies[show[f[0]]], "text": [f[1], g[1]], "when": [f[2], g[2]]} for f, g in zip(a[2], b[2])]
     sections.append({"key": a[0], "title": [a[0], b[0]], "col": [a[1], b[1]], "items": items})
     chars |= set(a[0] + b[0])
 for pair in re.findall(r'px: \["(.*?)", "(.*?)"\]', html): chars |= set("".join(pair))
@@ -113,7 +101,7 @@ dump = lambda v: json.dumps(v, ensure_ascii=False).replace("</", "<\\/")
 lines = [dump({k: v for k, v in s.items() if k != "items"})[:-1] + ', "items": [\n' + ",\n".join(map(dump, s["items"])) + "]}" for s in sections]
 years, hats, icons = festivals()
 listed = {f["name"] for s in sections for f in s["items"]}
-if set(icons) - listed: sys.exit(f"docs/actions.md does not list {', '.join(sorted(set(icons) - listed))}")
+if set(icons) - listed: sys.exit(f"no --- @action comment for the festivals {', '.join(sorted(set(icons) - listed))}")
 rows = lambda v: "{\n" + ",\n".join(f"{dump(k)}: {dump(x)}" for k, x in v.items()) + "}"
 data = '{"sections": [\n' + ",\n".join(lines) + '],\n"years": ' + rows(years) + ',\n"icons": ' + rows(icons) + ',\n"hats": ' + rows(hats) + ',\n"font": ' + dump(font(chars)) + "}"
 new, n = re.subn(r'(<script type="application/json" id="data">).*?(</script>)', lambda m: m[1] + data + m[2], html, flags=re.S)
@@ -121,9 +109,12 @@ assert n == 1, "the data block is gone"
 count = sum(len(s["items"]) for s in sections)
 missing = [f["film"] for s in sections for f in s["items"] if not (root / f"docs/media/{f['film']}.gif").is_file()]
 note = f" ({len(missing)} GIFs not generated locally)" if missing else ""
-if new == html: print(f"docs/gallery.html is up to date, {count} films{note}")
-elif args.check: sys.exit("docs/gallery.html is out of date, run tools/build_gallery.py")
-else: page.write_text(new, encoding="utf-8"); print(f"docs/gallery.html updated, {count} films{note}")
+behind = [str(p.relative_to(root)) for p, text in [*((build_catalog.DOCS[k], t) for k, t in texts.items()), (page, new)] if p.read_text(encoding="utf-8") != text]
+if not behind: print(f"the catalogs and docs/gallery.html are up to date, {count} films{note}")
+elif args.check: print(f"behind the code: {', '.join(behind)}. Fine in a pull request; whoever merges it runs sim/gallery.sh"); sys.exit(3)
+else:
+    build_catalog.write(texts); page.write_text(new, encoding="utf-8")
+    print(f"updated {', '.join(behind)}, {count} films{note}")
 
 if args.single:
     out = args.single.resolve()

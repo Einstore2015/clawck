@@ -66,6 +66,11 @@ return function(K, props)
   local function cup(x, y) R(x, y, 18, 16, MINT); R(x + 18, y + 4, 4, 8, MINT); R(x, y, 18, 2, WHITE); R(x, y + 14, 18, 2, BLUE) end
   local GRAB = 1.6
 
+  --- @section timed
+  --- @action lunch
+  --- @en Sits down with three rice balls and has a leisurely lunch. | 12:00 to 12:20
+  --- @zh 坐下来，摆开三个饭团，慢慢吃。 | 12:00～12:20
+  --- @film partly:10
   stays[#stays + 1] = { name = "lunch", low = 8, high = 20, hat = true,
     at = function(now) if now.hour == 12 and now.min < 20 then minute = now.min; local left = 19 * 60 + 46 - now.min * 60 - now.sec; return left > -2 and left end end,
     begin = function() eaten = 0 end,
@@ -85,8 +90,17 @@ return function(K, props)
     stay = { name = "stay", hops = true, pose = function(_, t) return lunching(t, eaten % 3 + 1) end, front = function(_, B) plate(2 - eaten // 3, 0); hand(B, eaten % 3 + 1, 0) end },
     again = { name = "again", dur = 0.5, pose = function(a, t) local P = lunching(t, eaten % 3 + 1); P.up = 14 * arc(a, 0, 0.5); return P end, front = function(_, B) plate(2 - eaten // 3, 0); hand(B, eaten % 3 + 1, 0) end },
     parts = {
+      --- @section stays
+      --- @action lunch.bite
+      --- @en Takes a bite and chews. | 6 times, spread over the lunch
+      --- @zh 咬一口，嚼一嚼。 | 6 次，分散在整顿饭里
+      --- @film partly
       { name = "bite", dur = 4.4, weight = 4, rest = 30, when = function() return eaten % 3 < 2 and eaten < goal() end, done = function() eaten = eaten + 1 end, set = function() eaten = 0 end,
         pose = nibble, front = function(a, B) plate(2 - eaten // 3, 0); nibbled(a, B) end },
+      --- @action lunch.gulp
+      --- @en Stuffs the rest into its cheeks and takes the next rice ball from the plate. | Twice
+      --- @zh 把剩下的全塞进腮帮子，再从盘里拿下一个。 | 2 次
+      --- @film partly
       { name = "gulp", dur = 5.6, weight = 4, rest = 30, when = function() return eaten % 3 == 2 and eaten < goal() end, done = function() eaten = eaten + 1 end, set = function() eaten = 2 end,
         pose = function(a, t)
           if a < 2.9 then return gobble(lunching(t, 3), a) end
@@ -99,6 +113,10 @@ return function(K, props)
           plate(a < 3.3 and n or n - 1, 0)
           if a < 2.9 then gobbled(a, B) elseif a >= 3.3 then fetched(a - 2.9, B, n) end
         end },
+      --- @action lunch.tea
+      --- @en Takes a sip of hot tea and sighs. | Now and then
+      --- @zh 喝口热茶，舒服地叹口气。 | 偶尔
+      --- @film partly
       { name = "tea", dur = 6, weight = 1.2, rest = 100,
         back = function(a) if a < 0.5 or a > 5.5 then cup(lerp(226, 266, a < 0.5 and sm(a, 0.1, 0.5) or 1 - sm(a, 5.5, 5.9)), 94) end end,      -- from behind him
         pose = function(a, t)
@@ -115,6 +133,10 @@ return function(K, props)
           end
           for k = 0, 2 do local q = (a - 3.5 - k * 0.12) / 0.9; if q > 0 and q < 1 then R(B.cx + 14 + q * 22 + k * 4, B.ey + 20 - q * 26 - k * 4, 8 - k * 2, 8 - k * 2, SOFT) end end      -- aah
         end },
+      --- @action lunch.offer
+      --- @en Holds the rice ball out to you, thinks again, and hugs it. | Less often
+      --- @zh 把饭团递给你，想了想，又抱回去了。 | 较少
+      --- @film partly
       { name = "offer", dur = 5.6, weight = 0.8, rest = 200,             -- some for you? On second thoughts
         pose = function(a, t)
           local n = eaten % 3 + 1
@@ -130,6 +152,10 @@ return function(K, props)
           if q > 0.5 then art(RICE[n], B.cx - 24, B.ey + 16 + floor(a * 2.5) % 2 * 2, 6, WHITE, SOOT) else hand(B, n, h * 0.8) end      -- held out to you, so it is bigger
           if a > 2.3 and a < 3 then sweat(B, a) end
         end },
+      --- @action lunch.daze
+      --- @en Stares into space until a grain of rice drops. | Now and then
+      --- @zh 望着天发呆，直到掉了一粒米。 | 偶尔
+      --- @film partly
       { name = "daze", dur = 7.6, weight = 1, rest = 150,                -- miles away, until something drops
         pose = function(a, t)
           local P, q = lunching(t, eaten % 3 + 1), span(a, 0.2, 0.9, 5, 5.15)
@@ -142,6 +168,10 @@ return function(K, props)
           if a > 4.5 and a < 5.5 then local q = a - 4.5; R(B.L - 34, q < 0.45 and TOP - 24 + q * q * 118 or TOP - 4 - 40 * (q - 0.45) * (1 - q), 4, 4, WHITE) end
         end },
     },
+    --- @action lunch.last
+    --- @en Finishes everything, then finds one last grain on its cheek. | 12:19:46
+    --- @zh 全部吃完，发现脸上还粘着一粒米。 | 12:19:46
+    --- @film partly
     last = { name = "last", dur = 6.6, set = function() eaten = 8 end,      -- the last mouthful, and one more grain
       pose = function(a, t)
         if a < 2.8 then return gobble(lunching(t, 3), a) end
@@ -166,6 +196,11 @@ return function(K, props)
   local SHEEP = shape("01111000 11111122 11111122 11111100 01111000 02002000")
   local function dozy(t) return kit.dozy(t, HOME) end
   local function capped(t, B, dy, f) K.nightcap(B.L, B.top + (dy or 0), f or sin(t * 1.4) > 0 and 2 or 0) end
+  --- @section timed
+  --- @action bedtime
+  --- @en Yawns, tosses its nightcap up and catches it on its head, then sits there getting sleepier. | 22:50 to 23:00
+  --- @zh 打个大哈欠，把睡帽抛起来用头接住，然后坐着越来越困。 | 22:50～23:00
+  --- @film night:11
   stays[#stays + 1] = { name = "bedtime", low = 10, high = 24, drowsy = true,      -- if there is work he takes his cap along, see sleepy.lua
     at = function(now) if now.hour == 22 and now.min >= 50 then local left = 59 * 60 + 48 - now.min * 60 - now.sec; return left > -2 and left end end,
     first = { name = "first", dur = 7.4,                                 -- out comes the nightcap
@@ -184,7 +219,16 @@ return function(K, props)
     stay = { name = "stay", hops = true, pose = function(_, t) return dozy(t) end, front = function(_, B, _, t) capped(t, B) end },
     again = { name = "again", dur = 0.5, pose = function(a, t) local P = dozy(t); P.up = 14 * arc(a, 0, 0.5); return P end, front = function(_, B, _, t) capped(t, B) end },
     parts = {
+      --- @section stays
+      --- @action bedtime.yawn
+      --- @en Yawns. | Now and then
+      --- @zh 打哈欠。 | 偶尔
+      --- @film night
       { name = "yawn", dur = 3.6, rest = 120, pose = function(a, t) local P = dozy(t); yawning(P, a, 0.3); return P end, front = function(a, B, _, t) capped(t, B); gape(a, B, 0.4) end },
+      --- @action bedtime.nod
+      --- @en Nods off, nearly tips over, and wakes with a start. | More often
+      --- @zh 点着头睡过去，差点歪倒，一下惊醒。 | 较常见
+      --- @film night
       { name = "nod", dur = 7.6, weight = 1.5, rest = 90,                -- off he goes, and nearly over the edge
         pose = function(a, t)
           local P, q = dozy(t), sm(a, 1, 4.3)
@@ -199,6 +243,10 @@ return function(K, props)
           if a > 1.8 and a < 4.3 then zzz(a, B) end
           if a > 4.45 and a < 5.1 then bang(B.L - 14, B.top + 4, GOLD) end
         end },
+      --- @action bedtime.slip
+      --- @en The nightcap slides over its eyes, and it pushes it back up. | Less often
+      --- @zh 睡帽滑下来盖住眼睛，再推回去。 | 较少
+      --- @film night
       { name = "slip", dur = 5.6, weight = 0.8, rest = 200,              -- who turned off the light?
         pose = function(a, t)
           local P, w = dozy(t), span(a, 1.7, 1.9, 3.1, 3.3)
@@ -209,6 +257,10 @@ return function(K, props)
           return P
         end,
         front = function(a, B, _, t) capped(t, B, 16 * sm(a, 0.4, 0.6) + 18 * sm(a, 1.2, 1.4) - 34 * sm(a, 3.1, 3.3)) end },
+      --- @action bedtime.sheep
+      --- @en Counts sheep. The third one does it. | Less often
+      --- @zh 数羊，数到第三只就睡着了。 | 较少
+      --- @film night
       { name = "sheep", dur = 8.4, weight = 0.8, rest = 260,             -- the third one does it
         back = function(a)
           for k = 0, 2 do
@@ -225,6 +277,10 @@ return function(K, props)
         end,
         front = function(a, B, _, t) capped(t, B); if a > 6 and a < 7.6 then zzz(a, B) end end },
     },
+    --- @action bedtime.last
+    --- @en Yawns once more and falls asleep, just in time for 23:00. | 22:59:48
+    --- @zh 再打一个哈欠，睡着，正好 23:00。 | 22:59:48
+    --- @film night:16
     last = { name = "last", dur = 14, asleep = 9.9,                      -- twelve seconds to go
       pose = function(a, t)
         if a >= 9.9 then return K.sleep.pose(t) end

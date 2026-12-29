@@ -8,10 +8,15 @@ local function post(p, b) return SIM.json("POST", p, b) end
 local function show(kind, name, mood) return post("/api/show", { preview = { hour = 14, kind = kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
 eq(show("clear", "nope").ok, false, "unknown story")
 local own = { clear = "sunspot", partly = "plane", cloudy = "doze", fog = "torch", drizzle = "catch", rain = "boat", storm = "zap", snow = "snowman" }
+local names, taken = {}, {}; for _, mine in pairs(own) do taken[mine] = true end      -- every story; those in own have their turn below
+for _, s in ipairs((SIM.acts("skits"))) do if not taken[s.name] then names[#names + 1] = s.name end end
+assert(#names > 20, "stories found")
 for kind, mine in pairs(own) do
-  for _, name in ipairs({ mine, "kite", "lolly", "firefly", "vacuum", "cookie", "flower", "gum", "peek", "box", "dance", "ball", "peephole", "breath", "magic", "mime", "lens", "bubble", "tap", "snowball", "static", "flag", "egg" }) do
+  names[#names + 1] = mine
+  for _, name in ipairs(names) do
     eq(show(kind, name).ok, true, name); SIM.run(1500); eq(st().skit, name, "playing"); SIM.run(9000); eq(st().skit, nil, name .. " ends")
   end
+  names[#names] = nil
 end
 -- the ones that play with the glass leave the time alone: once under way, nothing but a few sparks touches the digits
 do

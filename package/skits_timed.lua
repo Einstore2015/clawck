@@ -24,6 +24,11 @@ return function(K, props)
     end
   end
   local HIT = 1.4
+  --- @section timed
+  --- @action chime
+  --- @en Taps the hour with a mallet. The digits give a little and notes float up. | On the hour, 8:00 to 22:00, except for lunch and the end of the workday
+  --- @zh 用小木槌敲一下小时，数字微微一沉，飘出几个音符。 | 8 点到 22 点的整点，午饭和下班除外
+  --- @film partly
   timed[#timed + 1] = { name = "chime", dur = 4.4, 
     at = function(now) return now.min == 0 and now.hour >= 8 and now.hour <= 22 and now.hour ~= 12 and not (now.hour == 18 and weekday(now)) end,      -- lunch and offwork have those
     digits = function(a) return { spring(a - HIT - 0.1, 6), spring(a - HIT, 12) } end,
@@ -49,6 +54,10 @@ return function(K, props)
   ------------------------------------------------------------ timed: four of a kind, 11:11 and 22:22
   local COUNT = { 0.4, HOME, 0.7, 226, 1.2, 226, 1.6, 190, 2.1, 190, 2.6, 124, 3.1, 124, 3.4, 94 }
   local NOD, LAND = { 3.5, 2.7, 1.7, 0.8 }, { 5.5, 5.5, 6.2, 6.2 }                                           -- when he gets to each digit; when he comes down on it
+  --- @action twin
+  --- @en Counts the digits with a nod for each, finds all four the same, and hops back over them in delight. | 11:11 and 22:22
+  --- @zh 逐个点头数数字，发现四个全一样，高兴得从数字上蹦回来。 | 11:11、22:22
+  --- @film partly
   timed[#timed + 1] = { name = "twin", dur = 7.8, at = function(now) return now.min == now.hour and now.hour % 11 == 0 and now.hour > 0 end,
     digits = function(a)
       local dip, gold = {}, {}
@@ -78,6 +87,10 @@ return function(K, props)
   ------------------------------------------------------------ timed: the end of the workday
   local function ten(now, h) return now.hour == h and now.min < 10 and (now.sec < 46 or "soon") end      -- ten minutes for it, but not across the minute
   local ENTER, SLAM, TOSS = 2.5, 3.3, 3.9
+  --- @action offwork
+  --- @en Hits Enter, slams the laptop shut and throws it over its shoulder, then hops and whistles. | 18:00 to 18:10, Monday to Friday
+  --- @zh 敲下回车，啪地合上电脑，往肩后一扔，蹦两下，吹起口哨。 | 18:00～18:10，周一到周五
+  --- @film partly
   timed[#timed + 1] = { name = "offwork", dur = 8.4, at = function(now) return weekday(now) and ten(now, 18) end,
     digits = function(a) local q = spring(a - SLAM, 10); return { 0, 0, q, q } end,
     back = function(a)                                                   -- over his shoulder
@@ -117,6 +130,10 @@ return function(K, props)
 
   ------------------------------------------------------------ timed: good morning, from the pose the night left him in
   local OFF, HAND = 3.9, 4.75                                            -- the cap leaves his head, and lands in his hand
+  --- @action wakeup
+  --- @en Opens one eye, shuts it again, then gets up after all: off with the nightcap, a long stretch and two hops. | 7:00, if it was asleep
+  --- @zh 睁开一只眼，又闭上，最后还是起来了：摘掉睡帽，伸个大懒腰，蹦两下。 | 7:00，前提是它在睡觉
+  --- @film partly
   timed[#timed + 1] = { name = "wakeup", dur = 9.2, at = function(now) return now.hour == 7 and now.min == 0 and now.sec < 2 and not now.up end,      -- up: work had him out of bed, see sleepy.lua
     back = function(a) if a >= HAND and a < 5.4 then local q = sm(a, 4.95, 5.35); K.nightcap(lerp(HOME - 124, HOME - 44, q), 100 - 8 * arc(a, HAND, 5) + 6 * q, 0) end end,
     pose = function(a, t)
@@ -158,6 +175,10 @@ return function(K, props)
     local q = span(a, s, s + 0.15, e, e + 0.35)
     if q > 0 then for k = 0, 9 do local y = 40 + k * 9; R(x - 2 + sin(a * 14 + k * 0.9) * 6 * q, y, 6, 9, (k + floor(a * 10)) % 3 == 0 and WHITE or k % 2 == 0 and CYAN or C.BLUE) end end
   end
+  --- @action platform
+  --- @en A sign comes down: 9¾. Clawd shuts its eyes, runs at the invisible wall with a luggage trolley, goes straight through, and comes back in on the other side. | 9:45 and 21:45, a quarter to ten: 9¾ o'clock
+  --- @zh 降下一块“9¾”站牌。它闭上眼，推着行李车冲向那堵看不见的墙，直接穿了过去，从画面另一边出来。 | 9:45、21:45，也就是 9¾ 点
+  --- @film partly
   timed[#timed + 1] = { name = "platform", dur = 9.6, nosky = true, at = function(now) return now.hour % 12 == 9 and now.min == 45 end,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), sq = breathe(a) }

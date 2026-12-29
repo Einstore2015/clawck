@@ -60,6 +60,11 @@ return function(K)
     local n = min(plan[2], 20)
     return plan[2] > 20 and plan[1] * 20 // plan[2] or plan[1], n
   end
+  --- @section progress
+  --- @action work.wall
+  --- @en A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | Claude has a plan
+  --- @zh 时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。 | Claude 有计划
+  --- @film partly
   local function draw_wall(t, sink)
     local plan = wall.plan
     local n, all = bricks(plan)
@@ -82,6 +87,10 @@ return function(K)
       if q == 1 then cut(38, y, 8, 8, C.GOLD); cut(46, y + s, 8, 8, C.GOLD); cut(46, y + s + 6, 8, 2, C.AMBER) end
     end
   end
+  --- @action work.cups
+  --- @en Coffee mugs pile up right of the clock. | After 2, 5, 10, 15, 20 and 30 minutes
+  --- @zh 时钟右边的咖啡杯越摞越高。 | 第 2、5、10、15、20、30 分钟
+  --- @film partly
   local function draw_cups(t, sink)
     for i = 1, cups.n do
       local x, y = 278 + (cups.n > 3 and sin(t * 1.7) * (i - 1) * 0.8 or 0), BOT - i * 14 + 2 + sink - above(cups, t, i)
@@ -107,6 +116,10 @@ return function(K)
   end
 
   ------------------------------------------------------------ how he takes it
+  --- @action work.tired
+  --- @en Can hardly keep its eyes open, nods off and starts up again. | From 10 to 20 minutes
+  --- @zh 眼皮打架，睡过去又惊醒。 | 10～20 分钟
+  --- @film partly:8
   function M.pose(P, t, w)
     local m, c = w.turn or 0, t % 7
     if t > wall.at + FALL and t < wall.at + FALL + 1 and wall.q == 1 then P.eye, P.lx, P.ly = "happy", -8, 2; P.sq = (P.sq or 0) + 8 * arc(t - wall.at - FALL, 0, 0.3)      -- one more step done
@@ -116,6 +129,10 @@ return function(K)
       elseif c < 6 then P.eye = "wide"; P.up = (P.up or 0) + 10 * arc(c, 5.4, 5.7) end
     end
   end
+  --- @action work.band
+  --- @en Has tied on a headband and is wide awake. | After 20 minutes
+  --- @zh 绑上头带，又精神了。 | 20 分钟以上
+  --- @film partly:4
   function M.band(B, t, w)
     if (w.turn or 0) < BAND then return end
     local y, s = B.top + 6, sin(t * 4) > 0 and 2 or 0
@@ -124,6 +141,10 @@ return function(K)
   end
 
   ------------------------------------------------------------ sub-agents
+  --- @action work.crew
+  --- @en Small Clawds drop in, up to three, and carry bricks if there is a wall. They float along when Clawd surfs. | One for each sub-agent
+  --- @zh 天上掉下几只小 Clawd，最多三只。有墙时帮忙搬砖，冲浪时跟着漂。 | 每个分身一只
+  --- @film partly
   local crew = {}
   -- sea(t, x): how high the water stands, when he surfs
   function M.crew(t, n, plan, sea)
@@ -180,6 +201,11 @@ return function(K)
   end
   M.acts = {
     -- Thinking, two: the light goes on over his head, and he is delighted, but it was not that good an idea.
+    --- @section messages
+    --- @action mood.bulb
+    --- @en A bulb flickers over its head and lights up. Clawd is delighted, until it goes out again. | The same
+    --- @zh 头上的灯泡闪几下，亮了，高兴地举手。没多久又灭了，还得接着想。 | 同上
+    --- @film partly:8
     bulb = { own = true,
       pose = function(a)
         local c = a % 8
@@ -204,6 +230,10 @@ return function(K)
         if c > 6.2 and c < 7.2 then for k = 0, 1 do local q = c - 6.2 - k * 0.2; if q > 0 then R(x + 6 + k * 8 + sin(q * 8) * 2, y - 4 - q * 10, 6 - q * 4, 6 - q * 4, C.SOFT) end end end      -- it has gone out
       end },
     -- Three: he paces up and down under the word. Star, word and dots after clawd-400 by khiqwq, no. 190.
+    --- @action mood.spark
+    --- @en Paces up and down under the word THINK, with a twinkling star and dots that come and go. | The same; not on a festival's big day, when it wears a hat
+    --- @zh 在 THINK 下面来回踱步，旁边的小星星一闪一闪，省略号循环变长。 | 同上；节日当天戴着帽子时不演
+    --- @film partly:6
     spark = { own = true, still = true, bare = true,
       pose = function(a)
         local c = a % 6
@@ -218,6 +248,10 @@ return function(K)
         for k = 0, floor(a * 2.5) % 4 - 1 do R(x + k * 8, y + 16, 4, 4, C.SKIN) end
         for k = 0, 5 do local p = (a * 0.35 + k * 0.29) % 1; if p < 0.85 then R(150 + k * 22 + sin(a + k * 2) * 4, 56 - p * 10 + k % 2 * 4, 2, 2, ({ C.CYAN, C.PINK, C.MINT })[k % 3 + 1]) end end
       end },
+    --- @action mood.compact
+    --- @en Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | Claude is compacting its memory
+    --- @zh 纸页从脑袋里飞进箱子，跳上去踩扁，拉上拉链，剩下一个小方块，再放回脑袋里。 | Claude 在整理记忆（压缩上下文）
+    --- @film partly:9
     compact = { own = true, still = true, bare = true,
       pose = function(a)
         local c = a % LOOP
@@ -275,6 +309,10 @@ return function(K)
         burst(206, TOP - 10, c, ZIP, C.GOLD); burst(B.cx, B.top - 8, c, IN, C.GOLD)
       end },
     -- Waiting for the background, one: he dozes over the hourglass, tosses it onto his head and balances it until it has run out again.
+    --- @action mood.hourglass
+    --- @en Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | Claude is waiting for a background task; takes turns with the coffee
+    --- @zh 守着沙漏打瞌睡，漏完惊醒，把它抛起来用头顶住，摇摇晃晃直到又漏完。 | Claude 在等后台任务，和喝咖啡轮流出现
+    --- @film partly:9
     hourglass = { own = true, still = true,
       pose = function(a)
         local c = a % 9
@@ -306,6 +344,10 @@ return function(K)
         burst(206, TOP - 24, c, 3.2, C.GOLD)
       end },
     -- Two: a sip, then all of it at once, which is too much. The mug is empty, and a pot comes down from above.
+    --- @action mood.coffee
+    --- @en Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | Claude is waiting for a background task; takes turns with the hourglass
+    --- @zh 抿一口咖啡，再一口闷掉，激动得发抖。杯子只剩一滴，天上伸下来一个咖啡壶续杯。 | Claude 在等后台任务，和玩沙漏轮流出现
+    --- @film partly:10
     coffee = { own = true,
       pose = function(a)
         local c = a % 10
@@ -339,6 +381,10 @@ return function(K)
           R(px - 8, py + 8, 10, 4, C.STEEL); R(px, py, 28, 28, C.STEEL); R(px + 2, py + 10, 24, 14, C.WOOD); R(px + 4, py - 4, 20, 4, C.RED); R(px + 28, py + 4, 8, 4, C.RED); R(px + 32, py + 4, 4, 18, C.RED)
         end
       end },
+    --- @action mood.knock
+    --- @en Comes right up to the glass, knocks on it twice, looks whether you heard, and knocks again. | The same; takes turns with waving
+    --- @zh 凑到玻璃跟前，叩叩敲两下，停下来看你听见没有，再敲。 | 同上，和挥手轮流出现
+    --- @film partly:7
     knock = { own = true, alert = true, c = C.GOLD,                      -- waiting for you, the other way: right up to the glass, two knocks on it, and a look whether you heard
       pose = function(a)
         local c = (a - 0.5) % 3.2
@@ -364,6 +410,10 @@ return function(K)
           end
         end
       end },
+    --- @action mood.watch
+    --- @en Sits down and keeps an eye on its pocket watch, waving now and then. | Still waiting after 1 minute
+    --- @zh 坐下来看怀表，偶尔朝你挥挥手。 | 等了 1 分钟以上
+    --- @film partly
     watch = { own = true, alert = true, c = C.GOLD,                      -- waiting for a while: he sits down and looks at his watch
       pose = function(a)
         local c = a % 8
@@ -378,6 +428,10 @@ return function(K)
         for k = 1, 2 do R(x + 15 + sin(a * 0.1 + 2) * k * 3, y + 15 - cos(a * 0.1 + 2) * k * 3, 2, 2, C.RED) end
         R(x + 15, y + 15, 2, 2, 0)
       end },
+    --- @action mood.asleep
+    --- @en Has nodded off, but holds up the sign. It droops, and Clawd pulls it up again. | Still waiting after 5 minutes
+    --- @zh 睡着了，手里还举着牌子。牌子慢慢往下掉，又被它拽上去。 | 等了 5 分钟以上
+    --- @film partly:10
     asleep = { own = true, alert = true, c = C.GOLD, sign = true,        -- waiting for ages: asleep, but the sign stays up
       pose = function(a) local c = a % 9; return { x = 104, duck = 20, sq = c > 7.8 and 2 or 8 + sin(a * 1.4) * 4, al = 8, ar = -4, rx2 = 6, eye = c > 7.9 and c < 8.7 and "half" or "shut", lx = 6 } end,
       front = function(a, B, _, _, mark)
@@ -388,6 +442,10 @@ return function(K)
         art(m, B.R + 50 - m.w * 3, y + 6, 6, 0)
         for k = 0, 2 do local p = (a * 0.26 + k / 3) % 1; if p < 0.93 then art(ZED, B.L - 4 - p * 34, B.top - 8 - p * 60, p < 0.35 and 2 or p < 0.7 and 4 or 6, C.SOFT) end end
       end },
+    --- @action mood.nod
+    --- @en Nods twice and smiles. The clock stays where it is. | Done in under a minute
+    --- @zh 点两下头，笑一笑，时钟不动。 | 不到 1 分钟就完成
+    --- @film partly:4
     nod = { own = true,                                    -- a small thing done: no need to stop the clock for it
       pose = function(a)
         local q = arc(a, 0.35, 0.75) + arc(a, 0.85, 1.25)
@@ -396,6 +454,10 @@ return function(K)
       front = function(a, B)
         if a > 1 then local u = a < 1.1 and 2 or 4; art(MARK.done, B.L - 40 - 4.5 * u, B.top + 6 - 3 * u - (a > 1.1 and floor(a * 3) % 2 * 2 or 0), u, C.MINT) end
       end },
+    --- @action mood.beat
+    --- @en Jumps for joy until its legs give way, next to all the cups. | Done after 20 minutes or more
+    --- @zh 高兴得直蹦，然后腿一软瘫在地上，旁边是一摞杯子。 | 20 分钟以上才完成
+    --- @film partly:10
     beat = { own = true, alert = true, c = C.MINT,                       -- a long haul: he jumps for joy until his legs give way
       pose = function(a)
         if a < 2.7 then local c = a % 0.9 / 0.9; local u = c < 0.75 and 4 * (c / 0.75) * (1 - c / 0.75) or 0; return { x = 116, up = u * (34 - a * 8), al = u > 0.05 and -34 or -10, ar = u > 0.05 and -34 or -10, eye = a < 1.8 and "happy" or "half", sq = c > 0.75 and 6 or 0 } end
@@ -403,6 +465,10 @@ return function(K)
         return { x = 116, duck = 20 * q, sq = 24 * q + (a > 3.1 and sin(a * 5) * 4 or 0), al = -34 + 28 * q, ar = -34 + 28 * q, lx2 = 10 * q, rx2 = 10 * q, ly = -10 * q, eye = c > 3.6 and c < 4.4 and "half" or "shut", mouth = a > 3.1 and (sin(a * 5) > 0 and "o" or "flat") or nil }
       end,
       front = function(a, B) if a > 3 then for k = 0, 1 do local p = (a * 0.8 + k * 0.5) % 1; R(k == 0 and B.L - 8 - p * 12 or B.R + 4 + p * 12, B.top - 4 - 14 * sin(p * PI), 4, 6, C.CYAN) end end end },
+    --- @action mood.cancelled
+    --- @en Shrugs, shuts the laptop and walks off with it. | You stopped the turn
+    --- @zh 耸耸肩，合上电脑，夹着走了。 | 你中途取消
+    --- @film partly:6
     cancelled = { own = true, still = true,                -- called off: a shrug, then he packs up and leaves
       pose = function(a)
         local q, go = arc(a, 0.4, 1.7), max(0, a - 2.7)

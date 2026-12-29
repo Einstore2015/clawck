@@ -11,6 +11,11 @@ return function(K, props)
 
   ------------------------------------------------------------ any: a lift from the robot vacuum
   local VAC = { 0.4, -50, 2.4, 128, 2.9, HOME, 3.4, HOME, 5.2, 104, 5.5, 104, 7.1, HOME, 7.4, HOME, 8.6, 380 }
+  --- @section any
+  --- @action vacuum
+  --- @en Takes a ride on a robot vacuum, bumps into something, hops off and waves goodbye. | All
+  --- @zh 搭扫地机器人兜风，撞了一下，下车挥手告别。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "vacuum", dur = 8.8,
     pose = function(a)
       local x, go = track(a, VAC)
@@ -30,6 +35,10 @@ return function(K, props)
   local GUEST = { 0.5, -40, 2, 104, 5, 104, 5.3, 92, 6.2, 92, 7.8, -40 }
   local COOKIE = shape("0111110 1111211 1211111 1111111 1112111 1111121 0111110")
   local LEFT, RIGHT = shape("01110 11110 12110 11100 11110 11110 01110"), shape("00110 00211 01111 01111 00111 01121 00110")
+  --- @action cookie
+  --- @en Fights a bug over a cookie until it snaps, and each gets half. | All
+  --- @zh 和虫子抢饼干，饼干断成两半，一人一半。 | 全部
+  --- @film cloudy
   any[#any + 1] = { name = "cookie", dur = 8.4,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), lx = -4, al = 14, lx2 = 2, sq = breathe(a) }
@@ -55,6 +64,10 @@ return function(K, props)
     end }
 
   ------------------------------------------------------------ any: hay fever
+  --- @action flower
+  --- @en Waters a flower until it blooms, sniffs it, and sneezes off all the petals. | All
+  --- @zh 浇水浇出一朵花，凑近一闻，喷嚏把花瓣全打飞了。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "flower", dur = 8.6, nosky = true,
     pose = function(a)
       local P = { x = 200, eye = blink(a), lx = -6, sq = breathe(a) }
@@ -95,6 +108,10 @@ return function(K, props)
     end }
 
   ------------------------------------------------------------ any: bubble gum
+  --- @action gum
+  --- @en Blows a gum bubble big enough to lift it, until it pops all over its face. | All
+  --- @zh 泡泡糖越吹越大，带着它离地，然后破了糊一脸。 | 全部
+  --- @film cloudy
   any[#any + 1] = { name = "gum", dur = 7.6,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), sq = breathe(a), lx = 0 }
@@ -122,6 +139,10 @@ return function(K, props)
     end }
 
   ------------------------------------------------------------ any: hide and seek behind the clock
+  --- @action peek
+  --- @en Hides behind the clock, peeks out on both sides, then jumps out. | All
+  --- @zh 躲到时钟后面，左右探头，再突然跳出来。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "peek", dur = 7.6, behind = true,
     pose = function(a)
       if a < 0.6 then return { x = HOME, eye = "open", lx = a > 0.3 and 6 or -6 } end
@@ -136,6 +157,10 @@ return function(K, props)
 
   ------------------------------------------------------------ any: just a box
   local SNEAK = { 1.9, HOME, 3, 128, 4.3, 128, 5.4, HOME }
+  --- @action box
+  --- @en Gets covered by a cardboard box and sneaks around under it. | All
+  --- @zh 被纸箱扣住，顶着箱子偷偷挪过去，再挪回来。 | 全部
+  --- @film cloudy
   any[#any + 1] = { name = "box", dur = 7.8,
     pose = function(a)
       local x, go = track(a, SNEAK)
@@ -157,6 +182,10 @@ return function(K, props)
     end }
 
   ------------------------------------------------------------ any: headphones on
+  --- @action dance
+  --- @en Puts on headphones, dances, and strikes a pose. | All
+  --- @zh 戴上耳机跳舞，最后摆个姿势。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "dance", dur = 7.4,
     pose = function(a)
       if a < 0.8 then return { x = HOME, eye = a > 0.4 and "blink" or "open", al = -18 * sm(a, 0.2, 0.6), ar = -18 * sm(a, 0.2, 0.6) } end
@@ -184,6 +213,10 @@ return function(K, props)
   local HOLE = { [0] = { { 12, 12, 16, 44 } }, [6] = { { 12, 40, 16, 16 } }, [8] = { { 12, 12, 16, 16 }, { 12, 40, 16, 16 } }, [9] = { { 12, 12, 16, 16 } } }      -- pixels from the digit's top left corner
   local function holes() local l = {}; for i = 1, 4 do if HOLE[K.digit(i)] then l[#l + 1] = i end end return l end
   local LOOKS = { { 1.7, 3.6, function(a) return a < 2.4 and -4 or a < 3 and 4 or 0 end }, { 4, 5.8, function(a) return a < 4.7 and 4 or a < 5.2 and -4 or 0 end }, { 6.1, 7.7, function() return 0 end, wink = true } }
+  --- @action peephole
+  --- @en Hides behind the clock and looks at you through the holes in the digits. | All, if the time has a 0, 6, 8 or 9
+  --- @zh 躲到时钟后面，从数字的洞里偷看你。 | 全部，时间里要有 0、6、8 或 9
+  --- @film cloudy
   any[#any + 1] = { name = "peephole", dur = 9.6, behind = true, when = function() return #holes() > 0 end,
     pose = function(a)
       if a < 0.5 then return { x = HOME, eye = "open", sq = 10 * arc(a, 0.1, 0.55) } end
@@ -219,6 +252,10 @@ return function(K, props)
     if a < 7.2 then return 158, -40 end
     return 152, a < 7.7 and lerp(-30, TOP + 16, ((a - 7.2) / 0.5) ^ 2) or TOP + 16 - 14 * arc(a, 7.7, 8)
   end
+  --- @action ball
+  --- @en Borrows half of the colon as a ball, heads it a few times and kicks it out of sight until it drops back into place. | All
+  --- @zh 借冒号的上半个当球，顶几下，一脚踢没影，等它掉回原位。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "ball", dur = 9,
     dots = function(a) if a > 1.3 and a < 8.1 then return { { 152, TOP + 44, true } } end end,
     pose = function(a)
@@ -242,6 +279,10 @@ return function(K, props)
   ------------------------------------------------------------ any: a black cloth, and black is what the prism does not show
   -- Whatever is under it is gone, but his feet stick out. He pulls them up, the cloth drops, and there is nobody there. Then he looks in from outside.
   local OVER, GONE, OOPS, DROP, PEEK, HOP = 1.9, 2.5, 4, 4.9, 6, 7.7      -- the cloth comes down, he is hidden, he notices his feet, it falls, he looks in, jumps back
+  --- @action magic
+  --- @en Makes itself vanish under a black cloth, but its feet stick out. It pulls them up, the cloth drops, and nobody is there, until it looks in from outside the picture. | All; seldom
+  --- @zh 用黑布把自己变没，两只脚却露在外面。把脚也收上去，布落下来，真的没人了，然后它从画面外面探进头来。 | 全部，较少
+  --- @film partly
   any[#any + 1] = { name = "magic", dur = 9.4, weight = 0.5, rest = 7200,
     pose = function(a)
       if a < OVER then local s = sm(a, 0.5, 0.8); return { x = HOME, eye = a < 1.2 and blink(a) or "happy", sq = breathe(a), ar = -22 * s, al = -22 * sm(a, 1.5, 1.8), lx = a < 0.5 and 0 or 6 * (1 - sm(a, 1.2, 1.5)), mouth = a > 1.2 and "smile" or nil } end
@@ -286,6 +327,10 @@ return function(K, props)
   -- He walks into it, feels his way along the glass like a mime, and leans on it where it ends. For what it is, see platform in skits_timed.lua.
   local WALL, BUMP, PAT, LEAN, FALL = 20, 1.7, 3.5, 6.1, 6.9      -- where it stands; he hits it, feels his way, leans on it, falls over
   local PATS = 7
+  --- @action mime
+  --- @en Walks into a wall that nobody can see, feels its way along the glass like a mime, leans on it, and falls over where it ends. Look closely at what lights up when it hits the wall. | All
+  --- @zh 一头撞上看不见的墙，像演哑剧一样扶着玻璃摸过去，往墙上一靠，墙没了，摔一跤。撞墙的那一下，留意亮起来的是什么。 | 全部
+  --- @film partly
   any[#any + 1] = { name = "mime", dur = 9.3, nosky = true,
     pose = function(a)
       local P = { eye = blink(a), sq = breathe(a) }

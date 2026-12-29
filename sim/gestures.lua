@@ -33,12 +33,15 @@ POSE.huddle, POSE.bundle = "glance stretch hum wave time wink nap clap drip nod 
 POSE.blanket, POSE.judge = "glance hum time wink shadow boo scoot", "glance yawn scratch sneeze hum wave time wink nod no jelly shock shake"
 POSE.cling, POSE.hero = "glance hum time wink leaf slip whee bird", "hum time leaf victory soar tangled"
 POSE.pool, POSE.fan = "glance fly hum wave time wink nap wipe spout", "glance yawn scratch fly stretch sneeze hum wave time wink nap clap nod no shrug jelly wipe"
+-- A new gesture that nobody has put into the lists yet: enough if it can be seen at all, see below
+local function new(name) for _, l in ipairs({ OUTFIT, POSE }) do for _, names in pairs(l) do if (" " .. names .. " "):find(" " .. name .. " ", 1, true) then return false end end end return true end
 local function has(l, w) return (" " .. l .. " "):find(" " .. w .. " ", 1, true) ~= nil end
 for _, m in ipairs(SIM.acts("moves").rest) do
+  if not POSE[m.name] then io.write("new pose: ", m.name, " is not in POSE in sim/gestures.lua yet\n") end
   for kind, outfit in pairs(OUTFIT) do
-    if m.skies[kind] and (SKY or "") == ((kind == "wind" or kind == "hot") and kind or "") then
+    if POSE[m.name] and m.skies[kind] and (SKY or "") == ((kind == "wind" or kind == "hot") and kind or "") then
       show(kind, m.name); run(3500)
-      for _, g in ipairs(gestures) do
+      for _, g in ipairs(gestures) do if not new(g.name) then
         local want = has(outfit, g.name) and has(POSE[m.name], g.name)
         if sec() > 40 then till(3) end
         eq(show(kind, g.name).ok, true, g.name)
@@ -46,10 +49,22 @@ for _, m in ipairs(SIM.acts("moves").rest) do
         local got; for _ = 1, want and 1200 or 4 do run(50); local d = doing(); if d == g.name then got = d; break end end
         eq(got, want and g.name or nil, g.name .. " / " .. m.name .. " / " .. kind)
         if got then eq(st().doing.rest, m.name, "the pose stays") end
-      end
+      end end
     end
   end
 end
+
+for _, g in ipairs(gestures) do if new(g.name) then
+  local tried, got = {}, false
+  for _, kind in ipairs(SKY and { SKY } or { "clear", "partly", "cloudy", "fog", "drizzle", "rain", "snow", "storm", "night" }) do
+    local pose = "stand"; for _, m in ipairs(SIM.acts("moves").rest) do if g.poses and g.poses[m.name] and m.skies[kind] then pose = m.name end end
+    if not got and (not g.skies or g.skies[kind]) and (not g.poses or g.poses[pose]) then
+      tried[#tried + 1] = kind; show(kind, pose); run(3500); if sec() > 40 then till(3) end; show(kind, g.name)
+      for _ = 1, 1200 do run(50); if doing() == g.name then got = true; break end end
+    end
+  end
+  if #tried > 0 then eq(got, true, g.name .. " can be seen under " .. table.concat(tried, " or ") .. ", or are the parts it uses always taken? It can"); io.write("new gesture: ", g.name, " is not in OUTFIT and POSE in sim/gestures.lua yet\n") end
+end end
 
 if SKY then io.write("ok ", n, " gesture checks ", SKY, "\n"); return end
 

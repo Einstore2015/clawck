@@ -34,6 +34,11 @@ return function(K)
   local ROUND, CALM, SOON, POP = 30, 22, 19.5, 5           -- sitting: how long a round takes, how long nothing happens, where the first round starts, when the bubble pops
   local LAND, LIE, GONE = props.CAP, 4.6, 6.3              -- lying down: the cap is on, he lies down, he is asleep
   local scenes, acts = {}, {}
+  --- @section night
+  --- @action sleepy.wake
+  --- @en Opens one eye, shuts it, then jumps up. The nightcap comes down over its eyes, and it pushes it up again. | Work comes after it has slept for 5 minutes or more
+  --- @zh 睁开一只眼，又闭上，突然弹起来。睡帽掉下来盖住眼睛，再推上去。 | 睡了 5 分钟以上，来活了
+  --- @film night:9
   scenes.wake = { own = true, still = true, on = true, dur = 3.4,      -- one eye. No. Wait, work! And up he jumps, and the cap comes down over his eyes
     pose = function(a, t)
       local P, b = K.sleep.pose(t), a - RISE
@@ -50,6 +55,10 @@ return function(K)
       return P
     end,
     front = function(a, B) if a > 1.3 and a < 2 then bang(B.L - 14, B.top + 6, C.GOLD) end end }
+  --- @action sleepy.start
+  --- @en Gives a start and looks round. | Work comes while it dozes, on its feet or sitting, or has only just gone to sleep; you answer after it fell asleep over the sign, then without a cap
+  --- @zh 一激灵，左右看看。 | 站着或坐着打瞌睡、刚躺下时来活；举着牌子睡着后等到了你的回答，这时不戴睡帽
+  --- @film night:8
   scenes.start = { own = true, still = true, on = true, dur = 1.2,      -- he was only dozing: a start, and he is with you
     pose = function(a)
       local q, w = D.low and 1 - sm(a, 0, 0.15) or 0, span(a, 0, 0.08, 0.4, 0.55)
@@ -57,12 +66,20 @@ return function(K)
         eye = a < 0.55 and "wide" or a < 0.95 and "open" or "half", lx = a > 0.55 and a < 0.75 and -6 or a >= 0.75 and a < 0.95 and 6 or 0 }
     end,
     front = function(a, B) if a < 0.6 then bang(B.L - 14, B.top + 6, C.GOLD) end end }
+  --- @action sleepy.back
+  --- @en Opens one eye, sees a tick, and sleeps on. | The work is over before it has got up
+  --- @zh 睁一只眼，看到打了勾，接着睡。 | 还没起来，活就完了
+  --- @film night:8
   acts.back = { own = true, still = true, bare = true, on = true, asleep = 0,      -- over before he was up: he need not have looked
     pose = function(a, t) local P = K.sleep.pose(t); if a < 0.8 then P.eye, P.lx = { "half", "shut" }, -4 end return P end,
     front = function(a, B, _, t, mark) K.sleep.front(t, B); if mark == "done" and a > 0.2 then local u = a < 0.3 and 2 or 4; art(MARK.done, B.R + 28 - 4.5 * u, B.top + 4 - 3 * u, u, C.MINT) end end }
 
   ------------------------------------------------------------ the work is done, and it is the middle of the night
   local SHH = { K.shape("0111 1000 0110 0001 1110"), K.shape("1001 1001 1111 1001 1001") }
+  --- @action sleepy.hush
+  --- @en Is about to cheer, remembers what time it is, puts a finger to its lips and yawns. | Done at night, however long it took
+  --- @zh 正要欢呼，想起是半夜，手指竖在嘴边“嘘”，再打个哈欠。 | 夜里完成，不论用了多久
+  --- @film night:7
   acts.hush = { own = true, still = true,                  -- hooray! Shh, they are all asleep
     pose = function(a)
       local P = { x = HOME, al = 8, ar = 8, sq = kit.breathe(a * 0.7), eye = a % 3.4 > 3.2 and "shut" or "half" }
@@ -85,6 +102,10 @@ return function(K)
     end }
 
   ------------------------------------------------------------ between two jobs, on his feet
+  --- @action sleepy.doze
+  --- @en Sleeps on its feet and leans further and further. Nearly falls over, looks round and whistles as if nothing had happened. | Night, for three minutes after the last work
+  --- @zh 站着打瞌睡，越来越歪，差点摔倒，左右看看，吹口哨假装没睡。 | 夜里干完活后的头 3 分钟
+  --- @film night:12
   scenes.doze = { own = true, still = true, on = true,                -- leans further and further, until he nearly falls over. Asleep? Who, him?
     pose = function(a, t)
       local n, b = floor((a + QUIET) / LOOP), (a + QUIET) % LOOP      -- the first round starts with the fun part
@@ -109,6 +130,10 @@ return function(K)
       if c > TIP and c < 6.2 then bang(B.L - 16, B.top + 4, C.GOLD) end
       for k = 0, 1 do local q = (c - 7.4 - k * 0.4) / 1; if q > 0 and q < 1 then note(B.R + 6 + q * 18, B.top + 6 - q * 26 + k * 4, k == 0 and C.MINT or C.CYAN) end end
     end }
+  --- @action sleepy.sit
+  --- @en Has sat down and sleeps on. Now a bubble grows at its nose and pops, now it checks with one eye. | For seven minutes after that
+  --- @zh 坐下来接着睡。有时鼻涕泡越吹越大，啪地破了；有时睁一只眼，看看有没有活。 | 之后的 7 分钟
+  --- @film night:10
   scenes.sit = { own = true, still = true, on = true,                 -- standing is hard work, so he sits down. Mostly he just sleeps there; now a bubble pops, now he checks with one eye
     pose = function(a, t)
       local P, n, c = kit.dozy(t, HOME), floor((a + SOON) / ROUND), (a + SOON) % ROUND - CALM
@@ -135,6 +160,10 @@ return function(K)
       props.burst(B.cx + 20, B.ey + 18, c, POP, C.WHITE, 7)
     end }
   -- skip: the cap is on already
+  --- @action sleepy.down
+  --- @en Puts on the nightcap if it has lost it, yawns and lies down. | Ten minutes without work
+  --- @zh 睡帽丢了就先戴上，打个哈欠，躺下。 | 10 分钟没有活
+  --- @film night:10
   scenes.down = { own = true, still = true, on = true,                -- no more work, then. The cap, a yawn, and down
     pose = function(a, t)
       a = a + D.skip
@@ -208,6 +237,10 @@ return function(K)
   end
   function M.scene() return scenes[D.scene] end
   -- How it shows while he works, on top of what he does. scene: what that is; one with a story of its own only gets heavy lids
+  --- @action sleepy.work
+  --- @en Works in its nightcap and nods off over it, then only yawns now and then, then is awake. The cap stays, until a headband takes its place after 20 minutes. | At work after any of these, or if work comes during bedtime
+  --- @zh 戴着睡帽干活，干着干着睡过去；后来只是偶尔打哈欠，再后来就清醒了。睡帽一直戴着，满 20 分钟才换成头带。 | 被叫醒之后干活时；睡前犯困时来活
+  --- @film night:10
   function M.pose(P, t, w, scene)
     if D.off and t - D.off < 0.3 then P.al = -26 end
     if not D.how or D.scene or (w.turn or 0) >= 600 then return end      -- 10 minutes: from then on he is tired, see progress.lua

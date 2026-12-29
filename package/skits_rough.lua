@@ -12,6 +12,11 @@ return function(K, props)
 
   ------------------------------------------------------------ storm: lightning smudges the clock
   local WIPE = { 2.3, HOME, 3.2, 190, 6.8, 190 }
+  --- @section sky
+  --- @action zap
+  --- @en Lightning blackens a digit and Clawd wipes it clean. | storm
+  --- @zh 闪电把数字熏黑，它拿布擦干净。 | 雷雨
+  --- @film storm
   weather.storm = { { name = "zap", dur = 7.6,
     back = function(a)
       if a > 0.9 and a < 1.3 and floor(a * 20) % 3 ~= 0 then for _, q in ipairs({ { 122, 56, 14, 18 }, { 114, 72, 14, 14 }, { 106, 84, 30, 8 }, { 118, 92, 14, 14 }, { 110, 104, 14, 14 }, { 116, 116, 8, 16 } }) do R(q[1], q[2], q[3], q[4], GOLD) end end
@@ -54,6 +59,10 @@ return function(K, props)
     for _, i in ipairs({ 26, 42, 74, 90 }) do R(B.x + i, B.bot, 4, 14, WHITE) end
   end
   local function crackle(x, y, k, c) local s = k % 2 * 2 - 1; R(x, y, 8, 4, c); R(x + 6 * s, y + 4, 4, 6, c); R(x + 8 * s, y + 10, 8, 4, c) end
+  --- @action static
+  --- @en Is struck by lightning and lights up every digit it steps on, until it touches the colon and is left black with soot. | storm
+  --- @zh 被雷劈中，带着静电踩到哪个数字哪个就亮，玩得正开心，碰到冒号，全身熏黑。 | 雷雨
+  --- @film storm
   weather.storm[2] = { name = "static", dur = 9,
     digits = function(a)
       local gold, x, up = {}, on_step(a)
@@ -106,6 +115,10 @@ return function(K, props)
     local q = a - 5.6
     return 68 - q * 18 + sin(q * 3) * 8, 48 - sm(q, 0, 2.6) * 22 + sin(a * 6) * 3, lerp(4, -14, q / 1.8)
   end
+  --- @action kite
+  --- @en Flies a kite, gets lifted by it, and drops when the string snaps; the kite is blown far away. | wind
+  --- @zh 放风筝，反被风筝拽上天，线断了摔下来，风筝越飘越远。 | 大风
+  --- @film wind
   weather.wind = { { name = "kite", dur = 8.4,
     pose = function(a)
       if a < 2.6 then return { x = HOME, lean = -6 - sin(a * 3) * 4, al = -20, lx2 = 2, lx = -6, ly = -6, eye = a > 0.8 and a < 2 and "happy" or "open", dx = floor(a * 14) % 2 * 2 } end
@@ -135,6 +148,10 @@ return function(K, props)
     R(x + 38, y + 38 + dy(5), 12, k > 0.5 and 10 or 4, 0)
   end
   local function gale(a, dir) for i = 1, 9 do local w = 50 + i * 7; local p = (a * (420 + i * 40) + i * 83) % 380; local x = dir > 0 and p - 60 or 320 - p; local l = max(20, x); R(l, 22 + i * 47 % 104, min(300, x + w) - l, 2, i % 3 == 0 and WHITE or SOFT) end end
+  --- @action flag
+  --- @en A gust sweeps it off its feet and it flies from a digit like a flag. The wind drops, and so does Clawd; then it blows from the other side. | wind
+  --- @zh 被大风吹得双脚离地，抓着数字像旗子一样飘。风一停就摔下来，刚站稳，风又从另一边来了。 | 大风
+  --- @film wind
   weather.wind[2] = { name = "flag", dur = 9,
     pose = function(a)
       if a < GUST then local q = sm(a, 0.5, GUST); return { x = lerp(HOME, 190, q), lean = -8 - q * 8, walk = a > 0.5 and a * 0.8 or nil, eye = a % 1 > 0.6 and "x" or "half", al = -4, dx = floor(a * 14) % 2 * 2 } end
@@ -159,6 +176,10 @@ return function(K, props)
     end }
 
   ------------------------------------------------------------ hot: one bite of ice lolly
+  --- @action lolly
+  --- @en One bite and the ice lolly drops and melts. Clawd wilts too. | hot
+  --- @zh 冰棍刚咬一口就掉了，化成一滩，它也蔫了。 | 高温
+  --- @film hot
   weather.hot = { { name = "lolly", dur = 8,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), sq = breathe(a), al = -4, lx = -4 }
@@ -188,6 +209,10 @@ return function(K, props)
   local PAN, TOSS, ON, LICK, GONE = { 1.2, HOME, 2, 190 }, 5, 6.1, 7.4, 8.3      -- walks to the pan; stamps, they land on his eyes, the tongue comes out, eaten
   local CRACK = { 2.6, 3.5 }
   local function egg(x, y, w, look) disc(x, y, w, WHITE); R(x - w - 2, y - 2, 4, 8, WHITE); R(x + w - 4, y + 2, 8, 6, WHITE); disc(x + look, y, 8, GOLD); R(x + look - 4, y - 6, 4, 4, WHITE) end      -- from above
+  --- @action egg
+  --- @en Fries two eggs on the clock, tosses them, and they land on its eyes. After some thought, it has a lick. | hot
+  --- @zh 在时钟上煎两个蛋，一颠，正好落在自己眼睛上。想了想，舔了一口。 | 高温
+  --- @film hot
   weather.hot[2] = { name = "egg", dur = 9.4,
     digits = function(a) return { 0, 14 * arc(a, TOSS, TOSS + 0.3), 0, 0 } end,
     pose = function(a)

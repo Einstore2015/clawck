@@ -1,8 +1,8 @@
 -- Left alone for four hours under one sky, KIND=partly|clear|rain|snow|storm|wind|hot. Resting poses change now and then and never fidget;
 -- gestures turn up as often as they should, and never across the minute, a story, a hop, a stroll or a change of pose.
 local kind = os.getenv("KIND") or "partly"
-local want = ({ partly = { poses = 5, gestures = 20 }, clear = { poses = 3, gestures = 12 }, rain = { poses = 3, gestures = 12 }, snow = { poses = 3, gestures = 14 },
-  storm = { poses = 3, gestures = 12 }, wind = { poses = 3, gestures = 10 }, hot = { poses = 3, gestures = 14 } })[kind]
+local want = { poses = 0, gestures = ({ partly = 20, clear = 12, rain = 12, snow = 14, storm = 12, wind = 10, hot = 14 })[kind] }
+for _, m in ipairs(SIM.acts("moves").rest) do if m.skies[kind] then want.poses = want.poses + 1 end end      -- all of them come up
 if kind == "wind" then SIM.wx = { temp = 20, code = 0, wind = 45 } elseif kind == "hot" then SIM.wx = { temp = 38, code = 0 } end      -- these two come from the forecast
 SIM.date = { hour = 14, min = 0, mon = 5, day = 9 }      -- no festival, see hat.lua
 viper.compile_c = function() return function() return 0 end end      -- only the timing matters: pixels are left out to save time
@@ -14,6 +14,7 @@ local DUR = {}; for _, g in ipairs(SIM.acts("gestures")) do DUR[g.name] = g.dur 
 assert(SIM.json("POST", "/api/show", { preview = { hour = 12, kind = (kind == "wind" or kind == "hot") and "clear" or kind, mood = "idle", seconds = 80000 } }).ok)
 local poses, gestures, runs = set(), set(), 0
 local was, since, last, rest, settled = nil, 0, nil, "stand", millis()
+local cut                                                   -- a timed story came over the last one, such as the one on the hour: then the next may follow sooner
 for i = 1, 4 * 3600 * 2 do
   SIM.run(500); SIM.date.min = millis() // 60000 % 60
   local s = SIM.ok(); local g, t = s.doing.gesture, millis()
@@ -25,12 +26,12 @@ for i = 1, 4 * 3600 * 2 do
   if g then
     assert(not s.skit and not s.doing.hop and not s.doing.tool, g .. " along with something else"); assert(sec() < 58, g .. " across the minute")
     if g ~= was then
-      if last then assert(t - last > 59000, "two in a row after " .. (t - last) // 1000 .. " s") end
+      if last and not cut then assert(t - last > 59000, "two in a row after " .. (t - last) // 1000 .. " s") end
       runs, since = runs + 1, t; gestures(g)
     end
     if kind == "clear" and rest == "stand" then local c = t / 1000 % 18; assert(not (c > 7.5 and c < 9.6 or c > 15.1 and c < 17.2), g .. " on a stroll") end
     last = t
-  elseif was then assert(t - since <= (DUR[was] + 0.6) * 1000, was .. " goes on for too long") end
+  elseif was then cut = s.skit ~= nil; assert(t - since <= (DUR[was] + 0.6) * 1000, was .. " goes on for too long") end
   was = g
 end
 assert(poses() == want.poses, "poses in four hours of " .. kind .. ": " .. poses()); assert(gestures() >= want.gestures,      -- some only go with a pose that may not come up

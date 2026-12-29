@@ -102,7 +102,7 @@ Each festival lasts seven days. All week there are decorations beside the clock 
 - **The date is a rule**: `on(year)` returns that year's month and day, and the week is counted from there. So fixed and movable festivals work the same way. Lunar New Year and Mid-Autumn are tables up to 2050, because a formula that is a few minutes off gets the New Year wrong in 2027 and 2030. After 2050 they need more entries.
 
 To add a festival, put its date in `LIST` in `festivals.lua` and its looks in `scenes()`. The pictures are only made when the week begins, so more festivals do not take more memory.
-Then add its date to the last loop of `sim/gallery.sh`, its name to `sim/calendar.lua` and a line to both catalogs, and run `sim/gallery.sh`. The gallery takes the dates and the icon from the app.
+Then put its comment above its function, with a date to film it on as `@film`, add its name to `sim/calendar.lua`, and run `sim/gallery.sh`. The gallery takes the dates and the icon from the app.
 
 ## 2. Trigger: when an action plays
 
@@ -341,13 +341,17 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 
 Each file explains its fields at the top; for all stories and stays that is `skits.lua`. What `K` has to offer, from `R` for a rectangle to the colours, is listed where `flat.lua` builds it.
 
-Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so, or a single action past 200, split it; one file per story is too fine.
+Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so without the comments for the catalog, or a single action past 200, split it; one file per story is too fine.
 
 ### How to write it
 
 `pose` returns the body for this moment, `front` draws props in front of it, and `a` is the number of seconds since the start. Here is a complete story, a wave that ends in a ring of sparks:
 
 ```lua
+--- @action hello
+--- @en Waves, and the wave ends in a ring of sparks. | All
+--- @zh 挥手，最后甩出一圈火花。 | 任何场景
+--- @film clear
 any[#any + 1] = { name = "hello", dur = 7,
   pose = function(a)
     local waving = a > 2 and a < 4
@@ -355,6 +359,16 @@ any[#any + 1] = { name = "hello", dur = 7,
   end,
   front = function(a, B) burst(B.R + 12, B.ar, a, 4, GOLD) end }
 ```
+
+The four lines above it are all it takes to get into both catalogs and the gallery:
+
+| Line | What it says |
+| --- | --- |
+| `@action` | The name, the same as in the code. A part of a stay is `lunch.tea` |
+| `@en` `@zh` | What happens, then ` \| `, then when, or under which skies. Write both; if you don't know the other language, a machine translation is fine for a start |
+| `@film` | The sky to film it under, with the seconds if 8 or the length of the story don't do: `clear:18`. With several, the gallery shows the first |
+
+Which table it goes into follows from the last `--- @section` above it in the file, so a new action in the right place needs none.
 
 A pose is different. It changes the weather's own pose `P`, so the outfit stays on:
 
@@ -378,14 +392,17 @@ new("peer", 2, QUIET, { "face" }, {
 - [ ] A prop that travels has depth, or there is a reason why not. The digits are covered for no more than about a second.
 - [ ] There are no random numbers in `pose`, `front` or `deep`. They run 20 times a second, and the picture would jitter.
 - [ ] A story lasts 7–10 seconds, and starts and ends looking normal.
-- [ ] You have added it to `sim/gallery.sh`, listed it in both catalogs, and run that script. It films the action and refreshes `gallery.html`. If only the text changed, `tools/build_gallery.py` is enough.
-- [ ] `sim/test.sh` passes. It also checks that nothing is missing from the catalogs and that the gallery matches them.
+- [ ] It has its comment, with all four lines.
+- [ ] `sim/test.sh` passes. It may say that the catalogs and the gallery are behind the code, or that a new gesture or pose is not in the lists of `sim/gestures.lua` yet. That is fine in a pull request.
+
+Whoever merges it then runs `sim/gallery.sh`, which films everything and refreshes the catalogs and the gallery, and adds a new gesture or pose to those lists, which say by hand what goes with what. If only the text changed, `tools/build_gallery.py` is enough.
 
 Useful commands:
 
 ```bash
 sim/films.sh hello:clear lean:cloudy sit+peer:partly   # film to sim/shots/
-sim/gallery.sh                         # film every GIF in the docs again and refresh gallery.html
+sim/gallery.sh                         # film every GIF in the docs again and refresh the catalogs and gallery.html
+tools/build_catalog.py --lint          # are the comments complete?
 sim/test.sh
 ```
 
@@ -460,7 +477,7 @@ Decided against:
 ## 11. Checking a change
 
 - `sim/test.sh` runs these at the same time:
-  - `director.lua`: selection, timing and the catalogs
+  - `director.lua`: selection, timing, and whether every action has its comment
   - `stories.lua`: playback and interruptions
   - `moves.lua`: poses, hops and tool scenes
   - `timed.lua`: timed stories and stays through a whole day, interruptions, and no jump when it falls asleep at 23:00 or wakes at 7:00

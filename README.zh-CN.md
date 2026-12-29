@@ -57,7 +57,8 @@ Claude 有动静、倾斜或摸摸都会立刻中断；不会跨分钟播放；2
 sim/test.sh            # 在电脑上跑自动测试
 sim/shots.sh           # 渲染所有场景到 sim/shots/（可指定场景名）
 sim/films.sh           # 把小剧场录成动图（可指定任何动作，如 box:rain sit:snow yawn:night tool.term:clear）
-sim/gallery.sh         # 重新录制 docs/ 里的动图，并更新 docs/gallery.html
+sim/gallery.sh         # 重新录制 docs/ 里的动图，并更新动作目录和 docs/gallery.html
+tools/build_gallery.py # 只更新动作目录和画廊，内容来自各个动作上方的注释
 tools/build_gallery.py --single   # 把画廊导出成内嵌全部动图的单个文件：dist/clawd-cubic-gallery.html
 cp .env.example .env    # 配置 CUBIC_HOST，供下面的设备脚本使用
 tools/deploy.sh        # 上传有变化的文件并启动

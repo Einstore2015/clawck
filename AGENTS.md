@@ -32,7 +32,8 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 
 - **Do not copy helpers.** Take `sm`, `arc`, `span`, `lerp`, `blink` and the like from `kit.lua`. If a second file of stories needs a prop, move it there.
 - **`dofile` does not cache.** Load a module once and pass it on, or the device holds it twice.
-- **Keep files whole.** Split one only past 400 lines or so, or when a single action passes 200. One file per story is too fine.
+- **Every action has its comment**, four lines right above it: `@action`, `@en`, `@zh` and `@film`. The tables in both catalogs, the films and the gallery are made from it; do not edit those by hand. See "How to write it" in `docs/animation.md`, or `tools/build_catalog.py --help`.
+- **Keep files whole.** Split one only past 400 lines or so without those comments, or when a single action passes 200. One file per story is too fine.
 - **Keep the order in `H.draw`.** Its steps depend on each other. Changing the order changes the picture.
 - **The logic of the engine is written to be read**: what wins, the order of a frame, what a module takes and returns. The engine is `flat.lua`, `palette.lua`, `shapes.lua`, `body.lua` and `clock.lua`. Its drawing code only needs a note on what each block draws. `flat.lua` may pass 400 lines, since it is all one frame.
 - **Explain the numbers of the engine**: a name, or a comment with the reason, unless they are obvious. Keep the literals as they are: the device calculates with 32-bit floats, and `0.6 - 0.16` is not `0.44` there.
@@ -47,5 +48,6 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 
 - `sim/test.sh` after every change.
 - `sim/films.sh name:sky` films an action to `sim/shots/`. Look at it before you call it done.
+- `tools/build_gallery.py` refreshes the catalogs and the gallery after a change to the comments, `sim/gallery.sh` films everything as well. In a pull request leave both to whoever merges it.
 - When only the code should change and not the picture, compare film hashes from before and after, see section 11 of `docs/animation.md`.
 - `tools/deploy.sh` uploads to the real device and restarts the app. Only run it when the user asks.

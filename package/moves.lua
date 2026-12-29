@@ -28,13 +28,26 @@ return function(K)
   local function away(a) return span(a % 9, 4.4, 5.4, 7.4, 8.4) end         -- the fan has turned away
   -- An outfit needs him upright: no lying on his back in sunglasses, no umbrella to lie under.
   local rest = {
+    --- @section poses
+    --- @action stand
+    --- @en Stands and does the weather's own idle action. | All
+    --- @zh 站着，做天气自己的待机动作。 | 全部
+    --- @film partly partly:15
     { name = "stand", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1, storm = 1, wind = 1, hot = 1 } },
+    --- @action sit
+    --- @en Sits on the edge of the clock, swings its legs and looks at its feet. | clear, partly, cloudy, fog, drizzle, rain, snow, night
+    --- @zh 坐在时钟边上晃腿，低头看自己的脚。 | 晴、多云、阴、雾、雨、雪、夜晚
+    --- @film rain clear snow
     { name = "sit", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 }, busy = { feet = true },
       pose = function(P, a)                                              -- on the edge, legs dangling
         local c = a % 10
         P.duck, P.sit, P.al, P.ar = 16, a, P.al or 14, P.ar or 14
         if c > 6 and c < 8.6 then P.lx, P.ly = 0, 5; if c > 6.6 and P.eye ~= "x" then P.eye = "happy" end end
       end },
+    --- @action flop
+    --- @en Lies on its belly, drums along with the colon and sighs now and then. | clear, partly, cloudy, fog, night
+    --- @zh 趴着，跟着冒号的节拍敲数字，偶尔叹口气。 | 晴、多云、阴、雾、夜晚
+    --- @film cloudy:9
     { name = "flop", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 0.7 }, busy = { feet = true, body = true, mouth = true },
       pose = function(P, a)                                              -- flat on his belly, drumming along with the colon
         local c = a % 9
@@ -47,6 +60,10 @@ return function(K)
         local q = (a % 9 - 7) / 1.4
         if q > 0 and q < 1 then for k = 0, 2 do R(B.L - 10 - q * 24 - k * 8, B.ey + 10 - q * 6 - k * 3, 6 - k, 6 - k, SOFT) end end
       end },
+    --- @action belly
+    --- @en Lies on its back and kicks its legs when happy. | partly, cloudy, fog, night
+    --- @zh 四脚朝天，高兴了蹬两下腿。 | 多云、阴、雾、夜晚
+    --- @film partly
     { name = "belly", skies = { partly = 0.7, cloudy = 0.7, fog = 0.7, night = 0.5 }, busy = { feet = true, body = true, mouth = true, left = true, right = true },
       pose = function(P, a)                                              -- on his back, feet in the air
         local c = a % 8
@@ -54,6 +71,10 @@ return function(K)
         P.rot, P.sq, P.al, P.ar = 2, 6 + (P.sq or 0), -20, -20
         P.walk, P.lx, P.ly, P.eye = kick and a * 1.1 or nil, c > 5 and -4 or 3, -2, kick and "happy" or blink(a)
       end },
+    --- @action back
+    --- @en Watches the sky with its back to you and glances over its shoulder; at night it points at shooting stars. | partly, cloudy, fog, night (most often at night)
+    --- @zh 背对你看天，不时回头瞄一眼；夜里有流星时抬手指。 | 多云、阴、雾、夜晚（夜晚更常见）
+    --- @film night
     { name = "back", skies = { partly = 0.5, cloudy = 0.5, fog = 0.5, night = 2 }, busy = { feet = true, face = true, mouth = true, head = true, front = true },
       pose = function(P, a)                                              -- his back to you; the shooting star comes at 5 of every 8 s
         local c = K.time() % 8
@@ -61,6 +82,10 @@ return function(K)
         P.al, P.ar, P.lx, P.ly, P.eye = 10, 10, 0, 0, c > 2 and c < 2.15 and "blink" or "open"
         if K.starry() and c > 5 and c < 6.6 then P.al = -24; P.up = arc(c, 5.05, 5.4) * 12 end
       end },
+    --- @action huddle
+    --- @en Crouches with the umbrella pulled over its head, and lifts it now and then to see if it is still raining. | drizzle, rain
+    --- @zh 蹲下来，把雨伞压低扣在头上；隔一会儿抬起伞，看看雨停了没有。 | 小雨、雨
+    --- @film rain:11
     { name = "huddle", skies = { rain = 1.2, drizzle = 1 }, busy = { feet = true, mouth = true },
       pose = function(P, a)                                              -- crouching with the umbrella pulled over his head; now and then he lifts it: still raining?
         local c = a % 11
@@ -71,6 +96,10 @@ return function(K)
         P.dx = c > 2.4 and c < 3.6 and floor(a * 18) % 2 * 2 or 0
         P.eye = c > 3.6 and c < 5.4 and "half" or c > 9.4 and c < 10.2 and "shut" or blink(a)
       end },
+    --- @action bundle
+    --- @en Curls up with the scarf round it, arms tucked in, and follows a snowflake with its eyes. | snow
+    --- @zh 裹紧围巾缩成一团，手也收起来，只用眼睛追着一片雪花往下看。 | 雪
+    --- @film snow:12
     { name = "bundle", skies = { snow = 1.2 }, busy = { feet = true, mouth = true },
       pose = function(P, a)                                              -- a ball with a scarf round it, only the eyes move
         local c, shake = a % 12, P.eye == "x"
@@ -81,6 +110,10 @@ return function(K)
         elseif c < 9 then local q = (c - 4.5) / 4.5; P.lx, P.ly, P.eye = sin(q * 9) * 7, -9 + q * 9, blink(a)      -- after one snowflake, all the way down
         else P.lx, P.ly, P.eye = 0, 0, c < 9.6 and "happy" or blink(a) end
       end },
+    --- @action blanket
+    --- @en Hides under a blanket and peeks out. Whenever lightning strikes, the blanket goes over its eyes as well. | storm
+    --- @zh 躲在毯子里，只露出眼睛。一打闪电，连眼睛也盖上。 | 雷雨
+    --- @film storm:13
     { name = "blanket", skies = { storm = 1.2 }, busy = { feet = true, mouth = true, head = true, left = true, right = true, body = true, front = true },
       pose = function(P, a)                                              -- under a blanket; at every bolt it goes over his eyes as well
         local c = K.strike()
@@ -108,6 +141,10 @@ return function(K)
         for _, q in ipairs({ { -44, 14 }, { 38, 20 }, { -46, 34 }, { 42, 38 }, { -26, 44 }, { 0, 46 }, { 24, 44 } }) do R(B.x + 60 + ln * 0.5 + q[1], y0 + q[2], 6, 6, PINK) end
         for i = 0, 7 do R(B.x + i * 16 - 2, TOP - (P.up or 0) - 4, 8, 6, PINK) end      -- the fringe
       end },
+    --- @action judge
+    --- @en Sits on the clock with the best view of the storm and holds up a score for every bolt. | storm
+    --- @zh 坐在时钟上看闪电，每劈一道就举牌打个分。 | 雷雨
+    --- @film storm:13
     { name = "judge", skies = { storm = 1 }, busy = { feet = true, right = true },
       pose = function(P, a)                                              -- has the best seat in the house, and gives every bolt a score
         local c, n = K.strike(), score()
@@ -127,6 +164,10 @@ return function(K)
         R(x - 2, y + 24, 4, B.ar + 8 - y - 24, WOOD); R(x - 18, y - 4, 36, 30, SOFT); R(x - 16, y - 2, 32, 26, WHITE)
         K.art(NUM[n], x - NUM[n].w * 2, y + 1, 4, n > 7 and RED or SLATE)
       end },
+    --- @action cling
+    --- @en Lies flat and holds on to the clock with both hands while the gusts lift the rest of it into the air. | wind
+    --- @zh 趴着，两手抱紧时钟，阵风一来，身子被掀到半空。 | 大风
+    --- @film wind:12
     { name = "cling", skies = { wind = 1.2 }, busy = { feet = true, body = true, mouth = true, left = true, right = true },
       pose = function(P, a)                                              -- flat on the clock, holding on with both hands while the gusts lift the rest of him
         local g = gust(a); local up = floor(g * 11) * 2
@@ -142,6 +183,10 @@ return function(K)
           if P.loose ~= s then R(x, B.bot - 16, 14, y - B.bot + 18, SKIN); R(x + (s < 0 and 12 or 0), B.bot, 2, max(2, y - B.bot), DEEP) end
         end end
       end },
+    --- @action hero
+    --- @en Leans on the wind in a cape, until the wind lets go for a moment and it nearly falls over. | wind
+    --- @zh 披着披风靠在风上，风忽然一停，差点摔倒。 | 大风
+    --- @film wind:11
     { name = "hero", skies = { wind = 1 }, busy = { feet = true, body = true, face = true, left = true, right = true },
       pose = function(P, a)                                              -- leans on the wind with a cape on, until it lets go of him for a moment
         local q, c = dropped(a), a % 11
@@ -164,6 +209,10 @@ return function(K)
         end
         R(B.R - 12, B.top + 8, 12, 8, GOLD)      -- the clasp
       end },
+    --- @action pool
+    --- @en Dozes in a paddling pool, looks after the rubber duck and splashes about. | hot
+    --- @zh 泡在充气泳池里打盹，看看小黄鸭，再扑腾几下水花。 | 高温
+    --- @film hot:12
     { name = "pool", skies = { hot = 1.2 }, busy = { feet = true, body = true, mouth = true, left = true },
       pose = function(P, a)                                              -- sits in a paddling pool; now and then he kicks the water about
         local c = a % 12
@@ -184,6 +233,10 @@ return function(K)
         R(l - 4, y + 2, w + 8, 8, BLUE); R(l - 2, y + 2, w + 4, 2, CYAN); R(l - 4, TOP - 6, w + 8, 6, BLUE)
         if c > 7.5 and c < 10.2 then for k = 0, 7 do local p = (a * 1.5 + k * 0.29) % 1; R(B.cx + (k % 2 * 2 - 1) * (18 + k * 4 + p * 22), y - 4 - 130 * p * (1 - p) * (0.6 + k % 3 * 0.25), 4, 6, k % 3 == 0 and WHITE or CYAN) end end
       end },
+    --- @action fan
+    --- @en Sits in front of a fan and goes "aaah". The fan turns away, and Clawd leans after it. | hot
+    --- @zh 坐在风扇前“啊——”。风扇转开了，身子也跟着歪过去。 | 高温
+    --- @film hot:9
     { name = "fan", skies = { hot = 1 }, busy = { feet = true },
       pose = function(P, a)                                              -- in front of a fan. It turns away, and he goes after it
         local q = away(a)
@@ -213,14 +266,27 @@ return function(K)
   ------------------------------------------------------------ the hop as the minute turns
   local BARE = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1 }
   local hops = {
+    --- @section minute
+    --- @action hop
+    --- @en Hops while the digits flip. | Usually
+    --- @zh 跳起来，等数字翻过去。 | 平时
+    --- @film partly
     { name = "hop", dur = 1.4, up = 0.8, weight = 10, rest = 1, sits = true,
       pose = function(P, c) local u = arc(c, 0.8, 1.4); if u > 0 then P.up = (P.up or 0) + 40 * u; P.al, P.ar = -20, -20 end end },
+    --- @action spin
+    --- @en Spins in the air and lands with a smile. | A few times an hour; clear, partly, cloudy, fog, night, lost
+    --- @zh 转着圈跳，落地笑一下。 | 每小时几次；晴、多云、阴、雾、夜晚、天气走丢了
+    --- @film clear
     { name = "spin", dur = 2.6, up = 0.5, weight = 2, rest = 900, skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, lost = 1 },
       pose = function(P, c)
         local q = sm(c, 0.75, 1.4)
         if c > 0.5 then P.sq = 10 * arc(c, 0.5, 0.8) + 10 * arc(c, 1.4, 1.7); P.up = 48 * arc(c, 0.75, 1.4); P.turn = q * 2 % 2 end
         if q > 0 and q < 1 then P.al, P.ar = -20, -20 elseif q >= 1 then P.eye, P.mouth, P.al, P.ar = "happy", "smile", -16, P.sip == nil and -16 or P.ar end
       end },
+    --- @action late
+    --- @en Is busy humming and forgets, gets knocked into the air, is dizzy, then cross. | A few times a day; clear, partly, cloudy, fog, night
+    --- @zh 光顾着哼歌忘了跳，被数字顶飞，头晕，然后生气。 | 每天几次；晴、多云、阴、雾、夜晚
+    --- @film cloudy clear
     { name = "late", dur = 4.6, up = 1.12, weight = 0.3, rest = 14400, skies = BARE, sync = true,
       pose = function(P, c)                                              -- busy humming; the new digits knock him into the air
         P.lx, P.ly = 0, 0
@@ -229,6 +295,10 @@ return function(K)
         elseif c < 3 then P.sq = 16 * arc(c, 2.05, 2.5); P.eye, P.t, P.mouth = "dizzy", c, "flat"; P.lean = sin(c * 7) * 6
         else P.brow, P.mouth, P.ly, P.eye = "angry", "sad", 5, "open" end
       end },
+    --- @action flip
+    --- @en Turns a somersault over the digits, lands on its feet and takes a bow. | About once an hour; clear, partly, cloudy, fog, night
+    --- @zh 翻个跟头越过数字，稳稳落地，再鞠一躬。 | 每小时一次左右；晴、多云、阴、雾、夜晚
+    --- @film partly
     { name = "flip", dur = 3.4, up = 0.4, weight = 0.4, rest = 3600, skies = BARE, calm = true,
       pose = function(P, c)                                              -- a somersault, and a bow for the audience
         if c < 0.4 then return end
@@ -242,6 +312,10 @@ return function(K)
           P.sq = P.sq + 12 * bow; P.ly = 8 * bow; P.eye, P.mouth = bow > 0.3 and "shut" or "happy", bow < 0.3 and "smile" or nil
         end
       end },
+    --- @action stumble
+    --- @en Comes down too close to the edge, flails its arms, and just makes it back. | A few times a day; clear, partly, cloudy, fog, night
+    --- @zh 落地时太靠边，挥着胳膊晃了半天，总算站稳。 | 每天几次；晴、多云、阴、雾、夜晚
+    --- @film partly
     { name = "stumble", dur = 4.4, up = 0.8, weight = 0.25, rest = 7200, skies = BARE, calm = true,
       pose = function(P, c)                                              -- comes down too close to the edge, flails, and just makes it back
         if c < 0.8 then return end
@@ -259,6 +333,10 @@ return function(K)
         local q = (c - 3.6) / 0.6
         if q > 0 and q < 1 then for k = 0, 2 do R(B.L - 22 - q * 24 - k * 8, B.ey + 16 - q * 6 - k * 3, 6 - k, 6 - k, SOFT) end end      -- phew
       end },
+    --- @action lazy
+    --- @en Can't be bothered to hop, or even to get up. Sinks along with the old digits, gets a push from the new ones, and opens one eye. | A few times a day; clear, partly, cloudy, fog, drizzle, rain, snow, night
+    --- @zh 懒得跳，躺着的话连起身都省了。跟着旧数字往下一沉，又被新数字顶回来，睁开一只眼看看。 | 每天几次；晴、多云、阴、雾、小雨、雨、雪、夜晚
+    --- @film partly
     { name = "lazy", dur = 3.4, up = 99, weight = 0.25, rest = 7200, sync = true, calm = true,
       skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 },
       pose = function(P, c)                                              -- can't be bothered: sinks along with the old digit, gets a push from the new one, and one eye opens
@@ -268,6 +346,10 @@ return function(K)
         P.eye = c < 1.9 and (c < 0.3 and "half" or "shut") or c < 2.7 and { "half", "shut" } or c < 3.1 and "shut" or "half"
         P.lx = 0
       end },
+    --- @action float
+    --- @en Weighs next to nothing by moonlight: rises slowly, hangs in the air and drifts down again. | Now and then; night
+    --- @zh 月光下轻飘飘的：慢慢升起来，在半空停一会儿，再慢慢落下。 | 偶尔；夜晚
+    --- @film night
     { name = "float", dur = 4.4, up = 0.6, weight = 1, rest = 3600, skies = { night = 1 },
       pose = function(P, c)                                              -- by moonlight he weighs next to nothing
         if c < 0.6 then return end
@@ -278,6 +360,10 @@ return function(K)
           P.al, P.ar = -12 + sin(c * 4) * 8, -12 - sin(c * 4) * 8; P.lx, P.ly = -6, q < 0.5 and -6 or 5; P.eye = q > 0.25 and q < 0.7 and "happy" or "open"
         elseif q >= 1 then P.eye, P.mouth = "happy", "smile" end
       end },
+    --- @action splash
+    --- @en Lands right in a puddle, and jumps in once more because it was fun. | About twice an hour; drizzle, rain
+    --- @zh 一脚踩进水洼，水花四溅，觉得好玩，又踩一次。 | 每小时两次左右；小雨、雨
+    --- @film rain
     { name = "splash", dur = 3.6, up = 0.5, weight = 1.2, rest = 1800, skies = { rain = 1, drizzle = 1 }, calm = true,
       pose = function(P, c)                                              -- right into the puddle on top of the digits, and once more because it was fun
         if c < 0.5 then return end
@@ -299,6 +385,10 @@ return function(K)
           end
         end
       end },
+    --- @action skid
+    --- @en Lands on ice, runs on the spot, and ends up sitting down. | About twice an hour; snow
+    --- @zh 落在冰上打滑，原地狂跑，最后一屁股坐下。 | 每小时两次左右；雪
+    --- @film snow
     { name = "skid", dur = 4.6, up = 0.8, weight = 2, rest = 900, skies = { snow = 1 }, calm = true,
       pose = function(P, c)                                              -- ice! he runs on the spot, and down he sits
         if c < 0.8 then return end
@@ -322,6 +412,11 @@ return function(K)
 
   ------------------------------------------------------------ Claude is using a tool
   local work = {}
+  --- @section messages
+  --- @action tool.read
+  --- @en Reads a book line by line and turns the page. | Reading and searching files
+  --- @zh 看书，一行行看完再翻页。 | 读文件、搜索
+  --- @film partly
   work.read = {                                                          -- reading code: a book
     pose = function(t)
       local c = t % 4.2
@@ -334,6 +429,10 @@ return function(K)
       local q = (c - 3.4) / 0.6
       if q > 0 and q < 1 then local w, z = 38 * cos(q * PI), y - 8 - sin(q * PI) * 8; R(x + 2 + min(0, w), z, abs(w), 30, WHITE); R(x + w, z, 2, 30, SOFT) end      -- the page turning
     end }
+  --- @action tool.term
+  --- @en Runs on a treadmill in front of a terminal. | Running commands, and any tool not sorted elsewhere
+  --- @zh 在跑步机上跑，前面摆着终端。 | 跑命令，以及没有归类的工具
+  --- @film partly
   work.term = {                                                          -- running a command: running
     pose = function(t) local s = sin(t * 18); return { x = 214, up = 10 + max(0, s) * 4, turn = -0.2, lean = -8, walk = t * 1.5, al = s * 10, ar = -s * 10, eye = blink(t) } end,
     front = function(t, B)
@@ -347,6 +446,10 @@ return function(K)
     end }
   -- how high the water stands at x; cx: where he is
   local function sea(t, x, cx) return 8 + 6 * sin(t * 3 + (x - 34) / 16 * 0.7) + max(0, 14 - abs(x - cx) / 6) end
+  --- @action tool.web
+  --- @en Surfs. | Looking things up on the web, MCP tools
+  --- @zh 冲浪。 | 查网页、MCP 工具
+  --- @film partly
   work.web = { still = true, sea = sea,                                  -- surfing the web
     pose = function(t) local s = sin(t * 1.9); return { x = 204 + sin(t * 0.8) * 10, up = 22 + sin(t * 1.9 + 1) * 8, lean = s * 9, turn = -0.14, al = -10 + s * 12, ar = -10 - s * 12, eye = t % 5 > 3.6 and "happy" or blink(t) } end,
     front = function(t, B)
@@ -359,6 +462,10 @@ return function(K)
       end
       for k = 0, 4 do local p = (t * 1.6 + k / 5) % 1; R(B.cx + 60 + p * 30, y - 4 - 80 * p * (1 - p) + k * 2, 6 - p * 3, 6 - p * 3, k % 2 == 0 and WHITE or CYAN) end
     end }
+  --- @action tool.pen
+  --- @en Types on a laptop while code floats up. | Editing code, and starting sub-agents
+  --- @zh 敲笔记本电脑，代码往上飘。 | 改代码，以及派分身
+  --- @film partly
   work.pen = {                                                           -- changing code: a laptop
     pose = function(t) local k = floor(t * 10); return { x = 206, al = k % 2 == 1 and 14 or 22, ar = k % 2 == 1 and 22 or 14, lx = ({ -4, -2, 0, 2, 4 })[floor(t * 5) % 5 + 1], ly = 2, eye = blink(t), sq = k % 5 == 0 and 2 or 0 } end,
     front = function(t, B)

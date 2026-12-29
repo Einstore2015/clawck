@@ -3,7 +3,8 @@
 English | [简体中文](actions.zh-CN.md)
 
 Every action, grouped by trigger. See [Action design](animation.md) for how they are organised and how to add one.
-To see them move, open the [gallery](gallery.html) in a browser. It is made from this list.
+To see them move, open the [gallery](gallery.html) in a browser.
+The tables here and the gallery are made from the comments above the actions in `package/`, by `tools/build_gallery.py`. Change the text there, not here. The order of the rows is the one thing that is kept here.
 
 Use a name to film an action: `sim/films.sh name:scene`, for example `sit:snow` or `tool.term:clear`.
 The [README](../README.md#http-api) explains how to preview one on the device.
@@ -11,6 +12,8 @@ The [README](../README.md#http-api) explains how to preview one on the device.
 ## Scenes
 
 The sky, digit colour, outfit and idle action that come with the weather. The [design document](animation.md#1-scene-what-the-weather-decides) says when each appears. The name is `stand:<scene>`.
+
+<!-- actions: scenes -->
 
 | Name | What happens | Scene |
 | --- | --- | --- |
@@ -32,6 +35,8 @@ The sky, digit colour, outfit and idle action that come with the weather. The [d
 Each festival lasts a week and goes on top of any scene. The [design document](animation.md#festival-weeks) has the dates and rules.
 These names are not for `sim/films.sh`; give it a date instead: `ON=10-31 sim/films.sh stand:partly`.
 
+<!-- actions: festivals -->
+
 | Name | What happens | When |
 | --- | --- | --- |
 | `spring` | Lanterns hang on both sides of the clock, and fireworks go off in the sky. | Lunar New Year, from the eve to the 6th day of the new year |
@@ -47,6 +52,8 @@ These names are not for `sim/films.sh`; give it a date instead: `ON=10-31 sim/fi
 ## Idle: poses and sleep
 
 What Clawd looks like when nothing is going on. Poses change every few minutes and go on top of the scene, so the outfit stays.
+
+<!-- actions: poses -->
 
 | Name | What happens | Scenes |
 | --- | --- | --- |
@@ -68,6 +75,8 @@ What Clawd looks like when nothing is going on. Poses change every few minutes a
 ## Events: messages from Claude Code
 
 These hold until the state changes. Tool scenes stay for at least a few seconds.
+
+<!-- actions: messages -->
 
 | Name | What happens | When |
 | --- | --- | --- |
@@ -95,6 +104,8 @@ These hold until the state changes. Tool scenes stay for at least a few seconds.
 
 These come on top of the thinking and tool scenes, all of them at once if need be.
 
+<!-- actions: progress -->
+
 | Name | What happens | When |
 | --- | --- | --- |
 | `work.wall` | A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | Claude has a plan |
@@ -106,6 +117,8 @@ These come on top of the thinking and tool scenes, all of them at once if need b
 ## Events: work at night
 
 Work gets Clawd out of bed, and it takes a while to wake up. [How it goes round](animation.md#sleepy-work-at-night). To film one over another tool: `TOOL=web sim/films.sh sleepy.work:night`.
+
+<!-- actions: night -->
 
 | Name | What happens | When |
 | --- | --- | --- |
@@ -122,6 +135,8 @@ Work gets Clawd out of bed, and it takes a while to wake up. [How it goes round]
 
 Every minute or two while idle. A gesture goes on top of the current pose and outfit, and comes up only if it gets along with both; [how that works](animation.md#gestures-share-the-body).
 `lost` takes none; in `storm`, `wind` and `hot` they wait until the weather lets up. To film one in a certain pose: `sim/films.sh sit+yawn:rain`.
+
+<!-- actions: gestures -->
 
 | Name | What happens | Scenes |
 | --- | --- | --- |
@@ -183,6 +198,8 @@ Every minute or two while idle. A gesture goes on top of the current pose and ou
 
 Drawn only in the matching scene.
 
+<!-- actions: sky -->
+
 | Name | What happens | Scene |
 | --- | --- | --- |
 | `sunspot` | Naps in a patch of sun; it moves away, so Clawd gets up and follows. | clear |
@@ -209,6 +226,8 @@ Drawn only in the matching scene.
 
 Can be drawn in any scene. The weather outfit comes off.
 
+<!-- actions: any -->
+
 | Name | What happens | Scene |
 | --- | --- | --- |
 | `vacuum` | Takes a ride on a robot vacuum, bumps into something, hops off and waves goodbye. | All |
@@ -227,6 +246,8 @@ Can be drawn in any scene. The weather outfit comes off.
 
 Clawd is standing on the digits when they flip. One kind is drawn each time.
 
+<!-- actions: minute -->
+
 | Name | What happens | How often |
 | --- | --- | --- |
 | `hop` | Hops while the digits flip. | Usually |
@@ -243,6 +264,8 @@ Clawd is standing on the digits when they flip. One kind is drawn each time.
 
 Clawd acts these out by the clock, under any sky and without the outfit. Each plays once, or not at all if Claude is busy until the time has passed. The end of the workday waits up to ten minutes. Lunch and bedtime go on for a while, see [below](#clock-settling-in).
 
+<!-- actions: timed -->
+
 | Name | What happens | When |
 | --- | --- | --- |
 | `wakeup` | Opens one eye, shuts it again, then gets up after all: off with the nightcap, a long stretch and two hops. | 7:00, if it was asleep |
@@ -256,6 +279,8 @@ Clawd acts these out by the clock, under any sky and without the outfit. Each pl
 ## Clock: settling in
 
 What goes on during lunch and bedtime. One of these comes up every 10 to 25 seconds, by chance. If Claude or you interrupt, Clawd returns to it afterwards.
+
+<!-- actions: stays -->
 
 | Name | What happens | How often |
 | --- | --- | --- |
@@ -274,6 +299,8 @@ What goes on during lunch and bedtime. One of these comes up every 10 to 25 seco
 ## Touch
 
 These go on top of whatever Clawd is doing and interrupt a story.
+
+<!-- actions: touch -->
 
 | Name | What happens | How |
 | --- | --- | --- |

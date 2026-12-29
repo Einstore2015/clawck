@@ -10,6 +10,11 @@ return function(K, T)
   local span, arc, sm, lerp, props = K.kit.span, K.kit.arc, K.kit.sm, K.kit.lerp, K.kit.props(K)
 
   ---------------------------------------------------------- in sunglasses
+  --- @section gestures
+  --- @action glasses
+  --- @en Lowers its sunglasses for a look at you. | clear
+  --- @zh 拉下墨镜瞄你一眼。 | 晴
+  --- @film clear
   new("glasses", 3.2, QUIET, { "left", "body" }, { skies = { clear = 1 },      -- a look over the top of them
     pose = function(P, a, v)
       local q = span(a, 0, 0.3, 2.6, 3)
@@ -22,6 +27,10 @@ return function(K, T)
     R(x - 36, y - 2, 72, 4, STEEL)
     for i = 0, 1 do R(x - 36 + i * 44, y - 2, 28, 20, STEEL); R(x - 34 + i * 44, y, 24, 16, glass); if glass == SOOT then R(x - 32 + i * 44, y + 2, 4, 2, SOFT) end end
   end
+  --- @action glint
+  --- @en Its sunglasses slide down, one finger pushes them back up, and a lens flashes. | clear
+  --- @zh 墨镜往下滑，用一根手指推回去，镜片闪了一下。 | 晴
+  --- @film clear
   new("glint", 3.2, QUIET, { "left" }, { skies = { clear = 1.5 },        -- they slide down, he pushes them up with one finger, and a lens flashes
     pose = function(P, a)
       P.slip = 10 * span(a, 0.2, 0.7, 1, 1.12); P.lx = 0
@@ -39,6 +48,10 @@ return function(K, T)
       if q > 0 and q < 1 then props.star(B.ex + 92, B.ey, floor(sin(q * 3.14) * 4 + 0.5) * 2, GOLD) end
     end })
 
+  --- @action polish
+  --- @en Takes off its sunglasses, breathes on them, rubs them clean and holds them up to the sun. | clear; less often, not lying down
+  --- @zh 摘下墨镜，哈口气，擦干净，再举起来对着太阳照一照。 | 晴，次数较少，趴着时除外
+  --- @film clear
   new("polish", 5.2, SOME, { "left", "front", "body" }, { skies = { clear = 1.5 },      -- takes them off, breathes on them, rubs them clean, and holds them up to the sun
     pose = function(P, a)
       if a < 0.3 then return end
@@ -65,6 +78,10 @@ return function(K, T)
     end })
 
   local UP, DOWN, SET = 0.6, 1.8, 3.1                                    -- in the air, on his nose, straight again
+  --- @action toss
+  --- @en Flips its sunglasses into the air and catches them with its face. They land crooked, so it shakes them straight. | clear; less often, not lying down
+  --- @zh 把墨镜抛到空中，用脸接住。戴歪了，晃几下晃正。 | 晴，次数较少，趴着时除外
+  --- @film clear
   new("toss", 4.4, SOME, { "left", "body" }, { skies = { clear = 1.5 },  -- flips them up in the air and catches them with his nose. Nearly: they are crooked, and he shakes them straight
     pose = function(P, a)
       P.lx, P.eye = 0, a < 2.6 and "open" or "shut"
@@ -88,6 +105,10 @@ return function(K, T)
       local q = (a - SET) / 0.8; if q > 0 and q < 1 then props.star(B.ex + 28, B.ey, floor(sin(q * 3.14) * 3 + 0.5) * 2, GOLD) end
     end })
 
+  --- @action flock
+  --- @en Birds fly past on your side of the screen. You only see them in its lenses. | clear, in any pose
+  --- @zh 一群鸟从你这边飞过，只在镜片的倒影里看得见。 | 晴，什么姿势都行
+  --- @film clear
   new("flock", 4.8, QUIET, {}, { skies = { clear = 1.5 },                -- birds fly past on your side of the glass: they only show in his lenses
     pose = function(P, a)
       local q = sm(a, 0.4, 3.4)
@@ -106,6 +127,10 @@ return function(K, T)
     end })
 
   ---------------------------------------------------------- under the umbrella
+  --- @action drip
+  --- @en The umbrella leaks: one drop runs down its forehead, and as it looks up, the next one hits it in the eye. | drizzle, rain
+  --- @zh 雨伞漏水：一滴顺着额头流下来，抬头一看，下一滴正中眼睛。 | 小雨、雨
+  --- @film rain
   new("drip", 3.6, QUIET, { "face" }, { skies = { rain = 1, drizzle = 1 },      -- his umbrella leaks: one down the forehead, and as he looks up, one in the eye
     pose = function(P, a, v)
       P.lx2, P.al, P.lx, P.ly = 0, 6, 0, 0                               -- no feeling for rain meanwhile, there is enough of it
@@ -123,6 +148,10 @@ return function(K, T)
     end })
 
   local function dome(B, P) return B.top - 38 + (P.low or 0) end         -- where the umbrella is, as in WX.rain.front
+  --- @action twirl
+  --- @en Spins the umbrella, and drops fly off all round. | drizzle, rain
+  --- @zh 转起雨伞，水珠甩了一圈。 | 小雨、雨
+  --- @film rain
   new("twirl", 3.8, QUIET, {}, { skies = { rain = 1.5, drizzle = 1.5 },  -- spins the umbrella on its stick, and the drops fly off all round
     pose = function(P, a)
       P.spin = 4 * sm(a, 0.3, 3.4); P.al, P.lx2, P.lx, P.ly = 6, 0, 0, P.squat and -3 or 0
@@ -138,6 +167,10 @@ return function(K, T)
     end })
 
   local FLIP, SNAP = 0.9, 3
+  --- @action blowout
+  --- @en A gust turns the umbrella inside out. Clawd shakes it until it snaps back, and all the water in it comes down. | drizzle, rain; less often
+  --- @zh 一阵风把伞吹翻了。使劲晃，伞啪地弹回来，积的水全浇在身上。 | 小雨、雨，次数较少
+  --- @film rain
   new("blowout", 5.2, LOUD, { "front", "body" }, { skies = { rain = 1.5, drizzle = 1.5 },      -- a gust turns it inside out, he stands in the rain, and when it snaps back all the water in it comes down
     pose = function(P, a)
       P.al, P.lx2, P.lx, P.ly = 6, 0, 0, P.squat and -3 or 0
@@ -166,6 +199,10 @@ return function(K, T)
     for y = -7, 7 do local r = {}; for x = -7, 7 do r[#r + 1] = x * x + y * y > 56 and "0" or x * x + y * y < 2 and "3" or floor((math.atan(y, x) / 0.7854 + 8.5) % 8) % 2 == 0 and "1" or "2" end; rows[#rows + 1] = table.concat(r) end
     return K.shape(table.concat(rows, " "))
   end
+  --- @action peekaboo
+  --- @en Hides behind the umbrella and peeks out on one side, then on the other. | drizzle, rain; less often
+  --- @zh 躲到伞后面，从一边探出头，再从另一边探出头。 | 小雨、雨，次数较少
+  --- @film rain
   new("peekaboo", 5, SOME, { "front" }, { skies = { rain = 1.5, drizzle = 1.5 },      -- hides behind the umbrella, and peeps round one side of it and then the other
     pose = function(P, a)
       P.al, P.lx2, P.lx, P.ly = 6, 0, 0, P.squat and -3 or 0
@@ -187,6 +224,10 @@ return function(K, T)
     end })
 
   local FROG = K.shape("01110000001110 13010000001031 13011111111031 11111111111111 10000000000001 01222222222210 11012222221011 11100000000111")
+  --- @action frog
+  --- @en A frog lands on the umbrella and croaks, until Clawd tips it off. | Sitting: drizzle, rain; less often
+  --- @zh 一只青蛙跳到伞顶呱呱叫，最后 Clawd 把伞一斜，让它滑了下去。 | 坐着时：小雨、雨，次数较少
+  --- @film rain
   new("frog", 5.6, SOME, {}, { skies = { rain = 1.5, drizzle = 1.5 }, poses = { sit = true },      -- a frog lands on his umbrella and makes itself at home, until he tips it off. Standing, there is no room for it above him
     pose = function(P, a, v)
       P.al, P.lx2, P.lx = 14, 0, 0
@@ -209,6 +250,10 @@ return function(K, T)
     end })
 
   ---------------------------------------------------------- in the snow
+  --- @action flake
+  --- @en Catches a big snowflake, and it melts before Clawd has had a good look. | snow
+  --- @zh 伸手接住一片大雪花，还没看够就化了。 | 雪
+  --- @film snow
   new("flake", 4.4, QUIET, { "face", "arm" }, { skies = { snow = 2 },    -- catches a big snowflake, and it is gone before he has had a good look
     pose = function(P, a, v)
       local s, q = v.side, span(a, 0.3, 0.6, 3.5, 3.8)
@@ -228,6 +273,10 @@ return function(K, T)
       elseif a < 3.4 then local q = max(0, a - 2.9); R(x - 2, y + (q > 0 and 20 + q * q * 160 or 2), 4, q > 0 and 6 or 4, CYAN) end
     end })
 
+  --- @action rub
+  --- @en Rubs its cold hands, breathes on them and rubs again. | snow
+  --- @zh 手冷，搓一搓，哈口气，再搓一搓。 | 雪
+  --- @film snow
   new("rub", 3.8, QUIET, { "left", "right", "front" }, { skies = { snow = 2 },      -- cold hands: rubs them, breathes on them, rubs again
     pose = function(P, a)
       if a <= 0.15 or a >= 3.5 then return end

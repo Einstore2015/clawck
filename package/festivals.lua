@@ -107,6 +107,11 @@ function M.scenes(K)
 
   local S = {}
   ---------------------------------------- Halloween: jack-o'-lanterns, and a ghost behind the clock
+  --- @section festivals
+  --- @action halloween
+  --- @en A jack-o'-lantern glows, and a little ghost comes up from behind the clock. On the day, a witch's hat. | Halloween, October 25–31
+  --- @zh 南瓜灯亮着，小幽灵从时钟后面冒出来。当天戴女巫帽。 | 万圣节，10 月 25～31 日
+  --- @film 10-31
   function S.halloween()
     local JACK = shape([[0000000044000000 0000000440000000 0002221221222000 0222212222122220 0111111111111110 1113111111113111 1133311111133311
       1333331111333331 1111111331111111 1111111111111111 1331331331331331 1133333333333311 0111331331331110 0001111111111000]])
@@ -128,6 +133,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- Christmas: a tree, presents, and the sleigh
+  --- @action christmas
+  --- @en A tree and presents, and Santa's sleigh flies past. A Santa hat on the 24th and 25th. | Christmas, December 20–26
+  --- @zh 圣诞树和礼物摆在两边，圣诞老人驾着雪橇飞过。24、25 日戴圣诞帽。 | 圣诞节，12 月 20～26 日
+  --- @film 12-25
   function S.christmas()
     local TREE = shape([[00000000100000000 00000001110000000 00000011111000000 00000111111100000 00000211111200000 00000011111000000 00000111111100000 00001111111110000 00011111111111000
       00022111111122000 00000111111100000 00001111111110000 00011111111111000 00111111111111100 01111111111111110 02221111111112220 00000003330000000 00000003330000000 00000003330000000]])
@@ -157,6 +166,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- Lunar New Year: lanterns, and fireworks
+  --- @action spring
+  --- @en Lanterns hang on both sides of the clock, and fireworks go off in the sky. | Lunar New Year, from the eve to the 6th day of the new year
+  --- @zh 时钟两边挂上灯笼，天上放烟花。 | 春节，除夕到初六
+  --- @film 2027-2-6
   function S.spring()
     local LANTERN = shape("000033333000 000333333300 001121112110 011211121121 112111211121 112111211121 112111211121 011211121121 001121112110 000333333300 000033333000")
     local BLOOM = { { 116, 50 }, { 140, 74 }, { 284, 62 }, { 128, 44 }, { 104, 84 } }
@@ -191,6 +204,10 @@ function M.scenes(K)
 
   ---------------------------------------- Valentine's Day: a rose, chocolates, and hearts
   local function heart() return sprite("0110110 1111111 1211111 1111111 0111110 0011100 0001000") end
+  --- @action valentine
+  --- @en A rose, a box of chocolates and hearts floating up. On the day, a headband with hearts on springs. | Valentine's Day, February 8–14
+  --- @zh 一枝玫瑰，一盒巧克力，爱心往天上飘。当天戴弹簧爱心发箍。 | 情人节，2 月 8～14 日
+  --- @film 2027-2-14
   function S.valentine()
     local HEART = heart()
     local ROSE = shape([[00011111000 00122222100 01211112210 01212212210 01221122210 01122221110 00111111100 00031113000 00000300000 00000300000 00330300000 03443300000 00344300000
@@ -224,6 +241,10 @@ function M.scenes(K)
     local flop = hat("0000011000000000000000 0000122100000001111100 0000122100000012221110 0000122100000012211110 0000122100000012210110 0000122100000012210000 0000111100000011110000", 0)
     return function(B, t) wear(t % 5 > 3.7 and flop or up, B, WHITE, PINK) end
   end
+  --- @action easter
+  --- @en An egg wobbles until a chick looks out, and a rabbit peeks over the clock. On the day, rabbit ears. | Easter, the six days before and Easter Sunday
+  --- @zh 一颗蛋晃着晃着探出只小鸡，兔子从时钟后面偷看。当天戴兔耳朵。 | 复活节，前六天到复活节当天
+  --- @film 2027-3-28
   function S.easter()
     local TOPS = shape("00000111100000 00011111111000 00111121111100 01111111111110 01211111112110 11111111111111 11111121111111 01100110011001")
     local CUP = shape("10011001100110 11111111111111 11121111112111 11111111111112 11111121111122 01111111111220 00111111122200 00011222220000")
@@ -252,6 +273,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- Children's Day in Japan: carp streamers, and one that got away
+  --- @action koinobori
+  --- @en Carp streamers flutter in the wind, and one that got away swims across the sky. On the day, a paper helmet. | Children's Day, April 29 – May 5, as in Japan
+  --- @zh 鲤鱼旗迎风飘，有一条溜走了，从天上游过去。当天戴纸头盔。 | 日本儿童节，4 月 29 日～5 月 5 日
+  --- @film 5-5
   function S.koinobori()
     -- A carp in upright slices that ripple one after the other.
     local CARP = "01111111110011 13311212121111 34311121211110 33311212121110 13311121211111 01111111110011"
@@ -287,6 +312,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- Mid-Autumn: mooncakes, the rabbit with its mortar, and the full moon, or sky lanterns if that is up already
+  --- @action midautumn
+  --- @en The jade rabbit pounds its mortar next to a mooncake while a big full moon rises. On the day, rabbit ears. | Mid-Autumn, the six days before and the day itself
+  --- @zh 玉兔在月饼对面捣药，一轮大圆月升起来。当天戴兔耳朵。 | 中秋节，前六天到中秋当天
+  --- @film 2027-9-15
   function S.midautumn()
     local RABBIT = shape("0011011000 0011011000 0012012000 0012012000 0011111100 0111111110 0111111310 0111111110 0011111110 0111111000 1111111100 1111111100 1111111100 0111111110")
     local MORTAR = shape("1111111 0111110 0112110 0011100 0111110")
@@ -311,6 +340,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- the programmers' day: an old computer, a mug, noughts and ones
+  --- @action coder
+  --- @en An old computer types away, the coffee steams, and noughts and ones rain down. On the day, headphones. | Programmers' Day, October 18–24, because of 1024
+  --- @zh 老电脑自己敲着代码，咖啡冒着热气，天上掉下 0 和 1。当天戴耳机。 | 程序员节，10 月 18～24 日，取 1024 的意思
+  --- @film 10-24
   function S.coder()
     local BIT = { [0] = sprite("111 101 101 101 111"), sprite("010 110 010 010 111") }
     local CODE = { { 2, 10 }, { 4, 14 }, { 4, 8 }, { 6, 12 }, { 4, 10 }, { 2, 4 }, { 2, 16 }, { 4, 6 } }
@@ -350,6 +383,10 @@ function M.scenes(K)
   end
 
   ---------------------------------------- a birthday: cake, and balloons
+  --- @action birthday
+  --- @en A cake with candles, and balloons floating up. On the day, a party hat. | Your birthday, the six days before and the day itself
+  --- @zh 蛋糕上点着蜡烛，气球往天上飘。当天戴派对帽。 | 你的生日，前六天到生日当天
+  --- @film 6-18
   function S.birthday()
     local CAKE = shape([[00011111111111000 00012112112121000 00022222222222000 00023222322232000 01111111111111110 01211211211211210 02222222222222220 02322232223222320
       02222222222222220 44444444444444444]])

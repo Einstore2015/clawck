@@ -7,9 +7,6 @@
 #   OUT=dir PRE= STRIP= changes the folder, drops the skit_ prefix, skips the strips.
 set -euo pipefail
 cd "$(dirname "$0")"; ./build.sh; export OUT="${OUT:-shots}" PRE="${PRE-skit_}" STRIP="${STRIP-1}"; mkdir -p "$OUT"
-ALL="sunspot:clear plane:partly doze:cloudy torch:fog catch:drizzle boat:rain zap:storm snowman:snow kite:wind lolly:hot firefly:night
- lens:clear bubble:clear tap:rain snowball:snow static:storm flag:wind egg:hot
- vacuum:clear cookie:cloudy flower:partly gum:snow peek:rain box:night dance:clear breath:snow magic:partly mime:cloudy"
 film() {
   IFS=: read -r s k secs n <<<"$1"; d=$(mktemp -d)
   if SKIT=$s KIND=$k SECS=$secs ./host sim.lua ../package "$d" skits.lua 2>"$d/err"; then
@@ -20,7 +17,8 @@ film() {
   rm -r "$d"
 }
 export -f film
-read -ra L <<<"$(tr '\n' ' ' <<<"${*:-$ALL}")"
+what="$*"; [ -n "$what" ] || what=$(../tools/build_catalog.py --films sky any)
+read -ra L <<<"$(tr '\n' ' ' <<<"$what")"
 for it in "${L[@]}"; do
   IFS=: read -r s k secs <<<"$it"; n=$s
   [ "$(printf '%s\n' "${L[@]}" | grep -c "^${s//./\\.}:")" -gt 1 ] && n=${s}_$k

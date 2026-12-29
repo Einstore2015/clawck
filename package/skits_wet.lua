@@ -16,6 +16,11 @@ return function(K, props)
   ------------------------------------------------------------ drizzle: catching drops with an open mouth
   local CATCH = { 1.1, HOME, 1.9, 184, 2.4, 184, 2.9, 202 }
   local function drop(x, y) R(x - 2, y - 14, 4, 6, CYAN); R(x - 4, y - 8, 8, 8, CYAN); R(x - 4, y - 6, 2, 4, WHITE) end
+  --- @section sky
+  --- @action catch
+  --- @en Catches a raindrop in its mouth, and the next one in the eye. | drizzle
+  --- @zh 张嘴接雨滴，接到一滴，下一滴砸进眼睛。 | 小雨
+  --- @film drizzle
   weather.drizzle = { { name = "catch", dur = 7.6,
     pose = function(a)
       local x, go = track(a, CATCH)
@@ -36,6 +41,10 @@ return function(K, props)
 
   ------------------------------------------------------------ rain: all aboard, briefly
   local SAIL = { 0.5, -80, 2.9, 128, 3.7, 128, 5.2, 176 }
+  --- @action boat
+  --- @en Boards a paper boat that goes soggy and sinks. | rain
+  --- @zh 跳上纸船，船泡软了，慢慢沉下去。 | 雨
+  --- @film rain
   weather.rain = { { name = "boat", dur = 8,
     back = function(a) local s = sm(a, 5.2, 6.2) * 44; local x = track(a, SAIL); for i = 0, 5 do above(x - 6 - i * 5, 62 + i * 8 + s, 12 + i * 10, 8, SOFT) end end,
     pose = function(a)
@@ -58,6 +67,10 @@ return function(K, props)
   ------------------------------------------------------------ drizzle, rain: somebody left the tap running
   local TO_TAP, SHUT, DRY, BREAK, OVER = { 1.3, HOME, 2.1, 172, 3.6, 172, 4, 184 }, 2.3, 3.4, 6.5, 7.7      -- walks there; starts turning, dry; the tap gives way, the gush is over
   local BOW = { RED, AMBER, GOLD, MINT, BLUE }
+  --- @action tap
+  --- @en Finds a tap under the cloud, turns the rain off and is proud of its rainbow, until the tap blows off and soaks it. | drizzle, rain
+  --- @zh 发现云下面有个水龙头，拧上，雨真的停了，还出了彩虹；正得意，龙头崩飞，喷了它一脸。 | 小雨、雨
+  --- @film rain
   weather.rain[2] = { name = "tap", dur = 9.2, weight = 2, skies = { drizzle = 1, rain = 1 },
     rain = function(a) return a < BREAK and 1 - sm(a, SHUT + 0.3, DRY) or 1.6 end,       -- worse than before
     back = function(a)
@@ -108,6 +121,10 @@ return function(K, props)
   ------------------------------------------------------------ snow: the snowman's hat changes heads
   local function ball(x, y, w, h) if w > 6 and h > 6 then R(x - w / 2 - 2, y - h + 4, w + 4, h - 4, 0); R(x - w / 2, y - h + 4, w, h - 8, WHITE); R(x - w / 2 + 4, y - h, w - 8, h, WHITE); R(x - w / 2 + 4, y - 4, w - 8, 4, SOFT); R(x + w / 2 - 4, y - h / 2, 4, h / 2 - 4, SOFT) end end
   local BUILD, HAT = { 0.3, HOME, 1, 180 }, { { 96, 72 }, { 56, 50 }, { 96, 44 }, { 150, 44 }, { 180, 60 } }
+  --- @action snowman
+  --- @en Gives a snowman a hat, and the wind blows it onto Clawd's own head. | snow
+  --- @zh 给雪人戴上帽子，风又把帽子吹到自己头上。 | 雪
+  --- @film snow
   weather.snow = { { name = "snowman", dur = 8.4, nosky = true,
     pose = function(a)
       local x, go = track(a, BUILD)
@@ -141,6 +158,10 @@ return function(K, props)
     { 6.7, 7.6, { { 96, 160, -7 }, { 116, 40, -2 }, { 206, 66, 7 } }, 44 } }
   local BURIED, OUT = 7.6, 9.2
   local function round(x, y, r) disc(x, y, r + 4, 0); disc(x, y, r, SOFT); disc(x - r * 0.12, y - r * 0.12, floor(r * 0.86 / 4 + 0.5) * 4, WHITE) end
+  --- @action snowball
+  --- @en Has a snowball fight with somebody behind the digits. Each ball that comes back is larger, and the last one buries it up to the eyes. | snow
+  --- @zh 跟数字后面的什么人打雪仗，对方扔回来的一个比一个大，最后一个把它埋得只剩两只眼睛。 | 雪
+  --- @film snow
   weather.snow[2] = { name = "snowball", dur = 9.8, nosky = true,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), sq = breathe(a), lx = -8 }
@@ -205,6 +226,10 @@ return function(K, props)
       end
     end
   end
+  --- @action breath
+  --- @en Clings to the glass and breathes on it until its face is a blur, wipes one eye free, finds you looking, and slides down in embarrassment. The mist takes a moment to clear. | partly, cloudy, fog, drizzle, rain, night; more often in snow
+  --- @zh 扒在玻璃上哈气，把自己的脸糊没了，擦开一道露出一只眼睛，发现你正看着它，不好意思地滑下去。水汽过一会儿才散。 | 多云、阴、雾、小雨、雨、夜晚；雪天更常见
+  --- @film snow
   weather.snow[#weather.snow + 1] = { name = "breath", dur = 10, weight = 0.3, skies = { snow = 2, fog = 1, cloudy = 1, drizzle = 1, rain = 1, night = 1, partly = 0.5 },
     pose = function(a)
       if a < 0.75 then return { x = HOME, eye = a > 0.2 and "wide" or "open", sq = 10 * sm(a, 0.4, 0.75) } end

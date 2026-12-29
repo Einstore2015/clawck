@@ -12,6 +12,11 @@ return function(K, props)
 
   ------------------------------------------------------------ clear: follow the warm patch of sun
   local SPOT, NAP = { 0, 206, 0.7, 206, 1.9, 118, 4.9, 118, 5.7, 206 }, { 1.3, HOME, 2.7, 118, 6.2, 118, 7.3, 206 }
+  --- @section sky
+  --- @action sunspot
+  --- @en Naps in a patch of sun; it moves away, so Clawd gets up and follows. | clear
+  --- @zh 追着一块阳光睡午觉，阳光挪走了，又爬起来追过去。 | 晴
+  --- @film clear
   weather.clear = { { name = "sunspot", dur = 9,
     back = function(a)
       local x, s = track(a, SPOT), span(a, 0, 0.4, 8.5, 9)
@@ -34,6 +39,10 @@ return function(K, props)
   local OFF, SHINE, OUCH, SAT, NOSE = 0.8, 2.2, 6.7, 7.3, 8.5      -- takes them off, light comes through, his foot burns, he sits down, they land on his nose
   local function shades(x, y, frame, glass) R(x - 36, y - 2, 72, 4, frame); for i = 0, 1 do R(x - 36 + i * 44, y - 2, 28, 20, frame); R(x - 32 + i * 44, y + 2, 20, 12, glass); R(x - 32 + i * 44, y + 2, 4, 2, SOFT) end end
   local function focus(a) local lens = track(a, FOCUS) - 108; return lens, 66 + (lens - 66) * 2.47 end
+  --- @action lens
+  --- @en Takes off its sunglasses to use them as a burning glass and turns the digits golden, until the spot reaches its own foot. | clear
+  --- @zh 摘下墨镜当放大镜，光点照到哪个数字，哪个就变金色，最后照到了自己脚上。 | 晴
+  --- @film clear
   weather.clear[2] = { name = "lens", dur = 9.4,
     digits = function(a)
       local gold = {}
@@ -90,6 +99,10 @@ return function(K, props)
     for i = 0, 3 do local g = 3.6 + i * 0.2; R(x + cos(g) * r * 0.8 - 2, y + sin(g) * r * 0.8 - 2, 4, 4, WHITE) end
   end
   local function wave(a) return -20 + sin(a * 11) * 8 end
+  --- @action bubble
+  --- @en Blows a soap bubble and waves at the upside-down reflection in it. When Clawd stops, the reflection goes on waving. | clear
+  --- @zh 吹出一个大泡泡，跟里面倒着的影子挥手。它停了，影子还在挥。 | 晴
+  --- @film clear
   weather.clear[3] = { name = "bubble", dur = 9.6,
     pose = function(a)
       local P = { x = HOME, eye = blink(a), sq = breathe(a) }
@@ -165,6 +178,10 @@ return function(K, props)
   -- From his hand past the glass, back behind the digits and the cloud, over the top and into the back of his head
   local TOUR = { { 134, 84, 5 }, { 60, 104, 7 }, { 34, 152, 9.5 }, { 166, 164, 11 }, { 292, 148, 6 }, { 272, 160, -4 }, { 160, 160, -6 }, { 44, 146, -8 }, { 74, 104, -10 }, { 122, 66, -11 }, { 194, 28, -6 }, { 284, 42, 1 }, { 256, 88, 3 } }
   local THROW, HIT, LAND, GRAB, HIDE = 0.95, 6.25, 6.95, 7.6, 8.3
+  --- @action plane
+  --- @en Throws a paper plane. It sweeps past the glass, goes round behind the digits and the cloud, and hits Clawd from behind. | partly, cloudy
+  --- @zh 扔出纸飞机，它从眼前掠过，绕到数字和云后面，再从背后戳中自己。 | 多云、阴
+  --- @film partly
   weather.partly = { { name = "plane", dur = 9, weight = 1, skies = { partly = 2, cloudy = 1 },      -- cloudy has a story of its own as well
     pose = function(a)
       if a < THROW then
@@ -212,6 +229,10 @@ return function(K, props)
     end } }
 
   ------------------------------------------------------------ cloudy: nods off and nearly falls off the clock
+  --- @action doze
+  --- @en Nods off standing up, nearly falls off the clock, then acts as if nothing happened. | cloudy
+  --- @zh 站着打瞌睡，差点栽下时钟，惊醒后假装没事。 | 阴
+  --- @film cloudy
   weather.cloudy = { { name = "doze", dur = 7.2,
     pose = function(a)
       if a < 3.5 then
@@ -231,6 +252,10 @@ return function(K, props)
 
   ------------------------------------------------------------ fog: somebody else has a torch too
   local function beam(x, y, dir, n, slope, grow) for i = 0, n do local h, m = 6 + i * grow, y + i * slope; above(x + dir * i * 8 - 4, m - h / 2, 8, h, BEAM) end end
+  --- @action torch
+  --- @en Finds a bug with its flashlight, and the bug shines one back. | fog
+  --- @zh 用手电照到一只虫子，虫子也掏出手电照它。 | 雾
+  --- @film fog
   weather.fog = { { name = "torch", dur = 8.2,
     back = function(a)
       if a > 0.6 and a < 4.8 then beam(136, 98, -1, 13, a < 2.6 and sin(a * 2.6) * 3 or 1.4, 3) end
@@ -264,6 +289,10 @@ return function(K, props)
     local wing = -8 - floor(a * 16) % 2 * 2
     B(-4, -4, 8, 8, on and GOLD or SLATE); B(-6, wing, 4, 4, SOFT); B(2, wing, 4, 4, SOFT)
   end
+  --- @action firefly
+  --- @en Can't catch a firefly, which hides behind the digits and comes right up to the glass; once Clawd gives up, the firefly lands on its head. | night
+  --- @zh 怎么跳都抓不到萤火虫，它一会儿躲到数字后面，一会儿凑到眼前；不追了，它自己落到头上。 | 夜晚
+  --- @film night
   weather.night = { { name = "firefly", dur = 9,
     pose = function(a)
       if a < 4.6 then

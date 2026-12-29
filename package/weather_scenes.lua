@@ -38,6 +38,11 @@ return function(K)
     end
   end
   local WX = {}
+  --- @section scenes
+  --- @action clear
+  --- @en Strolls and sips a drink. | Clear
+  --- @zh 散步，喝饮料。 | 晴
+  --- @film clear:18
   WX.clear = {
     back = function(t)
       local f = floor(t * 2) % 2
@@ -70,12 +75,28 @@ return function(K)
       if B.side > 0 and abs(B.face) < 0.7 then return end                                -- behind his back
       R(cx + 8, cy - 10, 2, 12, RED); R(cx, cy, 16, 18, CYAN); R(cx + 2, cy + (P.sip and 8 or 4), 12, P.sip and 8 or 12, AMBER)
     end }
+  --- @action partly
+  --- @en Looks around. | Partly cloudy
+  --- @zh 左右看看。 | 多云
+  --- @film partly partly:15
   WX.partly = { back = function(t) WX.clear.back(t); cloud(66 + sin(t * 0.4) * 8, 54, 6) end,
     pose = function(t) return { x = HOME, eye = blink(t), sq = sin(t * 2.4) > 0.2 and 2 or 0, lx = t % 9 > 6 and -6 or t % 9 > 3 and 4 or 0, ly = t % 9 > 6 and -4 or 0 } end }
+  --- @action cloudy
+  --- @en Looks around and waves now and then. | Overcast
+  --- @zh 左右看看，偶尔挥手。 | 阴
+  --- @film cloudy:12
   WX.cloudy = { back = function(t) cloud(34 + sin(t * 0.35) * 8, 24, 8); cloud(100 - sin(t * 0.3) * 8, 52, 5, STEEL, SLATE) end,
     pose = function(t) local P = WX.partly.pose(t); if t % 12 > 9 then P.ar = -14 + sin(t * 10) * 4; P.eye = "happy" end return P end }
+  --- @action fog
+  --- @en Looks around while fog drifts past. | Fog
+  --- @zh 左右看看，雾从前面飘过。 | 雾
+  --- @film fog
   WX.fog = { back = WX.cloudy.back, pose = WX.partly.pose,
     fall = function(t) for i = 0, 4 do R(30 + sin(t * 0.3 + i * 1.7) * 22 + i % 2 * 70, 96 + i * 20, 120, 4, i % 2 == 0 and STEEL or SLATE) end end }
+  --- @action rain
+  --- @en Same as drizzle. | Rain
+  --- @zh 和小雨相同。 | 雨
+  --- @film rain
   WX.rain = {
     back = function(t) cloud(26 + sin(t * 0.4) * 6, 20, 8, STEEL, SLATE); cloud(96 - sin(t * 0.3) * 6, 14, 5, SOFT, SLATE) end,
     pose = function(t)
@@ -99,6 +120,10 @@ return function(K)
       if not P.out then for k = 0, 2 do R(x - 60 + k * 49, y + 28, 22, 4, WINE) end; R(x - 2, y - 18, 4, 6, WHITE) end
       layer(9); rain(t, 34, { x - 78, x + 76, y - 2 }, CYAN)
     end }
+  --- @action drizzle
+  --- @en Holds an umbrella and feels for rain. | Drizzle
+  --- @zh 打伞，伸手接雨。 | 小雨
+  --- @film drizzle
   WX.drizzle = { back = WX.rain.back, pose = WX.rain.pose, front = WX.rain.front }
   -- He has no neck, so it is slung across him: high on the left, the knot low on the right, both ends hanging outside his legs.
   -- Striped and nothing red, or it looks like a mouth.
@@ -117,6 +142,10 @@ return function(K)
     R(x + 76, k - 2, 18, 20, PINE); R(x + 78, k - 2, 14, 18, C.LEAF)                          -- the knot
     B.chin = edge(44)
   end
+  --- @action snow
+  --- @en Snow piles up on its head until it shakes it off. | Snow
+  --- @zh 头上慢慢积雪，一阵抖掉。 | 雪
+  --- @film snow:9
   WX.snow = { cap = true,
     back = function(t) cloud(34 + sin(t * 0.3) * 6, 22, 7); cloud(112, 16, 4, STEEL, SLATE) end,
     pose = function(t)
@@ -140,6 +169,10 @@ return function(K)
     end }
   -- One bolt close by, two flickers far away, and time in between to do something else. Seconds since the bolt.
   local function strike(t) return t > 1 and t % 12 or 5 end
+  --- @action storm
+  --- @en Jumps at the lightning, curls up, peeks with one eye, then watches the clouds: was that another one? | Thunderstorm
+  --- @zh 被闪电吓得跳起来，缩成一团，再偷偷睁一只眼，然后盯着云看：是不是又来了？ | 雷雨
+  --- @film storm:13
   WX.storm = {
     back = function(t, calm)
       local c = calm and 5 or strike(t)
@@ -159,6 +192,10 @@ return function(K)
       if P.scared then if P.scared == 1 then R(B.x + 24, B.ey, 22, 18, BLUSH) end; R(B.x + 76, B.ey, 22, 18, BLUSH) end
       layer(9); rain(t * 1.3, 34, nil, BLUE)
     end }
+  --- @action wind
+  --- @en Leans into the wind and gets a leaf in the face, until the wind lets up for a while. | Strong wind
+  --- @zh 顶着风站，被一片树叶糊脸，过一阵风会小下来。 | 大风
+  --- @film wind:18
   WX.wind = {
     back = function(t) cloud(24 + (t * 40) % 200, 20, 5, STEEL, SLATE); for i = 1, 6 do local q = seed[i]; R(20 + (t * (200 + i * 23) + i * 97) % 240, 24 + i * 24, 30 + i * 5, 2, SOFT) end end,
     pose = function(t)                                     -- two rounds of gusts, each with a leaf, then the wind lets up for six seconds
@@ -180,6 +217,10 @@ return function(K)
       for i = 1, 8 do local q = seed[i]; art(LEAF, 20 + (t * (120 + q[1] * 90) + q[2] * 280) % 270, 24 + q[3] * 160 + sin(t * 5 + i) * 12, i % 3 == 0 and 4 or 2, i % 2 == 0 and AMBER or RED, WINE) end
     end }
   WX.fog.front = WX.fog.fall
+  --- @action hot
+  --- @en Pants with its tongue out, slowly melts, then springs back. | Heat
+  --- @zh 吐着舌头喘气，慢慢融化，再弹回来。 | 高温
+  --- @film hot:20
   WX.hot = {
     back = function(t) local g = floor(t * 2) % 2; art(SUN, 32 - g * 4, 18 - g * 4, 9 + g, AMBER); art(SUN, 44, 30, 6, GOLD)
       for i = 0, 3 do for k = 0, 3 do R(134 + i * 34 + sin(t * 4 + k * 1.4 + i) * 4, 20 + k * 10 + i % 2 * 8, 4, 8, AMBER) end end end,
@@ -202,6 +243,10 @@ return function(K)
   local function stars(t) for i = 1, 14 do local q = seed[i]; if sin(t * (0.6 + q[1]) + i * 2) > -0.5 then local z = i % 4 == 0 and 4 or 2; R(24 + q[2] * 268, 16 + q[3] * 100, z, z, SOFT) end end end
   local disc, quarter
   local function wax(p) local k = moon.step(p); if k ~= quarter then quarter, disc = k, shape(moon.rows(k)) end end      -- a new picture only every few days
+  --- @action night
+  --- @en Watches the moon in its real phase, with a shooting star now and then. | Night
+  --- @zh 看月亮，圆缺跟着真实月相，偶尔有流星。 | 夜晚
+  --- @film night
   WX.night = {
     back = function(t)
       stars(t); art(disc, 48, 26, 4, C.CREAM, C.TAN, SOOT)
@@ -214,6 +259,11 @@ return function(K)
     local function r(l, t, w, h, c) local a, b = ev(l * (k or 1)), ev(t * (k or 1)); R(x + a, y + b, ev((l + w) * (k or 1)) - a, ev((t + h) * (k or 1)) - b, c) end
     r(18, -6, 54, 8, WHITE); r(22, -14, 46, 8, c); r(30, -22, 38, 8, c); r(44, -28, 34, 8, c); r(70, f - 26, 14, 10, c); r(78, f - 20, 10, 10, WHITE)
   end
+  --- @section poses
+  --- @action mood.sleeping
+  --- @en Sleeps in a nightcap. | At night, when nothing is going on
+  --- @zh 戴着睡帽睡觉。 | 夜里没有事时
+  --- @film night
   local SLEEP = {
     pose = function(t) return { x = HOME, duck = 16, sq = sin(t * 1.4) > 0 and 4 or 0, al = 14, ar = 14, eye = "shut" } end,
     front = function(t, B)
@@ -242,6 +292,11 @@ return function(K)
     R(x - 16, y + 26, 20, 4, GOLD); R(x - 4, y + 22, 58, 4, GOLD); R(x + 48, y + 18, 22, 4, GOLD)
   end
   local LOOP = 12
+  --- @section scenes
+  --- @action lost
+  --- @en Bumps a question-mark block; what drops is never the weather. | No forecast
+  --- @zh 顶问号方块，掉下来的总不是天气。 | 天气走丢了
+  --- @film lost:12
   WX.lost = {
     back = function(t)
       -- rain that has its gravity upside down

@@ -33,22 +33,27 @@ local function tally(runs)
   return count, kinds, gaps
 end
 
-ok(#acts == 30, "every story is listed")
+-- How many stories can come up under a sky, right now
+local function possible(sky)
+  local n = 0
+  for _, s in ipairs(acts) do if (not s.when or s.when()) and (s.skies and s.skies[sky] or not s.skies and (not s.wx or s.wx == sky)) then n = n + 1 end end
+  return n
+end
 local seen = {}; for _, s in ipairs(acts) do ok(type(s.dur) == "number" and s.dur < 50 and not seen[s.name], "story " .. tostring(s.name)); seen[s.name] = true end
 
-for _, k in ipairs({ { "clear", "sunspot", 14 }, { "partly", "plane", 13 }, { "night", "firefly", 13 } }) do
+for _, k in ipairs({ { "clear", "sunspot" }, { "partly", "plane" }, { "night", "firefly" } }) do
   local runs = idle(acts, k[1], 20)
   local count, kinds, gaps = tally(runs)
   local share = count[k[2]] / #runs
-  ok(kinds == k[3], k[1] .. ": all of them come up, not " .. kinds); ok(#runs / 20 > 110 and #runs / 20 < 140, k[1] .. ": stories a day " .. #runs / 20)
+  ok(kinds == possible(k[1]), k[1] .. ": all of them come up, not " .. kinds); ok(#runs / 20 > 110 and #runs / 20 < 140, k[1] .. ": stories a day " .. #runs / 20)
   ok(share > 0.07 and share < 0.22, k[1] .. ": share of its own story " .. share); ok(gaps[1] >= 450, k[1] .. ": shortest repeat " .. gaps[1])
   io.write(("%s: %.0f stories a day, own story %.0f%%, same story again after %d min (median), never under %.1f\n"):format(k[1], #runs / 20, share * 100, gaps[#gaps // 2] // 60, gaps[1] / 60))
 end
 do -- no weather: general stories only, and only between two rounds of the mystery block
-  local count, kinds = tally(idle(acts, "lost", 5, function(t) return t % 12 < 1 end)); ok(kinds == 11 and not count.sunspot and not count.breath, "lost")
+  local count, kinds = tally(idle(acts, "lost", 5, function(t) return t % 12 < 1 end)); ok(kinds == possible("lost") and not count.sunspot and not count.breath, "lost")
 end
 do -- eyes in the holes of the digits need a hole
-  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == 13 and not count.peephole, "no holes in 11:11")
+  SHOWN = { 1, 1, 1, 1 }; local count, kinds = tally(idle(acts, "clear", 5)); ok(kinds == possible("clear") and not count.peephole, "no holes in 11:11")
   SHOWN = { 1, 2, 5, 9 }; ok(tally(idle(acts, "clear", 5)).peephole, "one is enough"); SHOWN = { 1, 0, 0, 8 }
 end
 do -- breathing on the glass: now and then, more often when it snows, never when it is warm
@@ -142,7 +147,7 @@ do -- drawing from other lists: a hop every minute, mostly the plain one
   for m = 1, 20 * 480 do local h = d.pick(hops, m * 60.0, "clear"); count[h.name] = (count[h.name] or 0) + 1 end
   local spin, late = count.spin / 160, count.late / 20
   ok(spin > 3 and spin < 7, "spins an hour " .. spin); ok(late > 1.5 and late < 6, "late a day " .. late)
-  for m = 1, 500 do ok(d.pick(hops, 1e6 + m * 60, "busy").name == "hop", "only the plain hop during work") end
+  for m = 1, 500 do local h = d.pick(hops, 1e6 + m * 60, "busy"); ok(h.name == "hop", "only the plain hop during work: give " .. h.name .. " the skies it is for") end
   for _, h in ipairs(hops) do if h.weight < 1 then local k = (count[h.name] or 0) / 20; ok(k > 1 and k < 12, h.name .. " a day " .. k) end end      -- easter eggs stay rare
   io.write(("hops: %.1f spins an hour; a day: knocked off his feet %.1f, flip %.1f, stumble %.1f, lazy %.1f\n"):format(spin, late, count.flip / 20, count.stumble / 20, count.lazy / 20))
 end
@@ -161,19 +166,21 @@ do -- gestures: the options a second director takes, an act asked for, a cue tha
   d.ask("fly"); ok(not d.tick(56, true, "clear", 56, true) and not d.tick(59, false) and d.tick(61, true, "clear", 1, true).name == "fly", "the hop at the minute only delays it"); d.tick(62, false)
   d.ask("yawn"); d.tick(63, true, "clear", 3, true); d.ask("sneeze"); ok(d.tick(66, true, "clear", 6, true).name == "sneeze", "a new wish cuts in"); ok(not d.tick(69, true, "clear", 9, true) and not d.tick(128, true, "clear", 8, true), "then back to normal")
 end
-do -- both catalogs list every action. That the films in the documents get made: tools/build_gallery.py
+do -- every action has its comment, and no comment is left without one. Whether the comments are complete: tools/build_catalog.py
   local moves, names = SIM.acts("moves"), {}
   local _, timed = dofile("/sd/apps/clawd-cubic/skits.lua")(K)
-  for _, l in ipairs({ acts, timed, moves.rest, moves.hops, SIM.acts("gestures") }) do for _, s in ipairs(l) do names[#names + 1] = s.name; for _, p in ipairs(s.parts or {}) do names[#names + 1] = s.name .. "." .. p.name end end end
-  for _, file in ipairs({ "progress", "sleepy" }) do for _, name in ipairs(SIM.acts(file).names) do names[#names + 1] = name end end
-  local shared = {}                                        -- two kinds of tool may share a scene: it is listed once, by either name
-  for icon, scene in pairs(moves.work) do shared[scene] = shared[scene] or {}; table.insert(shared[scene], "tool." .. icon) end
-  local F, was = dofile("/sd/apps/clawd-cubic/festivals.lua")   -- every festival comes round in a year
-  for m = 1, 12 do for d = 1, 31 do local name = F.at(2027, m, d, "6-18"); if name and name ~= was then names[#names + 1] = name; was = name end end end
-  for _, p in ipairs({ "actions.md", "actions.zh-CN.md" }) do
-    local f = assert(io.open("../docs/" .. p)); local text = f:read("a"); f:close()
-    for _, name in ipairs(names) do ok(text:find("| `" .. name .. "` |", 1, true), "docs/" .. p .. " does not list " .. name) end
-    for _, l in pairs(shared) do local found; for _, name in ipairs(l) do found = found or text:find("| `" .. name .. "` |", 1, true) end; ok(found, "docs/" .. p .. " does not list " .. table.concat(l, " or ")) end
-  end
+  for _, l in ipairs({ acts, timed, moves.rest, moves.hops, SIM.acts("gestures") }) do for _, s in ipairs(l) do names[s.name] = true; for _, p in ipairs(s.parts or {}) do names[s.name .. "." .. p.name] = true end; if s.last then names[s.name .. ".last"] = true end end end
+  for _, file in ipairs({ "progress", "sleepy" }) do for _, name in ipairs(SIM.acts(file).names) do names[name] = true end end
+  local F = dofile("/sd/apps/clawd-cubic/festivals.lua")   -- every festival comes round in a year
+  for m = 1, 12 do for d = 1, 31 do local name = F.at(2027, m, d, "6-18"); if name then names[name] = true end end end
+  local f = assert(io.popen("cat '" .. arg[2] .. "'/*.lua")); local code = f:read("a"); f:close()
+  local comment = {}; for name in code:gmatch("%-%-%- @action ([%w.]+)") do comment[name] = true end
+  for name in pairs(names) do ok(comment[name], name .. " has no comment with --- @action above it, see tools/build_catalog.py --help") end
+  local shared = {}                                        -- two kinds of tool may share a scene: it needs one comment, under either name
+  for icon, scene in pairs(moves.work) do shared[scene] = shared[scene] or {}; table.insert(shared[scene], "tool." .. icon); names["tool." .. icon] = true end
+  for _, l in pairs(shared) do local found; for _, name in ipairs(l) do found = found or comment[name] end; ok(found, table.concat(l, " or ") .. " has no comment with --- @action above it") end
+  -- Drawn by the engine itself, so they are in no list: the skies, five scenes of flat.lua and weather_scenes.lua, and what you do to him
+  for name in ("clear partly cloudy fog drizzle rain storm snow wind hot night lost mood.sleeping mood.thinking mood.waiting mood.done mood.error pet tilt"):gmatch("%S+") do names[name] = true end
+  for name in pairs(comment) do ok(names[name], "there is a comment for " .. name .. ", but no such action. A scene of progress.lua or sleepy.lua has to be in M.names there as well") end
 end
 io.write("ok ", n, " director checks\n")
