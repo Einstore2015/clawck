@@ -13,20 +13,18 @@ HoloCubic 桌面小屏上的像素风伙伴：Clawd 站在时钟上，跟着真�
 
 | 按键 | 作用 |
 | --- | --- |
-| 左 / 右 | 切换页面：小屋、Claude 会话、天气、待办 |
-| 上 / 下 | 小屋等页面：摸摸 Clawd；待办页：移动光标 |
-| 长按上 / 下 | 待办页：勾选或取消 |
+| 上 / 下 | 摸摸 Clawd |
 | HOME | 退出 |
 
 城市默认是“Mushroom Kingdom”（中文下为“蘑菇王国”）：没有这个地方，所以查不到天气，会一直是“天气走丢了”（见下）。想看真实天气就填上城市。
-待办、语言、城市、生日和提示灯在网页里改：`http://<设备 IP>/clawd-cubic`（需先在设备上打开本应用）。
+设备上只有一个画面，细节都在网页上看：`http://<设备 IP>/clawd-cubic`，有全部会话和它们在做什么、今明后三天的天气，还有待办。语言、城市、生日和提示灯也在那里改。需先在设备上打开本应用。
 
 ## 小剧场
 
 待机每 2～5 分钟插播一段 7～9 秒的小故事。演哪段由导演（`director.lua`）抽签：
 中签机会 = 权重 × 新鲜度，刚演过的先歇一阵再慢慢恢复，所以不会老是同一段。
 动作怎么分类、怎么加新的，见[动作设计](docs/animation.zh-CN.md)。
-Claude 有动静、翻页、倾斜或摸摸都会立刻中断；不会跨分钟播放；23 点到 7 点睡觉时不播。
+Claude 有动静、倾斜或摸摸都会立刻中断；不会跨分钟播放；23 点到 7 点睡觉时不播。
 
 还有几段看时间演：7 点起床，整点敲一下钟，12 点到 12:20 慢慢吃午饭，工作日 18 点扔掉电脑下班，9:45 和 21:45 赶一趟火车，11:11 和 22:22 庆祝一番，22:50 戴上睡帽，越坐越困，直到 23 点睡着。
 
@@ -71,10 +69,10 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 
 | 文件 | 内容 |
 | --- | --- |
-| `package/main.lua` | 入口：主循环、翻页、按键和倾斜 |
+| `package/main.lua` | 入口：主循环、按键和倾斜 |
 | `package/gfx.lua` | 调色板、字体，输出到屏幕 |
 | `package/hires.lua` | 320x240 索引色画布 |
-| `package/flat.lua` | 全部画面：四个页面、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
+| `package/flat.lua` | 全部画面：时钟、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
 | `package/kit.lua` | 各种动作共用的节奏函数和道具 |
 | `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
 | `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |
@@ -89,13 +87,13 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/moon.lua` | 月亮：8 种月相的图案，以及预报里没有月相时用的公式 |
 | `package/store.lua` | 设置和待办，保存在设备上 |
 | `package/lang.lua` | 屏幕文字的中英文词条 |
-| `package/web.lua` `web.html` | HTTP 接口和管理页 |
+| `package/web.lua` `web.html` | HTTP 接口和网页：会话、天气、待办和设置 |
 
 ### HTTP 接口
 
 前缀 `/clawd-cubic/api`，无鉴权，仅限可信局域网。
 
-`GET state`（`recent` 是最近演过的 10 段，`doing` 是当前的姿势、小动作、跳跃、工具和进展，`moon` 是月相，以及它来自预报还是公式，`festival` 是当天的节日）、`GET shot`、`POST event`、`POST status`、`POST todos`、`POST config`、`POST show`。
+`GET state`（`sessions` 是全部会话，其中 `turn` 是这一轮已经多少秒，`weather` 是今明后三天的天气，`recent` 是最近演过的 10 段，`doing` 是当前的姿势、小动作、跳跃、工具和进展，`moon` 是月相，以及它来自预报还是公式，`festival` 是当天的节日）、`GET shot`、`POST event`、`POST status`、`POST todos`、`POST config`、`POST show`。
 
 `POST status` 报告会话现在的状态，哪种 agent 都行。有变化就发，除 `s` 外都可以省略：
 `{"s":"id","p":"项目","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`

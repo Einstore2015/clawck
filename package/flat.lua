@@ -91,7 +91,6 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     end
   end
   local SUN = shape("00111100 01111110 11111111 11111111 11111111 11111111 01111110 00111100")
-  local MOON = shape("00111100 01111000 11110000 11110000 11110000 11111001 01111111 00111110")
   local CLOUD = shape("000011110000 001111111100 011111111110 111111111111 022222222220")
   local LEAF, MAPLE = shape("0110 1111 1121 0210"), shape("01110 11111 11211 01210 00200")
   local HEART = shape("01010 11111 01110 00100")
@@ -535,19 +534,19 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, WOOD = WOOD, SOOT = SOOT } })
   for name, a in pairs(progress.acts) do if a.alert then EV[name] = a else ACT[name] = a end end
 
-  ------------------------------------------------------------ pages
+  ------------------------------------------------------------ the line under the clock
   local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, background = VIOLET, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
   local function left(s, x, y, c) text(s, x + G.width(s), y, c) end
   local function right(s, x, y, c) text(s, x - G.width(s), y, c) end
-  -- A name too long for its box scrolls. It starts from the beginning when it changes, or comes into view (where: which page), not when it only moves.
-  local rolls = setmetatable({}, { __mode = "k" })            -- session -> { name, page, when it started, when it was last drawn }
-  local function marquee(who, where, s, x0, x1, y, c, t)
+  -- A name too long for its box scrolls. It starts from the beginning when it changes, or comes into view, not when it only moves.
+  local rolls = setmetatable({}, { __mode = "k" })            -- session -> { name, when it started, when it was last drawn }
+  local function marquee(who, s, x0, x1, y, c, t)
     local box = x1 - x0
     if s == "" or box <= 0 then return end
     local w = G.width(s) * 2
     if w <= box then hi.text_clip(s, x0, y, x0, x1, c); return end
     local r = rolls[who]
-    if not r or r.s ~= s or r.where ~= where or t - r.at > 1 then r = { s = s, where = where, from = t }; rolls[who] = r end
+    if not r or r.s ~= s or t - r.at > 1 then r = { s = s, from = t }; rolls[who] = r end
     r.at = t
     local period = w + 36
     local phase = (t - r.from) % (1.2 + period / 32)
@@ -555,50 +554,6 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     local x = x0 - off
     hi.text_clip(s, x, y, x0, x1, c)
     if x + period < x1 then hi.text_clip(s, x + period, y, x0, x1, c) end
-  end
-  local function small(t, p) p.u = 4; p.x, p.y = p.x or 160, p.y or 214; local B = clawd(p); if feast.hatted() then feast.hat(B, t) end return B end
-  local function page_todo(t)
-    local l, n, L = store.todos, 0, lang.of(store.cfg.lang)
-    for _, it in ipairs(l) do
-      if not it.done and n < 4 then
-        local y, on = 28 + n * 36, n == 0
-        R(28, y + 4, 16, 16, on and GOLD or SLATE); R(32, y + 8, 8, 8, 0)
-        left(G.fit(it.text, 118), 56, y, on and WHITE or SOFT); n = n + 1
-      end
-    end
-    if n == 0 then text(#l == 0 and L.no_todos or L.all_done, 160, 60, MINT); text(L.rest, 160, 96, SOFT) end
-    layer(4); small(t, { eye = n == 0 and "happy" or blink(t), ly = -4, ar = sin(t * 5) > 0 and -10 or 0, sq = sin(t * 2.4) > 0.2 and 2 or 0 })
-  end
-  local function page_claude(t)
-    local l, L = claude.list(), lang.of(store.cfg.lang)
-    if #l == 0 then text(L.no_sessions, 160, 70, WHITE) end
-    for i = 1, min(4, #l) do
-      local s, y = l[i], 28 + (i - 1) * 36
-      local c, label = TINT[s.state] or SOFT, claude.describe(s, store.cfg.lang)
-      if (s.state == "idle" or s.state == "done" or s.state == "error") or t % 0.9 < 0.6 then R(26, y + 6, 12, 12, c) end
-      marquee(s, "list", s.name ~= "" and s.name or "session", 48, 296 - G.width(label) * 2 - 12, y, WHITE, t); right(label, 296, y, c)
-    end
-    layer(4); small(t, { eye = blink(t), ly = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 })
-  end
-  local function icon(kind, x, y, night)
-    if kind == "clear" then art(night and MOON or SUN, x + 4, y, 4, GOLD) return end
-    if kind == "partly" then art(SUN, x + 14, y - 2, 3, GOLD) end
-    local wet = kind == "rain" or kind == "storm" or kind == "drizzle"
-    cloud(x, y + 6, 4, wet and STEEL or WHITE, SLATE)
-    if wet then for i = 0, 3 do R(x + 8 + i * 9, y + 28 + i % 2 * 4, 2, 8, CYAN) end elseif kind == "snow" then for i = 0, 3 do R(x + 8 + i * 9, y + 30 + i % 2 * 5, 4, 4, WHITE) end end
-    if kind == "storm" then R(x + 22, y + 26, 8, 6, GOLD); R(x + 18, y + 32, 8, 6, GOLD) end
-  end
-  local function page_sky(t, night, lost, now)
-    local L = lang.of(store.cfg.lang)
-    if lost or not weather.ok then text(lost and G.fit(store.city(), L.lost_fit) .. L.lost_tail or L.checking, 160, 44, WHITE); if lost then layer(-9); planet(t, 134, 98) end; layer(4); small(t, { eye = blink(t), ly = -4, lean = lost and (t % 3 < 1.5 and -4 or 4) or 0 }) return end
-    icon(weather.kind, 34, 30, night)
-    left(weather.temp .. "° " .. L.weather[weather.kind], 96, 28, WHITE); left(L.feels .. weather.feels .. "°", 96, 58, SOFT)
-    right(L.humid(weather.humid), 296, L.humid_y, CYAN)
-    for i = 2, 3 do
-      local d = weather.days[i]
-      if d then local x = i == 2 and 30 or 172; icon(d.kind, x, 108); left(L:forecast_day(now, i), x + 56, 104, GOLD); left(d.lo .. "~" .. d.hi .. "°", x + 10, 150, WHITE) end
-    end
-    layer(4); small(t, { eye = blink(t), ly = -4 })
   end
 
   ------------------------------------------------------------ direction
@@ -677,7 +632,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     if W.room then P.sq = max(P.sq or 0, W.room) end
     return g, c
   end
-  function H.draw(t, dt, now, env, mood, page, hour, kind)
+  function H.draw(t, dt, now, env, mood, hour, kind)
     hi.clear(); OX = 0; feast.set(t, env.festival, env.big)
     local turning = now.sec == 59 and S.sec == 58; S.sec = now.sec
     local r, s0 = weather.sunrise or 6.5, weather.sunset or 18
@@ -692,11 +647,6 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     local f = wx == "lost" and wx or night and "night" or (wx == "clear" or wx == "partly") and (hour < r + 1 or hour > s0 - 1) and "dusk" or wx
     light(({ partly = "clear", drizzle = "rain", fog = "cloudy" })[f] or f, night)
 
-    if page ~= 1 then
-      director.tick(t, false); little.tick(t, false); S.hop, S.gest = nil, nil
-      if page == 2 then page_claude(t) elseif page == 3 then page_sky(t, night, env.lost, now) else page_todo(t) end
-      return
-    end
     local work, busy = env.work or {}, claude.BUSY[mood] or false
     local act = progress.act(mood, work, claude.grade, env.act, feast.hatted())
     local s, alert = claude.top(), EV[act]
@@ -833,7 +783,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
       if w * 2 <= 268 then
         left(label, 160 - w, 208, TINT[mood]); right(name, 160 + w, 208, WHITE)
       else
-        left(label, 26, 208, TINT[mood]); marquee(s, "home", name, 26 + lw * 2 + 12, 294, 208, WHITE, t)
+        left(label, 26, 208, TINT[mood]); marquee(s, name, 26 + lw * 2 + 12, 294, 208, WHITE, t)
       end
     else
       local lines = { L:date(now) }

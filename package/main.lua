@@ -17,12 +17,10 @@ local look = dofile(DIR .. "/flat.lua")(G, claude, weather, store, hi, DIR, moon
 if time.ntpenabled and not time.ntpenabled() then pcall(time.initntp, "ntp.aliyun.com") end
 
 local boot = millis()
-local running, frame, tilt, touched = true, nil, 0, 0
+local running, frame, tilt = true, nil, 0
 local stats = { frames = 0, ms = 0, fps = 0, draw = 0, err = "" }
 local override                      -- preview hook: {hour=, kind=, mood=, festival=, day=, moon=} for a few seconds
-local PAGES, page, cursor = 4, 1, 1 -- home, Claude sessions, weather, todos; cursor: the todo that Up and Down are on
 local mood, kind = "idle", "partly" -- what Claude is up to, and the weather
-local function go(p) page = (p - 1) % PAGES + 1 end
 local function T() return (millis() - boot) / 1000 end
 
 ---------------------------------------------------------------- LED: amber pulse while Claude waits
@@ -69,11 +67,9 @@ local function draw()
     if mood == "idle" and (now.hour >= 23 or now.hour < 7) then mood = "sleeping" end
     mood = o.mood or mood
     led(store.cfg.led and s and s.state == "waiting", t)
-    -- come home when idle for a while, or at once when Claude needs the user
-    if page ~= 1 and store.cfg.home_after > 0 and t - touched > store.cfg.home_after then page = 1 end
   end
   env.tilt = tilt
-  look.draw(t, dt, now, env, mood, page, env.hour, kind)
+  look.draw(t, dt, now, env, mood, env.hour, kind)
 end
 
 local timer = tmr.create()
@@ -104,22 +100,9 @@ end)
 
 ---------------------------------------------------------------- input
 key.on(function(code, ev)
-  local t = T()
-  if code == key.HOME then
-    if ev == key.SHORT then stop(); app.exit() end
-    return
-  end
-  touched = t
-  if ev == key.SHORT then
-    if code == key.LEFT then go(page - 1) elseif code == key.RIGHT then go(page + 1)
-    elseif page == 4 then
-      cursor = cursor + (code == key.UP and -1 or 1)
-      if cursor < 1 then cursor = math.max(1, #store.todos) elseif cursor > #store.todos then cursor = 1 end
-    else look.pet(t) end
-  elseif ev == key.LONG_START and page == 4 and (code == key.UP or code == key.DOWN) then
-    local it = store.todos[cursor]
-    if it then it.done = not it.done; store.save() end
-  end
+  if ev ~= key.SHORT then return end
+  if code == key.HOME then stop(); app.exit()
+  elseif code == key.UP or code == key.DOWN then look.pet(T()) end
 end)
 app.on("imu", function(_, roll) if type(roll) == "number" then tilt = tilt * 0.7 + math.max(-4, math.min(4, roll / 8)) * 0.3 end end)
 
@@ -138,7 +121,6 @@ frame = dofile(DIR .. "/web.lua")(BASE, DIR, {
   end,
   show = function(b)
     local t = T()
-    if type(b.page) == "number" then touched = t; go(math.floor(b.page)) end
     if b.pet then look.pet(t) end
     if b.preview == false then override = nil
     elseif type(b.preview) == "table" then
@@ -155,10 +137,10 @@ frame = dofile(DIR .. "/web.lua")(BASE, DIR, {
   shot = function() return G.palette() .. hi.shot() end,
   state = function()
     local list = {}
-    for i, s in ipairs(claude.list()) do list[i] = { project = s.name, state = s.state, label = claude.describe(s, store.cfg.lang), tool = s.tool, team = s.team, plan = s.plan, seconds = (millis() - s.since) // 1000 } end
-    return { ok = true, version = VERSION, page = page, mood = mood, skit = look.playing(), recent = look.recent(T()), doing = look.doing(), todos = store.todos, config = store.cfg, city = store.city(),
+    for i, s in ipairs(claude.list()) do list[i] = { project = s.name, state = s.state, label = claude.describe(s, store.cfg.lang), tool = s.tool, team = s.team, plan = s.plan, seconds = (millis() - s.since) // 1000, turn = s.turn and (millis() - s.turn) // 1000 or nil } end
+    return { ok = true, version = VERSION, mood = mood, skit = look.playing(), recent = look.recent(T()), doing = look.doing(), todos = store.todos, config = store.cfg, city = store.city(),
       sessions = list, today = claude.today,
-      weather = { ok = weather.ok, city = weather.city, temp = weather.temp, kind = weather.kind, error = weather.error, sunrise = weather.sunrise, sunset = weather.sunset },
+      weather = { ok = weather.ok, missing = weather.missing(), city = weather.city, temp = weather.temp, feels = weather.feels, humid = weather.humid, wind = weather.wind, kind = weather.kind, days = weather.days, error = weather.error, sunrise = weather.sunrise, sunset = weather.sunset },
       festival = env.festival and { name = env.festival, day = env.day, big = env.big } or nil,
       moon = { phase = env.moon, by = env.moon_by },
       stats = { fps = stats.fps, frame_ms = stats.ms, draw_ms = stats.draw, error = stats.err, lua_kb = math.floor(collectgarbage("count")), tilt = math.floor(tilt * 100) / 100, uptime = math.floor(T()) } }

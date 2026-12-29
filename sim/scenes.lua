@@ -11,11 +11,6 @@ local scenes = {
   done = { date = { hour = 10, min = 56 }, wx = { temp = 24, code = 0 }, day = { mon = 5, day = 9 }, late = function() SIM.ev("a", "clawd-cubic", "Stop") end, wait = 900 },
   sleep = { date = { hour = 23, min = 42 }, wx = { temp = 15, code = 0 }, day = { mon = 5, day = 9 } },
   error = { date = { hour = 18, min = 0 }, wx = { temp = 25, code = 95 }, day = { mon = 7, day = 9 }, ev = function() SIM.ev("a", "holocubic-apps", "StopFailure") end },
-  p2 = { page = 2, date = { hour = 14, min = 28 }, ev = function()
-    SIM.ev("a", "clawd-cubic", "UserPromptSubmit"); SIM.ev("a", nil, "PreToolUse", "Bash"); SIM.ev("a", nil, "SubagentStart")
-    SIM.ev("b", "claude-statusline-很长的项目名字", "PermissionRequest", "Bash"); SIM.ev("c", "weather-app", "Stop"); SIM.ev("d", "notes", "SessionStart") end },
-  p3 = { page = 3, date = { hour = 14, min = 28 } },
-  p4 = { page = 4, date = { hour = 14, min = 28 }, todos = T },
 }
 scenes.dusk = { date = { hour = 16, min = 45 }, wx = { temp = 18, code = 2 } }
 scenes.calm = { date = { hour = 21, min = 7 }, wx = { temp = 9, code = 0 } }
@@ -32,7 +27,6 @@ dofile("/sd/apps/clawd-cubic/main.lua")
 if s.todos then SIM.req("POST", "/api/todos", { todos = s.todos }) end
 SIM.run(1500)
 if s.ev then s.ev() end
-if s.page then SIM.req("POST", "/api/show", { page = s.page }) end
 SIM.run(3000)
 if s.late then s.late() end
 SIM.run(s.wait or 1700)

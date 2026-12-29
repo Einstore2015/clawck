@@ -262,5 +262,5 @@ These go on top of whatever Clawd is doing and interrupt a story.
 
 | Name | What happens | How |
 | --- | --- | --- |
-| `pet` | Bounces happily, with hearts. | Press Up or Down on the home page |
+| `pet` | Bounces happily, with hearts. | Press Up or Down |
 | `tilt` | Leans and slides downhill, then walks back once level. | Tilt the device |

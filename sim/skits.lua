@@ -36,7 +36,7 @@ local stay, part = name:match("^(%w+)%.(%w+)$"); if tool or mood or timed then p
 local touch = name == "pet" or name == "tilt"
 if hop then SIM.run((57 - time.getlocal().sec) * 1000 + 500); SIM.date.min = 29 end
 local function show(skit)
-  assert(SIM.json("POST", "/api/show", { page = 1, preview = { kind = ({ wind = "clear", hot = "clear", night = "clear", lost = "clear" })[kind] or kind, lost = kind == "lost",
+  assert(SIM.json("POST", "/api/show", { preview = { kind = ({ wind = "clear", hot = "clear", night = "clear", lost = "clear" })[kind] or kind, lost = kind == "lost",
     mood = tool and "working" or mood or not timed and "idle" or nil, tool = tool, act = work and work.act, skit = skit, seconds = 120,
     plan = work and work.plan, turn = work and work.turn, team = work and work.team, waited = work and work.waited, took = work and work.took } }).ok, skit)
 end

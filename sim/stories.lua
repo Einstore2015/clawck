@@ -5,7 +5,7 @@ dofile("/sd/apps/clawd-cubic/main.lua")
 SIM.run(1000)
 local function st() return SIM.ok() end
 local function post(p, b) return SIM.json("POST", p, b) end
-local function show(kind, name, mood) return post("/api/show", { page = 1, preview = { hour = 14, kind = kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
+local function show(kind, name, mood) return post("/api/show", { preview = { hour = 14, kind = kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
 eq(show("clear", "nope").ok, false, "unknown story")
 local own = { clear = "sunspot", partly = "plane", cloudy = "doze", fog = "torch", drizzle = "catch", rain = "boat", storm = "zap", snow = "snowman" }
 for kind, mine in pairs(own) do
@@ -20,7 +20,7 @@ do
   for _, name in ipairs({ "breath", "magic", "mime" }) do show("partly", name); SIM.run(500); local was = digits(); for _ = 1, 30 do SIM.run(300); eq(digits() == was, true, name .. " in front of the digits") end; SIM.run(3000) end
 end
 show("rain", "boat"); SIM.run(3000); show("rain", nil, "working"); SIM.run(300); eq(st().skit, nil, "work interrupts")
-show("rain", "boat"); SIM.run(3000); post("/api/show", { page = 2 }); SIM.run(300); eq(st().skit, nil, "another page interrupts")
+show("rain", "boat"); SIM.run(3000); for _, k in ipairs({ key.LEFT, key.RIGHT }) do SIM.key(k, key.SHORT, 0); SIM.run(300); eq(st().skit, "boat", "left and right do nothing") end; SIM.key(key.UP, key.SHORT, 0); SIM.run(300); eq(st().skit, nil, "a pat interrupts"); SIM.run(2000)
 show("clear", "box"); SIM.run(2000); for _ = 1, 30 do SIM.imu(nil, 40) end; SIM.run(300); eq(st().skit, nil, "tilting interrupts"); for _ = 1, 30 do SIM.imu(nil, 0) end
 show("snow"); local seen, kinds, was = {}, 0, nil
 for _ = 1, 3600 do

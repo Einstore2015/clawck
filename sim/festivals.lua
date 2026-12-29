@@ -4,7 +4,7 @@ local part = os.getenv("KIND")
 local ALL = { "birthday", "spring", "midautumn", "christmas", "halloween", "easter", "valentine", "koinobori", "coder" }
 local n = 0
 local function eq(a, b, what) n = n + 1; if a ~= b then error(("%s: expected %s, got %s"):format(what, tostring(b), tostring(a)), 2) end end
-local function show(p) p.mood = p.mood or "idle"; p.kind = p.kind or "cloudy"; p.seconds = p.seconds or 80000; return SIM.json("POST", "/api/show", { page = 1, preview = p }) end
+local function show(p) p.mood = p.mood or "idle"; p.kind = p.kind or "cloudy"; p.seconds = p.seconds or 80000; return SIM.json("POST", "/api/show", { preview = p }) end
 local function till(s) while time.getlocal().sec ~= s do SIM.run(250) end end
 
 if part == "sky" then

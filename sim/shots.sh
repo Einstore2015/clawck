@@ -2,7 +2,7 @@
 # Render every scene in parallel -> sim/shots/*.png plus a contact sheet.
 set -euo pipefail
 cd "$(dirname "$0")"; ./build.sh; O=shots; mkdir -p $O
-S="${*:-day dusk calm night dawn sunset rain storm snow hot wind think work wait done sleep error p2 p3 p4}"
+S="${*:-day dusk calm night dawn sunset rain storm snow hot wind think work wait done sleep error}"
 for s in $S; do (
   d=$(mktemp -d); SCENE=$s ./host sim.lua ../package "$d" scenes.lua 2>"$d/err" && ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb565le -s 320x240 -i "$d/$s.rgb565" $O/$s.png || { echo "FAILED $s"; head -4 "$d/err"; }
   rm -r "$d" ) & done; wait

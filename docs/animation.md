@@ -60,7 +60,7 @@ The scene is always there, and actions play on top of it. It sets three things: 
 | `lost` | No forecast | Purple | None | Bumps a question-mark block | None |
 
 - **Colours follow the time.** Clear and partly cloudy skies turn warm gold around sunrise and sunset. At night every scene except `lost` turns indigo and dims.
-- **The moon is the real one**, in eight pictures. The phase comes with the forecast; `moon.lua` works it out from the clock when the forecast has none. At new moon a dark disc stays, so that Clawd has something to watch. The small moon on the weather page only means "clear at night" and is always a crescent.
+- **The moon is the real one**, in eight pictures. The phase comes with the forecast; `moon.lua` works it out from the clock when the forecast has none. At new moon a dark disc stays, so that Clawd has something to watch.
 - **An outfit takes up part of the body**, which limits what Clawd can do: no lying on its back in sunglasses, no lying down under an umbrella.
 - **Festival weeks** go on top of any scene, see [below](#festival-weeks).
 - **`lost` has no other poses**: it is moving all the time already, and a pose on top would be a mess.
@@ -203,12 +203,11 @@ From the top, the first one that applies gets the body:
 
 | Order | Situation | What Clawd does |
 | --- | --- | --- |
-| 1 | Another page is open | Stands small at the bottom, no actions |
-| 2 | Waiting for you, done, error | The clock sinks and Clawd comes to the front |
-| 3 | Working, compacting, thinking, waiting for the background; done in under a minute; called off | The matching scene |
-| 4 | Night, nothing going on | Sleeps |
-| 5 | The director has a story | Plays it |
-| 6 | Any other time | Idles |
+| 1 | Waiting for you, done, error | The clock sinks and Clawd comes to the front |
+| 2 | Working, compacting, thinking, waiting for the background; done in under a minute; called off | The matching scene |
+| 3 | Night, nothing going on | Sleeps |
+| 4 | The director has a story | Plays it |
+| 5 | Any other time | Idles |
 
 - **Anything higher interrupts anything lower at once**, and what was interrupted is not made up for. An interrupted story still counts as played.
 - **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, while Claude compacts its memory, with the hourglass and under the word THINK, when a turn is called off, and while Clawd is melting in the heat or curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.

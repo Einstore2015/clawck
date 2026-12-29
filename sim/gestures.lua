@@ -16,7 +16,7 @@ run(1000)
 local function st() return SIM.ok() end
 local function doing() return st().doing.gesture end
 local function post(b) return SIM.json("POST", "/api/show", b) end
-local function show(kind, name, mood) return post({ page = 1, preview = { hour = kind == "night" and 21 or 12, kind = (kind == "night" or kind == SKY) and "clear" or kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
+local function show(kind, name, mood) return post({ preview = { hour = kind == "night" and 21 or 12, kind = (kind == "night" or kind == SKY) and "clear" or kind, mood = mood or "idle", skit = name, seconds = 80000 } }) end
 local function sec() return millis() // 1000 % 60 end
 local function till(s) while sec() ~= s do run(50) end end
 local gestures = SIM.acts("gestures")
@@ -59,11 +59,10 @@ start("partly", "yawn"); run(500); for _ = 1, 30 do SIM.imu(nil, 30) end; run(10
 start("partly", "scratch"); run(500); show("rain"); run(100); eq(doing(), nil, "it starts to rain")
 start("partly", "stomp"); run(1200); show("partly", "box"); run(100); eq(doing(), nil, "a story asked for"); eq(st().skit, "box", "on stage"); run(9000)
 start("partly", "stomp"); run(1200); show("partly", nil, "working"); run(100); eq(doing(), nil, "work")
-start("partly", "yawn"); run(500); post({ page = 2 }); run(100); eq(doing(), nil, "another page"); post({ page = 1 }); run(100); eq(doing(), nil, "it is not made up for")
 start("partly", "yawn"); show("partly", "sneeze"); run(100); eq(doing(), "sneeze", "a preview over a gesture"); run(3200); eq(doing(), nil, "over")
 
 till(56); show("partly", "stand"); run(500); show("partly", "yawn"); till(1); eq(doing(), nil, "not across the minute")
 for _ = 1, 120 do if doing() == "yawn" then break end; run(50) end; eq(doing(), "yawn", "but right after it")      -- as soon as he has landed: being knocked off his feet takes 4.6 s
 -- never in the lost world, never in his sleep
-for _, lost in ipairs({ true, false }) do post({ page = 1, preview = { hour = 12, kind = "clear", lost = lost, mood = lost and "idle" or "sleeping", seconds = 80000 } }); for _ = 1, 1800 do SIM.run(1000); assert(not doing(), "none when lost, none asleep") end; n = n + 1 end
+for _, lost in ipairs({ true, false }) do post({ preview = { hour = 12, kind = "clear", lost = lost, mood = lost and "idle" or "sleeping", seconds = 80000 } }); for _ = 1, 1800 do SIM.run(1000); assert(not doing(), "none when lost, none asleep") end; n = n + 1 end
 io.write("ok ", n, " gesture checks\n")

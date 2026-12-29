@@ -11,7 +11,7 @@ SIM.run(1000)
 local function sec() return millis() // 1000 % 60 end
 local function set() local n, s = 0, {}; return function(k) if k and not s[k] then s[k] = true; n = n + 1 end return n end end
 local DUR = {}; for _, g in ipairs(SIM.acts("gestures")) do DUR[g.name] = g.dur end
-assert(SIM.json("POST", "/api/show", { page = 1, preview = { hour = 12, kind = (kind == "wind" or kind == "hot") and "clear" or kind, mood = "idle", seconds = 80000 } }).ok)
+assert(SIM.json("POST", "/api/show", { preview = { hour = 12, kind = (kind == "wind" or kind == "hot") and "clear" or kind, mood = "idle", seconds = 80000 } }).ok)
 local poses, gestures, runs = set(), set(), 0
 local was, since, last, rest, settled = nil, 0, nil, "stand", millis()
 for i = 1, 4 * 3600 * 2 do

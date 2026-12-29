@@ -55,7 +55,7 @@ local function colour(v) return string.pack("<I2", (v >> 16 & 255) * 0.82 // 1 >
 local LIT = colour(0xFFF3CC)
 local count = {}
 for k = 0, 7 do
-  eq(SIM.json("POST", "/api/show", { page = 1, preview = { kind = "clear", hour = 22, mood = "idle", moon = k / 8, seconds = 60 } }).ok, true, "preview"); SIM.run(600)
+  eq(SIM.json("POST", "/api/show", { preview = { kind = "clear", hour = 22, mood = "idle", moon = k / 8, seconds = 60 } }).ok, true, "preview"); SIM.run(600)
   eq(moon().by, "preview", "previewed"); near(moon().phase, k / 8, 0.0001, "previewed")
   local f, c = SIM.frame, 0
   for i = 1, #f, 2 do if f:sub(i, i + 1) == LIT then c = c + 1 end end

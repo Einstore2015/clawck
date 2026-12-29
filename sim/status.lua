@@ -8,7 +8,7 @@ run(1000)
 local function st() return SIM.ok() end
 local function doing() return st().doing end
 local function send(b) b.s = b.s or "a"; return SIM.json("POST", "/api/status", b) end
-local function show(p) p.seconds = 80000; eq(SIM.json("POST", "/api/show", { page = 1, preview = p }).ok, true, "preview") end
+local function show(p) p.seconds = 80000; eq(SIM.json("POST", "/api/show", { preview = p }).ok, true, "preview") end
 
 -- every word for what an agent does, and one from the future, in English and Chinese
 for _, q in ipairs({ { "thinking", "thinking", "Thinking", "思考中" }, { "waiting_model", "thinking", "Model...", "等模型" }, { "waiting_background", "background", "Background", "等后台" }, { "compacting", "compact", "Compacting", "整理记忆" },
@@ -122,7 +122,7 @@ eq(#title > 48 and #title <= 96, true, "title length")
 eq(send({ s = "long", p = title, doing = "edit" }).ok, true, "long title status")
 eq(st().sessions[1].project, title, "long title preserved")
 -- Home page marquee (y = 208..231): label "Editing" at [26, 102), gap [102, 114), marquee [114, 294)
-eq(SIM.json("POST", "/api/show", { page = 1, preview = { kind = "clear", hour = 14, festival = false, seconds = 60 } }).ok, true, "home clear")
+eq(SIM.json("POST", "/api/show", { preview = { kind = "clear", hour = 14, festival = false, seconds = 60 } }).ok, true, "home clear")
 run(500); local h0 = SIM.frame
 local h0_lbl, h0_box = band(h0, 208, 231, 26, 102), band(h0, 208, 231, 114, 294)
 blank(h0, 208, 231, 0, 26, "home left margin"); blank(h0, 208, 231, 102, 114, "home label gap"); blank(h0, 208, 231, 294, 320, "home right margin")
@@ -130,30 +130,17 @@ run(3000); local h1 = SIM.frame
 local h1_lbl, h1_box = band(h1, 208, 231, 26, 102), band(h1, 208, 231, 114, 294)
 blank(h1, 208, 231, 0, 26, "home left margin t+3"); blank(h1, 208, 231, 102, 114, "home label gap t+3"); blank(h1, 208, 231, 294, 320, "home right margin t+3")
 eq(h0_lbl, h1_lbl, "home label untouched"); eq(h0_box ~= h1_box, true, "home marquee scrolls")
--- Claude sessions list page marquee (row 1 y = 28..51): dot [26, 38), gap [38, 48), marquee [48, 208), gap [208, 220), label [220, 296)
-eq(SIM.json("POST", "/api/show", { page = 2 }).ok, true, "sessions page")
-run(500); local c0 = SIM.frame
-local c0_lbl, c0_box = band(c0, 28, 51, 220, 296), band(c0, 28, 51, 48, 208)
-blank(c0, 28, 51, 38, 48, "sessions left gap"); blank(c0, 28, 51, 208, 220, "sessions right gap"); blank(c0, 28, 51, 296, 320, "sessions right margin")
-run(3000); local c1 = SIM.frame
-local c1_lbl, c1_box = band(c1, 28, 51, 220, 296), band(c1, 28, 51, 48, 208)
-blank(c1, 28, 51, 38, 48, "sessions left gap t+3"); blank(c1, 28, 51, 208, 220, "sessions right gap t+3"); blank(c1, 28, 51, 296, 320, "sessions right margin t+3")
-eq(c0_lbl, c1_lbl, "sessions label untouched"); eq(c0_box ~= c1_box, true, "sessions marquee scrolls")
 send({ s = "long", gone = true })
 
 -- a long name starts from its beginning whenever it comes into view, whatever the time; HEAD is how its first 6 characters look
-local function page(p) eq(SIM.json("POST", "/api/show", { page = p, preview = { kind = "clear", hour = 14, festival = false, seconds = 600 } }).ok, true, "page " .. p); run(300) end
-local function list_box() return band(SIM.frame, 28, 51, 48, 192) end
+show({ kind = "clear", hour = 14, festival = false }); run(300)
 local function home_box(x) x = x or 114; return band(SIM.frame, 208, 231, x, x + 144) end
-send({ s = "short", p = "这是一个很长", doing = "edit" }); page(2); local HEAD = list_box(); send({ s = "short", gone = true })
-page(1)
+send({ s = "head", p = "这是一个很长" .. ("呀"):rep(14), doing = "edit" }); run(300); local HEAD = home_box(); send({ s = "head", gone = true })
 for i = 1, 6 do
   run(1850 * i); send({ s = "at" .. i, p = title, doing = "edit" }); run(300)
   eq(home_box() == HEAD, true, "starts from the beginning, arrival " .. i); send({ s = "at" .. i, gone = true })
 end
 send({ s = "roll", p = title, doing = "edit" }); run(4000); eq(home_box() == HEAD, false, "has scrolled")
-page(2); eq(list_box() == HEAD, true, "again on the sessions page"); run(4000); eq(list_box() == HEAD, false, "has scrolled there")
-page(1); eq(home_box() == HEAD, true, "again back home"); run(4000)
 send({ s = "roll", p = title, doing = "read" }); run(300); eq(home_box(120) == HEAD, false, "goes on when only the label changes")
 send({ s = "roll", p = title .. "二", doing = "read" }); run(300); eq(home_box(120) == HEAD, true, "again with a new name"); run(4000)
 send({ s = "roll", doing = "approval" }); run(3000); send({ s = "roll", doing = "edit" }); run(300); eq(home_box() == HEAD, true, "again after an alert")
@@ -163,7 +150,7 @@ for _, q in ipairs({ { ("字"):rep(32), ("字"):rep(32) }, { ("字"):rep(33), ("
 end
 send({ s = "roll", gone = true })
 -- an error has its ten seconds, then a small cross in the corner, whatever the others do, until its session goes on or is forgotten
-SIM.json("POST", "/api/show", { page = 1, preview = false })
+SIM.json("POST", "/api/show", { preview = false })
 local function cross() local function at(x) local i = (15 * 320 + x) * 2 + 1; return SIM.frame:sub(i, i + 1) end; return at(281) ~= "\0\0" and at(281) == at(293) and at(287) == "\0\0" end
 send({ s = "e", ended = "error" }); run(500); eq(st().mood, "error", "error"); eq(cross(), false, "not while it is on"); run(10000); eq(st().mood ~= "error", true, "had its moment"); eq(cross(), true, "leaves a cross")
 send({ s = "f", doing = "edit" }); run(500); eq(st().mood, "working", "another one is at work"); eq(cross(), true, "and the cross stays"); send({ s = "f", gone = true })

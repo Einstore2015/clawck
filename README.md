@@ -10,19 +10,17 @@ On-screen text and the settings page support English and Chinese (English by def
 
 | Button | Action |
 | --- | --- |
-| Left / Right | Switch pages: home, Claude sessions, weather, to-dos |
-| Up / Down | Pet Clawd; on the to-do page, move the cursor |
-| Hold Up / Down | On the to-do page, check or uncheck an item |
+| Up / Down | Pet Clawd |
 | HOME | Exit |
 
 The default city is "Mushroom Kingdom" (or "蘑菇王国" in Chinese). It doesn't exist, so there is never a forecast and Clawd lives in the "lost weather" scene described below. Set a real city to see real weather.
-To-dos, the language, the city, your birthday and the notification light are set on a web page at `http://<device IP>/clawd-cubic`. The app has to be open on the device.
+The device has one screen. The details are on a web page at `http://<device IP>/clawd-cubic`: every session and what it is doing, the weather for today and the next two days, and your to-dos. The language, the city, your birthday and the notification light are set there too. The app has to be open on the device.
 
 ## Idle stories
 
 A short story of 7–9 seconds plays every 2–5 minutes while idle. The director (`director.lua`) draws the next one: chance = weight × freshness. A story that has just played sits out for a while and then gradually recovers, so the same one doesn't keep coming back.
 See [Action design](docs/animation.md) for how the actions are organised, and how to add your own.
-Claude activity, changing pages, tilting the device or petting Clawd stops a story immediately. Stories never run across a minute change, and none play between 23:00 and 07:00, when Clawd is asleep.
+Claude activity, tilting the device or petting Clawd stops a story immediately. Stories never run across a minute change, and none play between 23:00 and 07:00, when Clawd is asleep.
 
 Some stories go by the clock instead: Clawd gets out of bed at 7:00, taps the hour with a mallet, has a leisurely lunch from 12:00 to 12:20, throws its laptop away at 18:00 on workdays, has a train to catch at 9:45 and 21:45, celebrates 11:11 and 22:22, and sits there in its nightcap from 22:50, getting sleepier until 23:00.
 
@@ -66,10 +64,10 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 
 | File | Contents |
 | --- | --- |
-| `package/main.lua` | Entry point: main loop, pages, buttons and tilt |
+| `package/main.lua` | Entry point: main loop, buttons and tilt |
 | `package/gfx.lua` | Palette, font and output to the panel |
 | `package/hires.lua` | The 320x240 indexed-color canvas |
-| `package/flat.lua` | Draws everything: the four pages, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
+| `package/flat.lua` | Draws everything: the clock, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
 | `package/kit.lua` | Timing functions and props shared by the actions |
 | `package/skits.lua` | Puts the idle stories together and explains their fields. Add one by adding a table entry to one of the files below; `weight` and `rest` (recovery time in seconds) are optional |
 | `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | Stories for one sky, for every sky, and started by the clock |
@@ -84,13 +82,13 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/moon.lua` | The moon: eight pictures, and a formula for the phase when the forecast has none |
 | `package/store.lua` | Settings and to-dos, saved on the device |
 | `package/lang.lua` | On-screen text in English and Chinese |
-| `package/web.lua` `web.html` | HTTP API and settings page |
+| `package/web.lua` `web.html` | HTTP API and the web page: sessions, weather, to-dos and settings |
 
 ### HTTP API
 
 All paths start with `/clawd-cubic/api`. There is no authentication, so use it only on a local network you trust.
 
-`GET state` (`recent` lists the last 10 stories, `doing` the current pose, gesture, hop, tool and progress, `moon` the phase and whether it came from the forecast or the formula, `festival` today's festival), `GET shot`, `POST event`, `POST status`, `POST todos`, `POST config`, `POST show`.
+`GET state` (`sessions` lists every session, `turn` being how many seconds its turn has run, `weather` today and the next two days, `recent` the last 10 stories, `doing` the current pose, gesture, hop, tool and progress, `moon` the phase and whether it came from the forecast or the formula, `festival` today's festival), `GET shot`, `POST event`, `POST status`, `POST todos`, `POST config`, `POST show`.
 
 `POST status` tells how a session stands now, from any agent. Send it whenever something changes; every field but `s` may be missing:
 `{"s":"id","p":"project","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`

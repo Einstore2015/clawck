@@ -25,7 +25,7 @@ end
 dofile("/sd/apps/clawd-cubic/main.lua"); SIM.run(2500)
 local NAMES = { "spring", "valentine", "easter", "koinobori", "midautumn", "coder", "halloween", "christmas", "birthday" }
 for _, name in ipairs(NAMES) do
-  assert(SIM.json("POST", "/api/show", { page = 1, preview = { festival = name, kind = "cloudy", mood = "idle", seconds = 60 } }).ok, name)
+  assert(SIM.json("POST", "/api/show", { preview = { festival = name, kind = "cloudy", mood = "idle", seconds = 60 } }).ok, name)
   SIM.run(4000); SIM.save(name)                             -- they have come up by then, and no petal is falling from the rose
 end
 SIM.ok()

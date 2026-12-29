@@ -1,6 +1,6 @@
 -- Settings and todos, kept as JSON next to the app.
 return function(dir, u8)
-  local S = { todos = {}, cfg = { city = "", led = true, home_after = 45, birthday = "", lang = "en" } }
+  local S = { todos = {}, cfg = { city = "", led = true, birthday = "", lang = "en" } }
   local path = dir .. "/data.json"
   local function read(p)
     local raw = file.getcontents(p)
@@ -28,7 +28,6 @@ return function(dir, u8)
       local m, d = c.birthday:match("^(%d%d?)%-(%d%d?)$"); m, d = tonumber(m), tonumber(d)
       if c.birthday == "" then S.cfg.birthday = "" elseif m and m >= 1 and m <= 12 and d >= 1 and d <= ({ 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 })[m] then S.cfg.birthday = ("%02d-%02d"):format(m, d) end
     end
-    if type(c.home_after) == "number" then S.cfg.home_after = math.floor(math.max(0, math.min(600, c.home_after))) end
     if c.lang == "en" or c.lang == "zh" then S.cfg.lang = c.lang end
   end
   function S.save()

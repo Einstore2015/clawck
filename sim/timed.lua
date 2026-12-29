@@ -9,7 +9,7 @@ local function clock(h, m, s) while sec() ~= s do SIM.run(50) end; off = h * 60 
 sleep(5300)                                               -- so that no 12-second round of the lost world begins with the minute
 set(); dofile("/sd/apps/clawd-cubic/main.lua"); run(1000)
 local function st() return SIM.ok() end
-local function show(p) p.seconds = 80000; return SIM.json("POST", "/api/show", { page = 1, preview = p }).ok end
+local function show(p) p.seconds = 80000; return SIM.json("POST", "/api/show", { preview = p }).ok end
 -- The timed acts from here on, as { name, second it started }. Stories may turn up by chance as well.
 local NAMES, TIMED = { "chime", "twin", "bedtime", "lunch", "offwork", "wakeup", "platform" }, {}
 for _, name in ipairs(NAMES) do TIMED[name] = true end
@@ -40,12 +40,11 @@ for _, q in ipairs({ { 11, 11, "twin" }, { 22, 22, "twin" }, { 9, 45, "platform"
   clock(q[1], q[2], 0); off = off - 1; set(); while sec() ~= 57 do run(50) end; local l = watch(14); eq(l[1] and l[1][1], q[3], q[1] .. ":" .. q[2])
 end
 
--- Claude, a hand and other pages come first
+-- Claude and a hand come first
 show({ kind = "partly" })
 clock(14, 59, 50); ev("UserPromptSubmit"); ev("PreToolUse", "Edit"); eq(#watch(25), 0, "not while Claude works"); ev("SessionEnd"); local l = watch(15); eq(l[1] and l[1][1], "chime", "but still within the minute")
 clock(14, 59, 50); ev("UserPromptSubmit"); ev("PreToolUse", "Edit"); watch(75); ev("SessionEnd"); eq(#watch(30), 0, "15:01 is too late")
 clock(14, 59, 57); run(5500); eq(st().skit, "chime", "playing"); for _ = 1, 30 do SIM.imu(nil, 40) end; run(300); eq(st().skit, nil, "tilting interrupts"); for _ = 1, 40 do SIM.imu(nil, 0) end; eq(#watch(40), 0, "it does not start over")
-SIM.req("POST", "/api/show", { page = 2 }); clock(14, 59, 57); eq(#watch(12), 0, "nor on another page"); SIM.req("POST", "/api/show", { page = 1 })
 
 -- the end of the workday waits for him, ten minutes and no longer, and stays clear of the minute
 for _, q in ipairs({ { 17, "offwork" } }) do
@@ -78,7 +77,6 @@ clock(12, 5, 5); run(2000); eq(part(), "first", "a late start is a start"); run(
 local function post(b) return SIM.json("POST", "/api/show", b) end
 post({ pet = true }); run(300); eq(st().skit, "lunch", "a pat does not disturb him"); run(3000)
 ev("UserPromptSubmit"); ev("PreToolUse", "Edit"); run(500); eq(st().skit, nil, "work does"); run(3000); ev("SessionEnd"); run(350); eq(part(), "again", "back to lunch"); run(1000); eq(part(), "stay", "where he left off")
-post({ page = 2 }); run(500); eq(st().skit, nil, "another page"); post({ page = 1 }); run(1500); eq(part(), "stay", "and back")
 for _ = 1, 30 do SIM.imu(nil, 40) end; run(500); eq(st().skit, nil, "he slides off"); for _ = 1, 40 do SIM.imu(nil, 0) end; run(6000); eq(part(), "stay", "and climbs back")
 clock(12, 19, 20); run(1000); ev("UserPromptSubmit"); ev("PreToolUse", "Edit"); run(32000); ev("SessionEnd"); eq(#watch(20), 0, "too late to come back")
 clock(12, 7, 10); run(9500); clock(15, 20, 10); run(500); eq(st().skit, nil, "the clock was set")

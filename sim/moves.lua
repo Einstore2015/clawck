@@ -15,7 +15,7 @@ local function run(ms) for _ = 1, ms // 50 do SIM.run(50); SIM.date.min = millis
 run(1000)
 local function st() return SIM.ok() end
 local function post(p, b) return SIM.json("POST", p, b) end
-local function show(kind, name, more) local p = { hour = kind == "night" and 21 or 12, kind = (kind == "night" or kind == SKY) and "clear" or kind, mood = "idle", skit = name, seconds = 80000 }; for k, v in pairs(more or {}) do p[k] = v end; return post("/api/show", { page = 1, preview = p }) end
+local function show(kind, name, more) local p = { hour = kind == "night" and 21 or 12, kind = (kind == "night" or kind == SKY) and "clear" or kind, mood = "idle", skit = name, seconds = 80000 }; for k, v in pairs(more or {}) do p[k] = v end; return post("/api/show", { preview = p }) end
 local function till(sec) while time.getlocal().sec ~= sec do run(50) end end
 local moves = SIM.acts("moves")
 
@@ -46,7 +46,6 @@ for _, q in ipairs({ { "late", "clear", "late" }, { "spin", "night", "spin" }, {
   till(59); run(300); eq(st().doing.hop, q[3], q[1] .. " / " .. q[2]); till(6); eq(st().doing.hop, nil, "down again"); eq(st().doing.rest, "sit", "and seated")
 end
 till(20); show("partly", "belly"); show("partly", "lazy"); till(1); eq(st().doing.hop, "lazy", "too lazy"); eq(st().doing.rest, "belly", "even to get up"); till(6)
-till(40); show("clear", "late"); till(59); run(1500); post("/api/show", { page = 2 }); run(8000); post("/api/show", { page = 1 }); run(100); eq(st().doing.hop, nil, "another page drops the hop")
 till(40); show("clear", "late"); till(59); run(1300); show("clear", nil, { mood = "thinking" }); run(300); eq(st().doing.hop, nil, "so does work"); show("clear"); run(500)
 for _, m in ipairs({ "storm", "snow", "fog" }) do show(m); for _ = 1, 3 do till(58); till(2); st() end end
 

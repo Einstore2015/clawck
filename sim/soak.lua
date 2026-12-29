@@ -7,7 +7,7 @@ for m = 1, 60 do
     for i = 1, 6 do
       local s = "s" .. (m * 6 + i) % 40
       SIM.ev(s, "proj" .. s, "UserPromptSubmit"); SIM.run(3000); SIM.ev(s, nil, "PreToolUse", "Tool" .. m .. i); SIM.run(3000); SIM.ev(s, nil, "Stop"); SIM.run(4000)
-      SIM.req("POST", "/api/show", { page = i % 4 + 1 })
+      SIM.req("POST", "/api/show", { pet = i % 4 == 0 })
     end
   else SIM.run(60000) end
   if m % 10 == 0 then
