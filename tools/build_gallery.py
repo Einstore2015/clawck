@@ -2,7 +2,7 @@
 """Refresh the data inside docs/gallery.html.
 
 usage: tools/build_gallery.py [--check | --single [FILE]]
-  --check   change nothing, and fail if the page is out of date
+  --check   change nothing, and fail if the page is out of date or a document shows a film that sim/gallery.sh does not make
   --single  also write a copy with every film inside, one file to show or send -> dist/clawd-cubic-gallery.html, or FILE
 The actions come from the tables in docs/actions.md and docs/actions.zh-CN.md, their films in docs/media and the sky
 each was filmed under from sim/gallery.sh, and the pixel letters from package/font/f12.bin. The dates of the festivals and their icons
@@ -88,6 +88,12 @@ takes = re.findall(r"(?<=\s)([a-z.]+):([a-z]+)(?::\d+)?(?=\s)", script)
 for name, sky in takes: skies[name if [t[0] for t in takes].count(name) == 1 else f"{name}_{sky}"] = sky
 dated, sky = re.search(r"^for f in (.*?); do .* stand:([a-z]+)", script, re.M).groups()      # the festivals, name:date
 for name in re.findall(r"([a-z]+):[\d-]+", dated): skies[f"{name}_stand"] = sky
+
+# The GIFs are not in git, so a fresh clone has none of them. What counts is that they would be made.
+for path in [*root.glob("README*.md"), *root.glob("docs/*.md")]:
+    unknown = sorted(set(re.findall(r"media/([\w.]+)\.gif", path.read_text(encoding="utf-8"))) - set(skies))
+    if unknown: sys.exit(f"{path.relative_to(root)} shows films that sim/gallery.sh does not make: {', '.join(unknown)}")
+
 
 def film(name):
     """The film of an action: its own name, with a sky if there are several, <festival>_stand for a festival, or stand_<scene> for a scene."""

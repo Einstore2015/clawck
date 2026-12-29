@@ -161,7 +161,7 @@ do -- gestures: the options a second director takes, an act asked for, a cue tha
   d.ask("fly"); ok(not d.tick(56, true, "clear", 56, true) and not d.tick(59, false) and d.tick(61, true, "clear", 1, true).name == "fly", "the hop at the minute only delays it"); d.tick(62, false)
   d.ask("yawn"); d.tick(63, true, "clear", 3, true); d.ask("sneeze"); ok(d.tick(66, true, "clear", 6, true).name == "sneeze", "a new wish cuts in"); ok(not d.tick(69, true, "clear", 9, true) and not d.tick(128, true, "clear", 8, true), "then back to normal")
 end
-do -- both catalogs list every action, and every film the documents show exists
+do -- both catalogs list every action. That the films in the documents get made: tools/build_gallery.py
   local moves, names = SIM.acts("moves"), {}
   local _, timed = dofile("/sd/apps/clawd-cubic/skits.lua")(K)
   for _, l in ipairs({ acts, timed, moves.rest, moves.hops, SIM.acts("gestures") }) do for _, s in ipairs(l) do names[#names + 1] = s.name; for _, p in ipairs(s.parts or {}) do names[#names + 1] = s.name .. "." .. p.name end end end
@@ -170,11 +170,10 @@ do -- both catalogs list every action, and every film the documents show exists
   for icon, scene in pairs(moves.work) do shared[scene] = shared[scene] or {}; table.insert(shared[scene], "tool." .. icon) end
   local F, was = dofile("/sd/apps/clawd-cubic/festivals.lua")   -- every festival comes round in a year
   for m = 1, 12 do for d = 1, 31 do local name = F.at(2027, m, d, "6-18"); if name and name ~= was then names[#names + 1] = name; was = name end end end
-  for _, p in ipairs({ "actions.md", "actions.zh-CN.md", "animation.md", "animation.zh-CN.md" }) do
+  for _, p in ipairs({ "actions.md", "actions.zh-CN.md" }) do
     local f = assert(io.open("../docs/" .. p)); local text = f:read("a"); f:close()
-    if p:find("^actions") then for _, name in ipairs(names) do ok(text:find("| `" .. name .. "` |", 1, true), "docs/" .. p .. " does not list " .. name) end end
-    if p:find("^actions") then for _, l in pairs(shared) do local found; for _, name in ipairs(l) do found = found or text:find("| `" .. name .. "` |", 1, true) end; ok(found, "docs/" .. p .. " does not list " .. table.concat(l, " or ")) end end
-    for film in text:gmatch("media/([%w_.]+%.gif)") do local g = io.open("../docs/media/" .. film); ok(g, "docs/" .. p .. " shows a missing film, " .. film); g:close() end
+    for _, name in ipairs(names) do ok(text:find("| `" .. name .. "` |", 1, true), "docs/" .. p .. " does not list " .. name) end
+    for _, l in pairs(shared) do local found; for _, name in ipairs(l) do found = found or text:find("| `" .. name .. "` |", 1, true) end; ok(found, "docs/" .. p .. " does not list " .. table.concat(l, " or ")) end
   end
 end
 io.write("ok ", n, " director checks\n")
