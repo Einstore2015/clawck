@@ -7,13 +7,15 @@
 #   OUT=dir PRE= STRIP= changes the folder, drops the skit_ prefix, skips the strips.
 set -euo pipefail
 cd "$(dirname "$0")"; ./build.sh; export OUT="${OUT:-shots}" PRE="${PRE-skit_}" STRIP="${STRIP-1}"; mkdir -p "$OUT"
+../tools/check_names.py
 film() {
   IFS=: read -r s k secs n <<<"$1"; d=$(mktemp -d)
   if SKIT=$s KIND=$k SECS=$secs ./host sim.lua ../package "$d" skits.lua 2>"$d/err"; then
     in=(-f rawvideo -pix_fmt rgb565le -s 320x240 -framerate 20 -i "$d/film.rgb565")
     ffmpeg -loglevel error -y "${in[@]}" -vf "split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" "$OUT/$PRE$n.gif"
     [ -z "$STRIP" ] || ffmpeg -loglevel error -y "${in[@]}" -vf "fps=${FPS:-2},tile=5x4:padding=4:color=gray" -frames:v 1 "$OUT/$PRE$n.png"
-  else echo "FAILED $1"; head -4 "$d/err"; rm -r "$d"; return 1; fi
+    [ -z "$STRIP" ] || case $OUT in /*) echo "$OUT/$PRE$n.gif";; *) echo "sim/$OUT/$PRE$n.gif";; esac
+  else echo "FAILED $s:$k"; sed '/^stack traceback/,$d' "$d/err" | grep -v "^draw" | head -4; rm -r "$d"; return 1; fi
   rm -r "$d"
 }
 export -f film
@@ -23,4 +25,4 @@ for it in "${L[@]}"; do
   IFS=: read -r s k secs <<<"$it"; n=$s
   [ "$(printf '%s\n' "${L[@]}" | grep -c "^${s//./\\.}:")" -gt 1 ] && n=${s}_$k
   echo "$s:$k:$secs:$n"
-done | xargs -P "$(nproc)" -I{} bash -c 'film "$1"' _ {}
+done | xargs -P "$(nproc)" -I{} bash -c 'film "$1"' _ {} || exit 1

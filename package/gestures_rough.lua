@@ -5,7 +5,8 @@ return function(K, T)
   local floor, sin, cos, abs, max, min = math.floor, math.sin, math.cos, math.abs, math.max, math.min
   local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, AMBER, CYAN, MINT, RED, WINE, SOOT, WOOD, BLUE = C.SKIN, C.LITE, C.DEEP, C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.MINT, C.RED, C.WINE, C.SOOT, C.WOOD, C.BLUE
   local new, to, add, flat, tall, hand, QUIET, SOME = T.new, T.to, T.add, T.flat, T.tall, T.hand, T.QUIET, T.SOME
-  local span, arc, sm, lerp, props = K.kit.span, K.kit.arc, K.kit.sm, K.kit.lerp, K.kit.props(K)
+  local kit = K.kit; local props = kit.props(K)
+  local span, arc, sm, lerp = kit.span, kit.arc, kit.sm, kit.lerp
 
   ---------------------------------------------------------- in a storm
   --- @section gestures

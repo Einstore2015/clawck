@@ -18,6 +18,7 @@
 return function(K)
   local kit, moon, R, ev, art, shape, layer, clawd, seed, feast, MARK, over_digit, TOP, BOT, HOME, C = K.kit, K.moon, K.R, K.ev, K.art, K.shape, K.layer, K.clawd, K.seed, K.feast, K.MARK, K.over_digit, K.TOP, K.BOT, K.HOME, K.C
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
+  local props = kit.props(K)
   local clamp, lerp, blink = kit.clamp, kit.lerp, kit.blink
   local SKIN, DEEP, WHITE, SOFT, GOLD, AMBER, CYAN, RED, WINE, VIOLET, STEEL, SLATE, BLUE, PINK, BLUSH, WOOD, SOOT, PINE =
     C.SKIN, C.DEEP, C.WHITE, C.SOFT, C.GOLD, C.AMBER, C.CYAN, C.RED, C.WINE, C.VIOLET, C.STEEL, C.SLATE, C.BLUE, C.PINK, C.BLUSH, C.WOOD, C.SOOT, C.PINE
@@ -78,7 +79,7 @@ return function(K)
   --- @action partly
   --- @en Looks around. | Partly cloudy
   --- @zh 左右看看。 | 多云
-  --- @film partly partly:15
+  --- @film partly
   WX.partly = { back = function(t) WX.clear.back(t); cloud(66 + sin(t * 0.4) * 8, 54, 6) end,
     pose = function(t) return { x = HOME, eye = blink(t), sq = sin(t * 2.4) > 0.2 and 2 or 0, lx = t % 9 > 6 and -6 or t % 9 > 3 and 4 or 0, ly = t % 9 > 6 and -4 or 0 } end }
   --- @action cloudy

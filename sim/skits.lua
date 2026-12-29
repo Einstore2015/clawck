@@ -18,7 +18,7 @@ local base, name = os.getenv("SKIT"):match("^(%w+)%+(%w+)$")
 name = name or os.getenv("SKIT")
 local kind, secs = os.getenv("KIND") or "clear", tonumber(os.getenv("SECS") or "")
 local code = { clear = 0, partly = 2, cloudy = 3, fog = 45, drizzle = 53, rain = 63, storm = 95, snow = 73, wind = 0, hot = 0, night = 0, lost = 0 }
-SIM.wx = { temp = kind == "hot" and 38 or kind == "snow" and -4 or 20, code = assert(code[kind], kind), wind = kind == "wind" and 45 or 8 }
+SIM.wx = { temp = kind == "hot" and 38 or kind == "snow" and -4 or 20, code = code[kind] or error("there is no sky called " .. kind .. ", only clear, partly, cloudy, fog, drizzle, rain, storm, snow, wind, hot, night and lost", 0), wind = kind == "wind" and 45 or 8 }
 SIM.date = { hour = kind == "night" and 21 or 14, min = 28, mon = 5, day = 9 }
 if os.getenv("ON") then local m, d = os.getenv("ON"):match("(%d+)%-(%d+)$"); SIM.date.year, SIM.date.mon, SIM.date.day = tonumber(os.getenv("ON"):match("^(%d+)%-%d+%-")), tonumber(m), tonumber(d) end
 local timed = ({ chime = { 14, 59, 58 }, twin = { 11, 10, 58 }, bedtime = { 22, 49, 58 }, ["bedtime.last"] = { 22, 59, 46 }, lunch = { 11, 59, 58 }, offwork = { 17, 59, 58 }, wakeup = { 6, 59, 56 }, platform = { 9, 44, 58 } })[name]      -- hour, minute, second the film starts
@@ -44,16 +44,16 @@ local stay, part = name:match("^(%w+)%.(%w+)$"); if tool or mood or timed then p
 local touch = name == "pet" or name == "tilt"
 if hop then SIM.run((57 - time.getlocal().sec) * 1000 + 500); SIM.date.min = 29 end
 local function show(skit)
-  assert(SIM.json("POST", "/api/show", { preview = { kind = ({ wind = "clear", hot = "clear", night = "clear", lost = "clear" })[kind] or kind, lost = kind == "lost",
+  if not SIM.json("POST", "/api/show", { preview = { kind = ({ wind = "clear", hot = "clear", night = "clear", lost = "clear" })[kind] or kind, lost = kind == "lost",
     mood = tool and "working" or mood or not timed and "idle" or nil, tool = tool, act = work and work.act, skit = skit, seconds = 120,
-    plan = work and work.plan, turn = work and work.turn, team = work and work.team, waited = work and work.waited, took = work and work.took } }).ok, skit)
+    plan = work and work.plan, turn = work and work.turn, team = work and work.team, waited = work and work.waited, took = work and work.took } }).ok then error("there is no action called " .. tostring(skit) .. ", see docs/actions.md", 0) end
 end
 local gesture; for _, g in ipairs(SIM.acts("gestures")) do if g.name == name then gesture = true; base = base or g.poses and next(g.poses) end end      -- some go with one pose only
 local lead = {}
 if hop then if base then show(base) end; show(name)
 elseif gesture then                                                                     -- it waits until he has settled; film the half second before it
   show(base); SIM.run(3500); show(name)
-  for i = 1, 600 do SIM.run(50); lead[#lead + 1] = SIM.frame; if #lead > 10 then table.remove(lead, 1) end; if SIM.json("GET", "/api/state").doing.gesture == name then break end; assert(i < 600, name .. " does not fit here") end
+  for i = 1, 600 do SIM.run(50); lead[#lead + 1] = SIM.frame; if #lead > 10 then table.remove(lead, 1) end; if SIM.json("GET", "/api/state").doing.gesture == name then break end; if i == 600 then error(name .. " never started under " .. kind .. ": it is not made for that sky, or something it uses is taken there, see `uses` at the top of package/gestures.lua", 0) end end
 elseif timed then show(base); SIM.run((timed[3] - time.getlocal().sec) * 1000)
 else show(not (tool or mood or touch) and name or nil) end
 local f = assert(io.open(arg[3] .. "/film.rgb565", "wb"))

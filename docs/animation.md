@@ -341,9 +341,11 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 
 Each file explains its fields at the top; for all stories and stays that is `skits.lua`. What `K` has to offer, from `R` for a rectangle to the colours, is listed where `flat.lua` builds it.
 
-Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so without the comments for the catalog, or a single action past 200, split it; one file per story is too fine.
+Take timing functions and shared props from `kit.lua`, as `kit.sm` and `props.burst`, and colours as `C.GOLD`: that works in every file, while the shortcuts at the top differ. Do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so without the comments for the catalog, or a single action past 200, split it; one file per story is too fine.
 
 ### How to write it
+
+The quickest way is to start from an example that works: `sim/new.sh story|gesture|pose NAME --write`, see [Contributing](CONTRIBUTING.md). A drawing of the stage is there as well.
 
 `pose` returns the body for this moment, `front` draws props in front of it, and `a` is the number of seconds since the start. Here is a complete story, a wave that ends in a ring of sparks:
 
@@ -355,9 +357,9 @@ Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`,
 any[#any + 1] = { name = "hello", dur = 7,
   pose = function(a)
     local waving = a > 2 and a < 4
-    return { x = HOME, eye = waving and "happy" or blink(a), sq = breathe(a), ar = waving and -20 + sin(a * 12) * 6 or 0 }
+    return { x = HOME, eye = waving and "happy" or kit.blink(a), sq = kit.breathe(a), ar = waving and -20 + sin(a * 12) * 6 or 0 }
   end,
-  front = function(a, B) burst(B.R + 12, B.ar, a, 4, GOLD) end }
+  front = function(a, B) props.burst(B.R + 12, B.ar, a, 4, C.GOLD) end }
 ```
 
 The four lines above it are all it takes to get into both catalogs and the gallery:
@@ -488,5 +490,7 @@ Decided against:
   - `sleepy.lua`: work at night, from waking up to lying down again, that nothing holds up an alert, and no jump on the way
   - `hours.lua`: four hours left alone, under seven skies
   - `test.lua`: everything else
+  - `tools/check_names.py`: whether every name is known where it is used
+  - `examples/check.sh`: whether the examples of `sim/new.sh` still work
 - For a refactor that should not change the picture, film the actions with `sim/skits.lua` before and after, then compare the hashes of `film.rgb565`. The simulator gives the same output every time, so even a one-pixel difference shows up.
 - On the device, check `GET state`. `doing` shows the current pose, gesture, hop and tool, `recent` lists the last 10 stories, and `stats` includes frame rate and memory use, and how far the device is tilted. Anything beyond 1 or so interrupts stories and gestures.

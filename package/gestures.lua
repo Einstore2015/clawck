@@ -16,7 +16,8 @@ return function(K)
   local floor, sin, cos, exp, abs, max, min = math.floor, math.sin, math.cos, math.exp, math.abs, math.max, math.min
   local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, CYAN, MINT, PINK, VIOLET = C.SKIN, C.LITE, C.DEEP, C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.PINK, C.VIOLET
   local QUIET, SOME, LOUD = { 1, 1200 }, { 0.7, 1800 }, { 0.4, 3600 }    -- weight and rest: the bigger the movement, the rarer
-  local span, arc, spring, props = K.kit.span, K.kit.arc, K.kit.spring, K.kit.props(K)
+  local kit = K.kit; local props = kit.props(K)
+  local span, arc, spring = kit.span, kit.arc, kit.spring
   local function to(P, k, v, q) local w = P[k] or 0; P[k] = w + (v - w) * q end      -- pull one part toward v
   local function add(P, k, v) P[k] = (P[k] or 0) + v end
   local function mouth(B, w, h)

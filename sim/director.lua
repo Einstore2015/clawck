@@ -3,7 +3,7 @@ local floor = math.floor
 local make = dofile("/sd/apps/clawd-cubic/director.lua")
 local function noop() return {} end
 SHOWN = { 1, 0, 0, 8 }                                    -- what the clock shows
-local K = setmetatable({ kit = SIM.kit(), dir = "/sd/apps/clawd-cubic", C = setmetatable({}, { __index = function() return 1 end }), seed = {}, TOP = 132, HOME = 212, digit = function(i) return SHOWN[i] end }, { __index = function() return noop end })
+local K = setmetatable({ kit = SIM.kit(), props = false, dir = "/sd/apps/clawd-cubic", C = setmetatable({}, { __index = function() return 1 end }), seed = {}, TOP = 132, HOME = 212, digit = function(i) return SHOWN[i] end }, { __index = function() return noop end })
 local acts, n = dofile("/sd/apps/clawd-cubic/skits.lua")(K), 0
 local function ok(v, what) n = n + 1; if not v then error(what, 2) end end
 local DAY = 8 * 3600

@@ -13,7 +13,8 @@ return function(K)
   local M = {}
   local CUPS, TIRED, BAND = { 120, 300, 600, 900, 1200, 1800 }, 600, 1200
   local WATCH, ASLEEP = 60, 300                            -- seconds until he sits down with his watch, until he nods off
-  local clamp, lerp, sm, arc, blink = K.kit.clamp, K.kit.lerp, K.kit.sm, K.kit.arc, K.kit.blink
+  local kit = K.kit; local props = kit.props(K)
+  local clamp, lerp, sm, arc, blink = kit.clamp, kit.lerp, kit.sm, kit.arc, kit.blink
 
   -- Which scene a mood gets. grade(took): claude.lua; ask: the one a preview wants; hat: it is a festival
   -- Thinking: another one for each prompt, and the same all through the turn. "thinking" itself, the bubble, is in flat.lua.
@@ -171,9 +172,9 @@ return function(K)
   local ZED = K.shape("1111 0010 0100 1111")
   -- Compacting: pages come out of his head into a case, he stamps it flat and zips it, and it goes back in as one small cube.
   local LOOP, PAGES, HITS, DOWN, ZIP, CUBE, IN = 9, 8, { 3.5, 4.1, 4.7 }, 5.6, 6.6, 7.3, 7.9      -- ZIP: when the zip is shut, CUBE: the cube is over his head, IN: and in it
-  local props, spring = K.kit.props(K), K.kit.spring
+  local spring = kit.spring
   local burst, palm = props.burst, props.palm
-  local breathe = K.kit.breathe
+  local breathe = kit.breathe
   local BULB = K.shape("011110 121111 121111 111111 011110 001100 003300 003300")
   local STARS = { K.shape("00000 00000 00100 00000 00000"), K.shape("00000 00100 01110 00100 00000"), K.shape("00100 00100 11111 00100 00100"), K.shape("10101 01110 11111 01110 10101") }
   local THINK = { K.shape("111 010 010 010 010"), K.shape("101 101 111 101 101"), K.shape("111 010 010 010 111"), K.shape("1001 1101 1111 1011 1001"), K.shape("101 101 110 101 101") }

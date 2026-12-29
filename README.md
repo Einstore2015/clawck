@@ -2,98 +2,83 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A pixel-art companion for the HoloCubic desktop display. Clawd stands on top of the clock and acts out little scenes that follow the real time and weather. The app also shows the clock, the weather, your to-dos and what your coding agents are doing in [Kettu](https://www.kettu.sh/) on your computer.
+Clawd is a pixel companion for the HoloCubic desktop display. Perched on the clock, Clawd follows the time and weather and acts out what your coding agents are doing in [Kettu](https://www.kettu.sh/). You can check your forecast and to-dos, too.
 
-On-screen text and the settings page support English and Chinese (English by default).
+| Sitting in the snow | Fighting over a cookie | Forgot to jump | Searching the web |
+| --- | --- | --- | --- |
+| <img src="docs/readme/01.gif" width="160" alt="Sitting in the snow"> | <img src="docs/readme/02.gif" width="160" alt="Fighting over a cookie"> | <img src="docs/readme/03.gif" width="160" alt="Forgetting to hop"> | <img src="docs/readme/04.gif" width="160" alt="Surfing"> |
 
 ## Using it
 
-| Button | Action |
-| --- | --- |
-| Up / Down | Pet Clawd |
-| HOME | Exit |
+Press **Up** or **Down** to pet Clawd and **HOME** to exit.
 
-The default city is "Mushroom Kingdom" (or "蘑菇王国" in Chinese). It doesn't exist, so there is never a forecast and Clawd lives in the "lost weather" scene described below. Set a real city to see real weather.
-The device has one screen. The details are on a web page at `http://<device IP>/clawd-cubic`: every session and what it is doing, the weather for today and the next two days, and your to-dos. The language, the city, your birthday and the notification light are set there too. The app has to be open on the device.
+With the app open on the device, visit `http://<device IP>/clawd-cubic` to see your sessions, three-day forecast and to-dos. You can also set your city, birthday, notification light and language (English by default, or Chinese).
 
-## Idle stories
+The default city is **Mushroom Kingdom**. There's no forecast there, so Clawd keeps bumping a question block in search of the weather. The wrong thing always falls out. Set a real city for local weather.
 
-A short story of 7–9 seconds plays every 2–5 minutes while idle. The director (`director.lua`) draws the next one: chance = weight × freshness. A story that has just played sits out for a while and then gradually recovers, so the same one doesn't keep coming back.
-See [Action design](docs/animation.md) for how the actions are organised, and how to add your own.
-Claude activity, tilting the device or petting Clawd stops a story immediately. Stories never run across a minute change, and none play between 23:00 and 07:00, when Clawd is asleep.
+## Life on the clock
 
-Some stories go by the clock instead: Clawd gets out of bed at 7:00, taps the hour with a mallet, has a leisurely lunch from 12:00 to 12:20, throws its laptop away at 18:00 on workdays, has a train to catch at 9:45 and 21:45, celebrates 11:11 and 22:22, and sits there in its nightcap from 22:50, getting sleepier until 23:00.
+Clawd wakes at 7 am, takes a long lunch and goes to bed at 11 pm. On weekdays, the laptop goes flying at 6 pm sharp. On clear or partly cloudy nights, the moon matches the real one. The clock gets [decorations](docs/animation.md#festival-weeks) for holidays and your birthday.
 
-On clear and partly cloudy nights Clawd watches the moon, which is in its real phase.
+Every few minutes of idle time, Clawd acts out a short story. Pet Clawd, tilt the display or start a task and the story stops. When your agent reads a file, Clawd opens a book. When it searches the web, Clawd goes surfing.
 
-Nine festivals, from Lunar New Year to Christmas and your own birthday, each get a [festival week](docs/animation.md#festival-weeks) with decorations beside the clock.
+Browse the [action catalog](docs/actions.md) or run `sim/gallery.sh` and open the [animated gallery](docs/gallery.html) locally.
 
-Between stories, Clawd changes its pose every few minutes, and it hops out of the way when the minute turns. While Claude works, the scene follows the tool: a book for reading files, a treadmill for commands, surfing for the web, typing for edits.
+Want to add an action? No device needed. Open an issue with your idea or follow [Contributing](docs/CONTRIBUTING.md) to see a starter example in motion with two commands.
 
-| Sitting in the snow | Fighting over a cookie | Forgetting to hop | Claude is searching the web |
-| --- | --- | --- | --- |
-| <img src="docs/media/sit_snow.gif" width="160" alt="Sitting in the snow"> | <img src="docs/media/cookie.gif" width="160" alt="Fighting over a cookie"> | <img src="docs/media/late_clear.gif" width="160" alt="Forgetting to hop"> | <img src="docs/media/tool.web.gif" width="160" alt="Surfing"> |
+<details>
+<summary>Have a coding agent write and film it (expand to copy the prompt)</summary>
 
-To see them all, open the [gallery](docs/gallery.html) in a browser. The [action catalog](docs/actions.md) has the same list as text only.
+```text
+Read AGENTS.md and docs/CONTRIBUTING.md, then check and set up the local simulator.
+Give Clawd a new gesture: it notices its shadow, tries to step on it twice, then acts as if nothing happened.
+Show me a GIF and run sim/test.sh. Don't deploy to the device or commit the changes yet.
+```
 
-When there is no weather, Clawd moves to the "lost weather" scene. This happens when the city doesn't exist, when the first request fails or takes more than 8 seconds, or when the last successful update is over 3 hours old. It is a game world with a planet whose textures never finished loading and pixels drifting upwards. Clawd keeps bumping a question-mark block to knock some weather out of it, and the wrong thing always drops. Everything returns to normal as soon as the weather is back.
+</details>
 
 ## Connecting Kettu
 
-Install `bridges/kettu` as a local plugin in Kettu 0.1.98 or later (**Marketplace → Add → From a folder or file…**). Open the **Clawd Cubic** plugin page, enter and save **Device address** (for example `http://clocteck-cubic.local` or `http://192.168.1.x`) so Kettu allows LAN HTTP access, then click **Send test status**. To track multiple hosts on the same LAN (such as Windows and WSL), install the plugin on each host pointing to the same device.
+In Kettu 0.1.98 or later, install `bridges/kettu` via **Marketplace → Add → From a folder or file…**. Open **Clawd Cubic**, save the **Device address** and click **Send test status**.
 
-It requests only `sessions.summary` and `network.custom`, and sends only a hashed session ID, a display name, activity phase, elapsed seconds, plan counts and subagent count. The display name is the project name by default. If you set **Display name** to **Session title**, session titles are sent to the device instead, over unencrypted HTTP. Prompts, step text and conversation content never leave Kettu.
-
-Other agents can report through `POST status`, see [HTTP API](#http-api).
+The plugin sends session status over unencrypted HTTP. Prompts and conversations stay in Kettu. See the [plugin guide](bridges/kettu/README.md) for the data sent, display names and multi-host setup. Other agents can use [`POST status`](#http-api).
 
 ## Development
 
+The simulator runs the device code on Lua 5.5 with 32-bit integers and floats. See [Setup](docs/CONTRIBUTING.md#what-you-need), [Action design](docs/animation.md) and [AGENTS.md](AGENTS.md) for prerequisites, animation and where the code lives.
+
 ```bash
-sim/test.sh            # run the automated tests on your computer
-sim/shots.sh           # render every scene to sim/shots/ (or name the ones you want)
-sim/films.sh           # record the stories as GIFs (or name any action, e.g. box:rain sit:snow yawn:night tool.term:clear)
-sim/gallery.sh         # record the GIFs in docs/ again and refresh the action catalog and docs/gallery.html
-tools/build_gallery.py # only refresh the catalog and the gallery, from the comments above the actions
-tools/build_gallery.py --single   # export the gallery as one file with every GIF inside, to dist/clawd-cubic-gallery.html
-cp .env.example .env    # set CUBIC_HOST for the device scripts below
-tools/deploy.sh        # upload changed files and launch the app
-tools/shot.sh out.png  # capture what the device is showing
-tools/tour.sh          # cycle through the main states and weather on the device
+sim/test.sh                 # Run the tests
+sim/shots.sh                # Save screenshots to sim/shots/
+sim/films.sh dance:partly   # Record one action as a GIF
+sim/gallery.sh              # Record all actions and refresh the catalogs and gallery
 ```
 
-You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, configured like the firmware with 32-bit integers and floats.
+<details>
+<summary>More commands and device deployment</summary>
 
-| File | Contents |
-| --- | --- |
-| `package/main.lua` | Entry point: main loop, buttons and tilt |
-| `package/gfx.lua` | Palette, font and output to the panel |
-| `package/hires.lua` | The 320x240 indexed-color canvas |
-| `package/palette.lua` | The colours by name, and what the digits look like under each sky |
-| `package/shapes.lua` | Pictures written as text: how they are drawn, the digits, and the signs for waiting, done and failed |
-| `package/body.lua` | Clawd's body: draws a pose, and tells where the parts ended up |
-| `package/clock.lua` | The digits: where they stand, how they turn over, sink and carry snow |
-| `package/weather_scenes.lua` | One scene for each kind of weather: the sky, Clawd's outfit and what he does by himself |
-| `package/flat.lua` | Puts every frame together: what wins, and what is drawn in which order. Layered pixels on black, pure 2D; the layers shift as the device tilts |
-| `package/kit.lua` | Timing functions and props shared by the actions |
-| `package/skits.lua` | Puts the idle stories together and explains their fields. Add one by adding a table entry to one of the files below; `weight` and `rest` (recovery time in seconds) are optional |
-| `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | Stories for one sky, for every sky, and started by the clock |
-| `package/stays.lua` | Lunch and bedtime, which go on for minutes |
-| `package/director.lua` | The director: decides when to play and which story, and never draws |
-| `package/gestures.lua` `gestures_weather.lua` `gestures_rough.lua` | Small random gestures, on top of the current pose: for any sky; for clear skies, rain and snow; for storm, wind and heat. Each lists the parts of the body it uses |
-| `package/moves.lua` | What else Clawd does between stories: resting poses, hops at the minute, one scene per kind of tool |
-| `package/progress.lua` | How the work is going: a brick per step of the plan, coffee mugs for the time, small Clawds for sub-agents, and how a wait or a turn ends |
-| `package/sleepy.lua` | Work at night: how Clawd is woken, works in its nightcap, and gets back to bed |
-| `package/claude.lua` | Turns hook events and `POST status` into session state |
-| `package/weather.lua` | Weather and moon phase from Open-Meteo |
-| `package/festivals.lua` | Festival weeks: their dates, decorations and hats |
-| `package/moon.lua` | The moon: eight pictures, and a formula for the phase when the forecast has none |
-| `package/store.lua` | Settings and to-dos, saved on the device |
-| `package/lang.lua` | On-screen text in English and Chinese |
-| `package/web.lua` `web.html` | HTTP API and the web page: sessions, weather, to-dos and settings |
+```bash
+sim/new.sh gesture hiccup --write  # Insert a starter gesture
+tools/build_gallery.py             # Refresh the catalogs and gallery without filming
+tools/build_gallery.py --single    # Embed all GIFs in dist/clawd-cubic-gallery.html
+```
+
+For device access, copy `.env.example` to `.env` and set `CUBIC_HOST`.
+
+```bash
+tools/deploy.sh        # Upload changed files and launch the app
+tools/shot.sh out.png  # Capture the device screen
+tools/tour.sh          # Cycle through states and weather on the device
+```
+
+</details>
 
 ### HTTP API
 
-All paths start with `/clawd-cubic/api`. There is no authentication, so use it only on a local network you trust.
+All paths start with `/clawd-cubic/api`. There is no authentication. Use only on a trusted local network.
+
+<details>
+<summary>Endpoints, session updates and preview examples</summary>
 
 `GET state` (`sessions` lists every session, `turn` being how many seconds its turn has run, `weather` today and the next two days, `recent` the last 10 stories, `doing` the current pose, gesture, hop, tool and progress, `moon` the phase and whether it came from the forecast or the formula, `festival` today's festival), `GET shot`, `POST event`, `POST status`, `POST todos`, `POST config`, `POST show`.
 
@@ -114,8 +99,11 @@ All paths start with `/clawd-cubic/api`. There is no authentication, so use it o
 - Show a phase of the moon: `POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`. `0` is new, `0.25` first quarter, `0.5` full and `0.75` last quarter.
 - Show a festival: `POST show {"preview":{"kind":"partly","mood":"idle","festival":"halloween","seconds":60}}`, with `spring`, `valentine`, `easter`, `koinobori`, `midautumn`, `coder`, `halloween`, `christmas` or `birthday`. Add `"day":-3` for three days before the day itself. `"festival":false` shows none.
 
-## Credits
+</details>
 
-The font is [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) (SIL OFL 1.1, see `package/font/OFL.txt`), packed by `tools/build_font.py`.
+## Credits and disclaimer
 
-The `mood.spark` scene is redrawn after "Thinking..." (no. 190) in [Clawd 400](https://github.com/khiqwq/clawd-400) by 风花叶, CC BY 4.0. Several other ideas come from there too.
+Clawd Cubic is an unofficial fan project independent of [Anthropic](https://www.anthropic.com/). Anthropic does not sponsor or endorse it. Anthropic owns the copyright in the original Clawd character design and the Claude and Claude Code trademarks. This project grants no rights to that design or those marks.
+
+- [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) ([SIL OFL 1.1](package/font/OFL.txt)).
+- [Clawd 400](https://github.com/khiqwq/clawd-400) by 风花叶 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) provided reference and inspiration for some of Clawd’s actions.

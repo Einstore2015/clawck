@@ -2,103 +2,83 @@
 
 [English](README.md) | 简体中文
 
-两份内容相同，修改时一起更新；不一致时以英文版为准。
+Clawd 住在 HoloCubic 桌面小屏的时钟上，跟着时间和天气演小剧场。你可以看天气、查待办，还能从它的动作看出 [Kettu](https://www.kettu.sh/) 里的编程助手在忙什么。
 
-HoloCubic 桌面小屏上的像素风伙伴：Clawd 站在时钟上，跟着真实时间和天气演小剧场，
-同时显示时钟、天气、待办和电脑上 [Kettu](https://www.kettu.sh/) 里 coding agent 的状态。
-
-屏幕界面和设置网页均支持英文与中文（默认英文）。
+| 雪天坐着 | 抢饼干 | 忘了跳 | 查网页 |
+| --- | --- | --- | --- |
+| <img src="docs/readme/01.gif" width="160" alt="雪天坐着"> | <img src="docs/readme/02.gif" width="160" alt="抢饼干"> | <img src="docs/readme/03.gif" width="160" alt="忘了跳"> | <img src="docs/readme/04.gif" width="160" alt="冲浪"> |
 
 ## 使用
 
-| 按键 | 作用 |
-| --- | --- |
-| 上 / 下 | 摸摸 Clawd |
-| HOME | 退出 |
+按 **上 / 下** 摸摸 Clawd，按 **HOME** 退出。
 
-城市默认是“Mushroom Kingdom”（中文下为“蘑菇王国”）：没有这个地方，所以查不到天气，会一直是“天气走丢了”（见下）。想看真实天气就填上城市。
-设备上只有一个画面，细节都在网页上看：`http://<设备 IP>/clawd-cubic`，有全部会话和它们在做什么、今明后三天的天气，还有待办。语言、城市、生日和提示灯也在那里改。需先在设备上打开本应用。
+在设备上打开应用后，访问 `http://<设备 IP>/clawd-cubic`，就能查看会话、未来三天的天气和待办，也能设置城市、生日、提示灯和语言（默认英文，可切换为中文）。
+
+默认城市是**蘑菇王国**。这里的天气走丢了，Clawd 只好不停地顶问号方块，想把天气顶出来，可掉下来的总不对。填上真实城市就能看到当地天气。
 
 ## 小剧场
 
-待机每 2～5 分钟插播一段 7～9 秒的小故事。演哪段由导演（`director.lua`）抽签：
-中签机会 = 权重 × 新鲜度，刚演过的先歇一阵再慢慢恢复，所以不会老是同一段。
-动作怎么分类、怎么加新的，见[动作设计](docs/animation.zh-CN.md)。
-Claude 有动静、倾斜或摸摸都会立刻中断；不会跨分钟播放；23 点到 7 点睡觉时不播。
+Clawd 早上七点起床，中午慢慢吃饭，晚上十一点睡觉。工作日一到下午六点，它就扔掉电脑下班。晴朗或多云的夜里，月亮的圆缺和窗外一样。逢年过节和你过生日时，时钟两侧还会挂上[装饰](docs/animation.zh-CN.md#节日周)。
 
-还有几段看时间演：7 点起床，整点敲一下钟，12 点到 12:20 慢慢吃午饭，工作日 18 点扔掉电脑下班，9:45 和 21:45 赶一趟火车，11:11 和 22:22 庆祝一番，22:50 戴上睡帽，越坐越困，直到 23 点睡着。
+待机时，Clawd 每隔几分钟就演一段小故事。摸摸它、倾斜设备，或是让编程助手开工，故事就会停下来。助手读文件，Clawd 就翻开书。助手查网页，它就去冲浪。
 
-晴或多云的夜里，Clawd 会看月亮，月亮的圆缺和当天的真实月相一致。
+可以直接翻[动作目录](docs/actions.zh-CN.md)，或在本地运行 `sim/gallery.sh` 后用浏览器打开[动图画廊](docs/gallery.html)。
 
-从春节、中秋到圣诞节，再加上你的生日，一共九个节日各有一个[节日周](docs/animation.zh-CN.md#节日周)，时钟两侧会摆上装饰。
+想给 Clawd 加个新动作？不用设备。可以开个 issue 说说点子，也可以照着[参与贡献](docs/CONTRIBUTING.zh-CN.md)，用两条命令生成一个会动的示例。
 
-故事之外，Clawd 每几分钟换一个姿势，整分钟数字翻页时会跳开。Claude 干活时，场景跟着工具走：读文件是看书，跑命令是跑步机，查网页是冲浪，改代码是敲键盘。
+<details>
+<summary>让 coding agent 写动作、录动图（展开复制提示词）</summary>
 
-| 雪天坐着 | 抢饼干 | 忘了跳 | Claude 在查网页 |
-| --- | --- | --- | --- |
-| <img src="docs/media/sit_snow.gif" width="160" alt="雪天坐着"> | <img src="docs/media/cookie.gif" width="160" alt="抢饼干"> | <img src="docs/media/late_clear.gif" width="160" alt="忘了跳"> | <img src="docs/media/tool.web.gif" width="160" alt="冲浪"> |
+```text
+请先读 AGENTS.md 和 docs/CONTRIBUTING.md，检查并准备好本地模拟器环境。
+给 Clawd 加个小动作：它突然发现自己的影子，试着踩了两下，最后假装什么都没发生。
+请录成 GIF 给我看，跑一遍 sim/test.sh。先不要部署到设备，也不要提交代码。
+```
 
-想看全部动作，用浏览器打开[动图画廊](docs/gallery.html)。[动作目录](docs/actions.zh-CN.md)是同一份内容的纯文字版。
-
-取不到天气时（城市不存在，首次请求失败或超过 8 秒没结果，或上次成功已过 3 小时），Clawd 会搬进“天气走丢了”的游戏世界：
-贴图没加载完的星球、往上飘的像素，Clawd 顶问号方块想顶出天气，掉出来的总不对。天气一回来就恢复。
+</details>
 
 ## 接通 Kettu
 
-在 Kettu 0.1.98 或更高版本中，从 **扩展市场 → 添加 → 从文件夹或文件…** 安装 `bridges/kettu`。打开 **Clawd Cubic** 插件页，输入并保存 **设备地址**（例如 `http://clocteck-cubic.local` 或 `http://192.168.1.x`）以允许局域网 HTTP 访问，再点击 **发一条试试** 确认连通。同局域网多端（如 Windows 和 WSL）各自安装并指向同一设备即可自动汇总。
+在 Kettu 0.1.98 或更高版本中，从 **扩展市场 → 添加 → 从文件夹或文件…** 安装 `bridges/kettu`。打开 **Clawd Cubic** 插件页，填好并保存 **设备地址**，点击 **发一条试试**。
 
-插件只申请 `sessions.summary` 和 `network.custom`，只发送会话 ID 哈希、显示名称、活动阶段、已用秒数、计划计数和分身数。显示名称默认是项目名；如果把 **显示名称** 设为 **对话标题**，会改为发送会话标题，经未加密的 HTTP 传到设备。提示词、步骤文字和对话内容不会离开 Kettu。
-
-其他 agent 可以用 `POST status` 上报，见 [HTTP 接口](#http-接口)。
+插件通过未加密的 HTTP 发送会话状态，提示词和对话内容留在 Kettu。发送哪些数据、如何设置显示名称和接入多台电脑，见[插件说明](bridges/kettu/README.md#中文)。其他编程助手可用 [`POST status`](#http-接口) 上报。
 
 ## 开发
 
+模拟器和设备运行同一份代码，都用 Lua 5.5，整数和浮点数均为 32 位。开发环境见[准备工作](docs/CONTRIBUTING.zh-CN.md#需要准备什么)，动作原理见[动作设计](docs/animation.zh-CN.md)，文件分工和项目约定见 [AGENTS.md](AGENTS.md)。
+
 ```bash
-sim/test.sh            # 在电脑上跑自动测试
-sim/shots.sh           # 渲染所有场景到 sim/shots/（可指定场景名）
-sim/films.sh           # 把小剧场录成动图（可指定任何动作，如 box:rain sit:snow yawn:night tool.term:clear）
-sim/gallery.sh         # 重新录制 docs/ 里的动图，并更新动作目录和 docs/gallery.html
-tools/build_gallery.py # 只更新动作目录和画廊，内容来自各个动作上方的注释
-tools/build_gallery.py --single   # 把画廊导出成内嵌全部动图的单个文件：dist/clawd-cubic-gallery.html
-cp .env.example .env    # 配置 CUBIC_HOST，供下面的设备脚本使用
-tools/deploy.sh        # 上传有变化的文件并启动
-tools/shot.sh out.png  # 截取设备当前画面
+sim/test.sh                 # 运行测试
+sim/shots.sh                # 保存场景截图到 sim/shots/
+sim/films.sh dance:partly   # 把指定动作录成 GIF
+sim/gallery.sh              # 重新录制全部动作，更新目录和画廊
+```
+
+<details>
+<summary>其他命令与设备部署</summary>
+
+```bash
+sim/new.sh gesture hiccup --write  # 插入小动作示例
+tools/build_gallery.py             # 只更新目录和画廊，不录制
+tools/build_gallery.py --single    # 将全部动图嵌入 dist/clawd-cubic-gallery.html
+```
+
+连接设备前，复制 `.env.example` 为 `.env`，填好 `CUBIC_HOST`。
+
+```bash
+tools/deploy.sh        # 上传有变化的文件并启动应用
+tools/shot.sh out.png  # 截取设备画面
 tools/tour.sh          # 在设备上轮播主要状态和天气
 ```
 
-需要 gcc、curl、ffmpeg、python3。`sim/` 用和固件一致的 Lua 5.5（32 位整数与浮点）运行同一份代码。
-
-| 文件 | 内容 |
-| --- | --- |
-| `package/main.lua` | 入口：主循环、按键和倾斜 |
-| `package/gfx.lua` | 调色板、字体，输出到屏幕 |
-| `package/hires.lua` | 320x240 索引色画布 |
-| `package/palette.lua` | 按名字取用的颜色，以及各种天气下数字的配色 |
-| `package/shapes.lua` | 用文字写成的图案：怎么画、数字的字形，以及等待、完成、出错的标志 |
-| `package/body.lua` | Clawd 的身体：按姿势画出来，并告诉别人各部位画到了哪里 |
-| `package/clock.lua` | 时钟的数字：位置、翻动、下沉和积雪 |
-| `package/weather_scenes.lua` | 每种天气一个场景：天空、Clawd 的装扮和他自己会做的事 |
-| `package/flat.lua` | 拼出每一帧：谁优先、按什么顺序画。黑底分层像素，纯 2D，倾斜时各层错开 |
-| `package/kit.lua` | 各种动作共用的节奏函数和道具 |
-| `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
-| `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |
-| `package/stays.lua` | 午饭和睡前，一演就是好几分钟 |
-| `package/director.lua` | 导演：决定什么时候演、演哪段，不涉及绘制 |
-| `package/gestures.lua` `gestures_weather.lua` `gestures_rough.lua` | 随机小动作，叠加在当时的姿势上，依次是：通用的，晴、雨、雪的，雷雨、大风、高温的；每个写明用到身体哪些部位 |
-| `package/moves.lua` | 故事之外的其他动作：平时的姿势、整分钟的跳跃、每类工具的场景 |
-| `package/progress.lua` | 工作进展：计划每步一块砖、按时间摞咖啡杯、分身对应的小 Clawd，以及等久了和结束时的场景 |
-| `package/sleepy.lua` | 夜里来活：被叫醒、戴着睡帽干活、再回去睡 |
-| `package/claude.lua` | 钩子事件和 `POST status` → 会话状态 |
-| `package/weather.lua` | Open-Meteo 天气和月相 |
-| `package/festivals.lua` | 节日周：日期、装饰和帽子 |
-| `package/moon.lua` | 月亮：8 种月相的图案，以及预报里没有月相时用的公式 |
-| `package/store.lua` | 设置和待办，保存在设备上 |
-| `package/lang.lua` | 屏幕文字的中英文词条 |
-| `package/web.lua` `web.html` | HTTP 接口和网页：会话、天气、待办和设置 |
+</details>
 
 ### HTTP 接口
 
-前缀 `/clawd-cubic/api`，无鉴权，仅限可信局域网。
+路径前缀为 `/clawd-cubic/api`。接口无鉴权，仅限可信局域网使用。
+
+<details>
+<summary>接口列表、会话上报与场景预览示例</summary>
 
 `GET state`（`sessions` 是全部会话，其中 `turn` 是这一轮已经多少秒，`weather` 是今明后三天的天气，`recent` 是最近演过的 10 段，`doing` 是当前的姿势、小动作、跳跃、工具和进展，`moon` 是月相，以及它来自预报还是公式，`festival` 是当天的节日）、`GET shot`、`POST event`、`POST status`、`POST todos`、`POST config`、`POST show`。
 
@@ -119,8 +99,11 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 - 看某个月相：`POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`。`0` 新月，`0.25` 上弦，`0.5` 满月，`0.75` 下弦。
 - 看节日：`POST show {"preview":{"kind":"partly","mood":"idle","festival":"halloween","seconds":60}}`，可选 `spring`、`valentine`、`easter`、`koinobori`、`midautumn`、`coder`、`halloween`、`christmas`、`birthday`。加 `"day":-3` 看正日子前三天的样子，`"festival":false` 不显示节日。
 
-## 致谢
+</details>
 
-字体为 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font)（SIL OFL 1.1，见 `package/font/OFL.txt`），由 `tools/build_font.py` 打包。
+## 致谢与声明
 
-`mood.spark` 参考风花叶的 [Clawd 400](https://github.com/khiqwq/clawd-400) 第 190 号“思考中”重新绘制（CC BY 4.0），另有几个动作的点子也来自那里。
+Clawd Cubic 是非官方同人作品，与 [Anthropic](https://www.anthropic.com/) 无隶属关系，也未获其赞助或背书。Clawd 原始角色形象的版权及 Claude、Claude Code 商标权归 Anthropic 所有。本项目不授予使用该形象或商标的权利。
+
+- 字体采用 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font)（[SIL OFL 1.1](package/font/OFL.txt)）。
+- 风花叶的 [Clawd 400](https://github.com/khiqwq/clawd-400)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）为部分动作提供了参考和灵感。

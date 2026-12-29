@@ -29,7 +29,7 @@ for _, name in ipairs(NAMES) do
   SIM.run(4000); SIM.save(name)                             -- they have come up by then, and no petal is falling from the rose
 end
 SIM.ok()
-local hat = {}; for k, v in pairs(K) do hat[k] = v end
+local hat = {}; for k, v in pairs(K) do hat[k] = v end; hat.props = nil      -- a set of its own, drawn with the R below
 local function even(v) return math.floor(v / 2 + 0.5) * 2 end
 hat.R = function(x, y, w, h, c) if w > 0 and h > 0 then io.write("hat ", hat.name, " ", even(x), " ", even(y), " ", math.max(2, even(w)), " ", math.max(2, even(h)), " ", palette[c], "\n") end end
 hat.art = function(s, x, y, u, ...) local c = { ... }; for _, q in ipairs(s.f) do hat.R(x + q[1] * u, y + q[2] * u, q[3] * u, q[4] * u, c[q[5]]) end end

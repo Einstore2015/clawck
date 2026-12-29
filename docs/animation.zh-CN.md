@@ -343,9 +343,11 @@ end
 
 每个字段的说明在对应文件的开头；故事和持续动作的都在 `skits.lua`。`K` 里有哪些可用的东西，从画矩形的 `R` 到颜色，都列在 `flat.lua` 创建它的地方。
 
-节奏函数和共用道具从 `kit.lua` 取，不要在别的文件里重写 `sm`、`arc`、`blink` 这些。只有一个文件用到的道具就留在那个文件里。文件超过 400 行左右（不算给动作目录写的注释），或单个动作超过 200 行，再拆；一个故事一个文件太细了。
+节奏函数和共用道具从 `kit.lua` 取，写成 `kit.sm`、`props.burst`，颜色写成 `C.GOLD`：这样在每个文件里都能用，而文件开头的简写各不相同。不要在别的文件里重写 `sm`、`arc`、`blink` 这些。只有一个文件用到的道具就留在那个文件里。文件超过 400 行左右（不算给动作目录写的注释），或单个动作超过 200 行，再拆；一个故事一个文件太细了。
 
 ### 怎么写
+
+最快的办法是从能直接跑的示例开始：`sim/new.sh story|gesture|pose 名字 --write`，见[参与贡献](CONTRIBUTING.zh-CN.md)，那里还有舞台示意图。
 
 `pose` 返回这一刻的身体姿势，`front` 在身体前面画道具，`a` 是开演后的秒数。下面是一段完整的故事：挥挥手，冒出一圈火花。
 
@@ -357,9 +359,9 @@ end
 any[#any + 1] = { name = "hello", dur = 7,
   pose = function(a)
     local waving = a > 2 and a < 4
-    return { x = HOME, eye = waving and "happy" or blink(a), sq = breathe(a), ar = waving and -20 + sin(a * 12) * 6 or 0 }
+    return { x = HOME, eye = waving and "happy" or kit.blink(a), sq = kit.breathe(a), ar = waving and -20 + sin(a * 12) * 6 or 0 }
   end,
-  front = function(a, B) burst(B.R + 12, B.ar, a, 4, GOLD) end }
+  front = function(a, B) props.burst(B.R + 12, B.ar, a, 4, C.GOLD) end }
 ```
 
 上面那四行注释，就是进动作目录和画廊所需的全部内容：
@@ -490,5 +492,7 @@ sim/test.sh
   - `sleepy.lua`：夜里来活，从被叫醒到重新躺下，提醒不被耽误，画面不跳
   - `hours.lua`：七种天气下各放着不管四小时
   - `test.lua`：其余部分
+  - `tools/check_names.py`：用到的名字在那里是不是都有定义
+  - `examples/check.sh`：`sim/new.sh` 的示例还能不能用
 - 只整理代码、不想改变画面时，改动前后各用 `sim/skits.lua` 录一遍，比较 `film.rgb565` 的哈希。模拟器的结果每次都一样，差一个像素也能发现。
 - 设备上看 `GET state`：`doing` 是当前的姿势、小动作、跳跃和工具，`recent` 是最近演过的 10 段，`stats` 里有帧率、内存和设备的倾斜程度。倾斜超过 1 左右时，故事和小动作会被打断。

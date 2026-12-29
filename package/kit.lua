@@ -40,6 +40,7 @@ function M.breathe(a) return sin(a * 2.6) > 0.2 and 2 or 0 end
 
 ------------------------------------------------------------ props. B: where Clawd's parts ended up
 function M.props(K)
+  if K.props then return K.props end                                     -- one set for all files
   local R, art, C, TOP = K.R, K.art, K.C, K.TOP
   local WHITE, SOFT, CYAN, PINK, VIOLET = C.WHITE, C.SOFT, C.CYAN, C.PINK, C.VIOLET
   local P = {}
@@ -93,6 +94,7 @@ function M.props(K)
   end
   local NINE, QUARTERS = K.shape("01110 10001 10001 01111 00001 00010 01100"), K.shape("1110000100 0010001000 1110001000 0010010000 1110010101 0000100101 0000100111 0001000001 0001000001")
   function P.platform(x, y, u, c) art(NINE, x, y, u, c); art(QUARTERS, x + 6 * u, y - u, u, c) end      -- 9 3/4, 16 u wide
+  K.props = P
   return P
 end
 return M

@@ -7,7 +7,8 @@ return function(K, T)
   local floor, sin, abs, max, min = math.floor, math.sin, math.abs, math.max, math.min
   local SKIN, LITE, DEEP, WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SOOT = C.SKIN, C.LITE, C.DEEP, C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SOOT
   local new, to, add, flat, tall, hand, QUIET, SOME, LOUD = T.new, T.to, T.add, T.flat, T.tall, T.hand, T.QUIET, T.SOME, T.LOUD
-  local span, arc, sm, lerp, props = K.kit.span, K.kit.arc, K.kit.sm, K.kit.lerp, K.kit.props(K)
+  local kit = K.kit; local props = kit.props(K)
+  local span, arc, sm, lerp = kit.span, kit.arc, kit.sm, kit.lerp
 
   ---------------------------------------------------------- in sunglasses
   --- @section gestures

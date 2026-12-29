@@ -15,7 +15,8 @@ return function(K)
   local R, C, TOP, HOME = K.R, K.C, K.TOP, K.HOME
   local floor, sin, cos, abs, max, min, PI = math.floor, math.sin, math.cos, math.abs, math.max, math.min, 3.14159
   local WHITE, SOFT, GOLD, CYAN, MINT, RED, WINE, STEEL, SLATE, BLUE, PINK, AMBER, WOOD, SKIN, DEEP, SOOT = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.RED, C.WINE, C.STEEL, C.SLATE, C.BLUE, C.PINK, C.AMBER, C.WOOD, C.SKIN, C.DEEP, C.SOOT
-  local sm, arc, span, blink, lerp = K.kit.sm, K.kit.arc, K.kit.span, K.kit.blink, K.kit.lerp
+  local kit = K.kit; local props = kit.props(K)
+  local sm, arc, span, blink, lerp = kit.sm, kit.arc, kit.span, kit.blink, kit.lerp
   local function fresh(P) for k in pairs(P) do P[k] = nil end; P.x = HOME end
 
   ------------------------------------------------------------ resting poses
@@ -32,7 +33,7 @@ return function(K)
     --- @action stand
     --- @en Stands and does the weather's own idle action. | All
     --- @zh 站着，做天气自己的待机动作。 | 全部
-    --- @film partly partly:15
+    --- @film partly
     { name = "stand", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1, storm = 1, wind = 1, hot = 1 } },
     --- @action sit
     --- @en Sits on the edge of the clock, swings its legs and looks at its feet. | clear, partly, cloudy, fog, drizzle, rain, snow, night

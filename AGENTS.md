@@ -4,6 +4,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 
 ## Read first
 
+- `docs/CONTRIBUTING.md`: the short way to a new action. `sim/new.sh story|gesture|pose NAME --write` puts a working example in place.
 - `docs/animation.md`: how actions are designed, what Clawd's body can do, how to add an action, and the checklist before a commit.
 - The top of the file you are about to change: it explains the fields.
 
@@ -30,7 +31,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 
 ## Rules
 
-- **Do not copy helpers.** Take `sm`, `arc`, `span`, `lerp`, `blink` and the like from `kit.lua`. If a second file of stories needs a prop, move it there.
+- **Do not copy helpers.** Take `sm`, `arc`, `span`, `lerp`, `blink` and the like from `kit.lua`. `C.RED`, `kit.sm`, `props.burst` and `K.art` work in every file with actions; the shortcuts at the top of a file differ. A new file with actions starts with `local C, kit = K.C, K.kit; local props = kit.props(K)`. If a second file of stories needs a prop, move it there.
 - **`dofile` does not cache.** Load a module once and pass it on, or the device holds it twice.
 - **Every action has its comment**, four lines right above it: `@action`, `@en`, `@zh` and `@film`. The tables in both catalogs, the films and the gallery are made from it; do not edit those by hand. See "How to write it" in `docs/animation.md`, or `tools/build_catalog.py --help`.
 - **Keep files whole.** Split one only past 400 lines or so without those comments, or when a single action passes 200. One file per story is too fine.
@@ -47,6 +48,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 ## Check
 
 - `sim/test.sh` after every change.
+- `tools/check_names.py` finds names that are not known where they are used, also in code that never ran. `sim/films.sh` and `sim/test.sh` run it.
 - `sim/films.sh name:sky` films an action to `sim/shots/`. Look at it before you call it done.
 - `tools/build_gallery.py` refreshes the catalogs and the gallery after a change to the comments, `sim/gallery.sh` films everything as well. In a pull request leave both to whoever merges it.
 - When only the code should change and not the picture, compare film hashes from before and after, see section 11 of `docs/animation.md`.

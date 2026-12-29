@@ -63,7 +63,8 @@ def read():
             elif not open_: wrong.append(f"{at}: @{key} without an --- @action right above it")
             elif key in ("en", "zh"):
                 parts = value.split(" | ")
-                if len(parts) != 2 or not all(p.strip() for p in parts): wrong.append(f"{at}: @{key} takes what happens and when, with ' | ' in between")
+                if value.startswith("TODO"): wrong.append(f"{at}: @{key} still says TODO")
+                elif len(parts) != 2 or not all(p.strip() for p in parts): wrong.append(f"{at}: @{key} takes what happens and when, with ' | ' in between")
                 else: open_[key] = tuple(p.strip() for p in parts)
             elif key == "film":
                 open_["film"] = []
@@ -71,6 +72,7 @@ def read():
                     take = re.fullmatch(r"((?:\d+-)?\d+-\d+)" if section == "festivals" else r"(%s)(?::(\d+))?" % "|".join(SKIES), part)
                     if take: open_["film"].append((take[1], take[2] if section != "festivals" else None))
                     else: wrong.append(f"{at}: cannot film under {part!r}. " + ("It takes a date: 10-31 or 2027-2-6" if section == "festivals" else f"The skies are {', '.join(SKIES)}, with :seconds if need be"))
+                if len({s for s, _ in open_["film"]}) < len(open_["film"]): wrong.append(f"{at}: the same sky twice")
             else: wrong.append(f"{at}: @{key} is not one of @section, @action, @en, @zh, @film")
     for a in actions:
         missing = [f"@{k}" for k in ("en", "zh", "film") if not a.get(k)]
