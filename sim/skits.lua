@@ -1,12 +1,18 @@
 -- Films one act: SKIT=name KIND=weather [SECS=8] -> <data>/film.rgb565, 20 frames a second.
--- name: a story, a resting pose, a gesture, a hop (filmed across the minute), tool.<icon>, mood.<mood>, pet or tilt;
+-- name: a story, a resting pose, a gesture, a hop (filmed across the minute), tool.<icon>, mood.<mood>, sleepy.<scene>, pet or tilt;
 --   sit+yawn is a gesture or a hop on top of a resting pose. lunch.tea is one part of a stay; bedtime.last runs on into the night. A timed act waits for its hour on the clock: sit+chime; HOUR=21 for another hour, HOUR=22 for 22:22.
 -- ON=[year-]month-day: on that date, for the festivals: ON=10-31, ON=2027-2-6. BIRTHDAY=month-day: the birthday in the settings.
--- WORK: scenes that need more than a mood. next: what changes after two and a half seconds. TOOL=web films work.* over another tool.
+-- WORK: scenes that need more than a mood. next: what changes after two and a half seconds; steps: what comes after how many seconds, in place of what was. TOOL=web films work.* and sleepy.* over another tool.
 local WORK = { ["mood.waiting"] = { mood = "waiting", act = "waiting" }, ["mood.knock"] = { mood = "waiting", act = "knock" }, ["mood.watch"] = { mood = "waiting", waited = 61 }, ["mood.asleep"] = { mood = "waiting", waited = 301 }, ["mood.bulb"] = { mood = "thinking", act = "bulb" }, ["mood.spark"] = { mood = "thinking", act = "spark" },
   ["mood.hourglass"] = { mood = "background", act = "hourglass" }, ["mood.coffee"] = { mood = "background", act = "coffee" }, ["mood.nod"] = { mood = "done", took = 20 }, ["mood.beat"] = { mood = "done", took = 1900 },
   ["work.wall"] = { tool = "pen", plan = { 5, 7 }, turn = 60, next = { plan = { 7, 7 } } }, ["work.cups"] = { tool = "read", turn = 897 }, ["work.tired"] = { tool = "pen", turn = 700 },
-  ["work.band"] = { tool = "term", turn = 1300 }, ["work.crew"] = { tool = "pen", plan = { 2, 6 }, team = 1, turn = 60, next = { team = 3 } } }
+  ["work.band"] = { tool = "term", turn = 1300 }, ["work.crew"] = { tool = "pen", plan = { 2, 6 }, team = 1, turn = 60, next = { team = 3 } },
+  ["sleepy.wake"] = { mood = "sleeping", late = true, steps = { [1.5] = { mood = "working", tool = "pen", act = "wake" } } }, ["sleepy.start"] = { mood = "sleeping", act = "doze", late = true, steps = { [4] = { mood = "working", tool = "read" } } },
+  ["sleepy.back"] = { mood = "sleeping", late = true, steps = { [1.5] = { mood = "thinking", act = "wake" }, [2.6] = { mood = "done", took = 1 }, [7] = { mood = "sleeping" } } },
+  ["sleepy.work"] = { mood = "working", tool = "pen", act = "work", late = true }, ["sleepy.band"] = { mood = "working", tool = "pen", act = "work", late = true, steps = { [2] = { mood = "working", tool = "pen", turn = 1200 } } },
+  ["sleepy.hush"] = { mood = "working", tool = "pen", act = "work", late = true, steps = { [1.5] = { mood = "done", took = 90 } } }, ["sleepy.doze"] = { mood = "sleeping", act = "doze", late = true }, ["sleepy.sit"] = { mood = "sleeping", act = "sit", late = true }, ["sleepy.down"] = { mood = "sleeping", act = "down", late = true },
+  ["sleepy.sign"] = { mood = "waiting", waited = 301, steps = { [3] = { mood = "working", tool = "pen" } } }, ["sleepy.needed"] = { mood = "sleeping", late = true, steps = { [1.5] = { mood = "waiting", act = os.getenv("ACT") or "knock", waited = tonumber(os.getenv("WAITED")) } } },
+  ["sleepy.night"] = { mood = "sleeping", late = true, steps = { [2.5] = { mood = "working", tool = "pen", act = "wake" }, [15] = { mood = "done", took = 90 }, [19.5] = { mood = "sleeping" }, [28.5] = { mood = "working", tool = "read" }, [35] = { mood = "done", took = 20 }, [39.5] = { mood = "sleeping", act = "sit" }, [49.5] = { mood = "sleeping", act = "down" } } } }
 -- Without SECS, stories and hops are filmed until they end, everything else for 8 seconds.
 local base, name = os.getenv("SKIT"):match("^(%w+)%+(%w+)$")
 name = name or os.getenv("SKIT")
@@ -31,7 +37,9 @@ if os.getenv("BIRTHDAY") then SIM.json("POST", "/api/config", { birthday = os.ge
 SIM.run(2000)
 local tool, mood = name:match("^tool%.(%w+)$"), name:match("^mood%.(%w+)$")
 local work = WORK[name]
-if work then tool = work.tool and (os.getenv("TOOL") or work.tool); mood = work.mood end
+if work and work.late then SIM.date.hour = 23; SIM.run(3000) end      -- asleep
+local function set() tool = work.tool and (os.getenv("TOOL") or work.tool); mood = work.mood end
+if work then set() end
 local stay, part = name:match("^(%w+)%.(%w+)$"); if tool or mood or timed then part = nil end
 local touch = name == "pet" or name == "tilt"
 if hop then SIM.run((57 - time.getlocal().sec) * 1000 + 500); SIM.date.min = 29 end
@@ -54,6 +62,7 @@ f:write(table.concat(lead))
 while n < (secs or over or timed and 18 or (hop or not (tool or mood or touch)) and 12 or 8) * 20 do
   n = n + 1
   if work and work.next and n == 50 then for k, v in pairs(work.next) do work[k] = v end; work.turn = work.turn + 2.5; show() end
+  if work and work.steps and work.steps[(n - 1) / 20] then local s = work.steps; work = s[(n - 1) / 20]; work.steps = s; set(); show() end
   if name == "pet" and n == 20 then SIM.req("POST", "/api/show", { pet = true }) end
   if name == "tilt" then SIM.imu(nil, n > 20 and n <= 70 and -24 or n > 70 and n <= 110 and 24 or 0) end
   SIM.run(50); f:write(SIM.frame)

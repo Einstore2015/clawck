@@ -5,8 +5,8 @@ return function(K, props)
   local R, art, shape, C, TOP, HOME = K.R, K.art, K.shape, K.C, K.TOP, K.HOME
   local floor, sin, max, min = math.floor, math.sin, math.max, math.min
   local kit = K.kit
-  local lerp, sm, span, arc, blink, breathe = kit.lerp, kit.sm, kit.span, kit.arc, kit.blink_story, kit.breathe
-  local burst, above, zzz, sweat, mouth, bang = props.burst, props.above, props.zzz, props.sweat, props.mouth, props.bang
+  local lerp, sm, span, arc, blink, breathe, yawning = kit.lerp, kit.sm, kit.span, kit.arc, kit.blink_story, kit.breathe, kit.yawning
+  local burst, above, zzz, sweat, mouth, bang, gape = props.burst, props.above, props.zzz, props.sweat, props.mouth, props.bang, props.gape
   local WHITE, SOFT, GOLD, CYAN, MINT, STEEL, BLUE, SKIN, DEEP, WOOD, SOOT = C.WHITE, C.SOFT, C.GOLD, C.CYAN, C.MINT, C.STEEL, C.BLUE, C.SKIN, C.DEEP, C.WOOD, C.SOOT
   local stays = {}
 
@@ -162,34 +162,23 @@ return function(K, props)
       end } }
 
   ------------------------------------------------------------ stay: sleepy, until 23:00 finds him asleep
-  local CAP = 5.1
+  local OUT, CAP = 3.4, 3.4 + props.CAP                                  -- he reaches for the cap, it is on his head
   local SHEEP = shape("01111000 11111122 11111122 11111100 01111000 02002000")
-  local function dozy(t) return { x = HOME, duck = 16, sit = t * 0.3, sq = sin(t * 1.4) > 0 and 4 or 0, al = 14, ar = 14, eye = t % 4.3 > 4 and "blink" or "half", ly = 3, lean = sin(t * 0.8) * 5 } end
+  local function dozy(t) return kit.dozy(t, HOME) end
   local function capped(t, B, dy, f) K.nightcap(B.L, B.top + (dy or 0), f or sin(t * 1.4) > 0 and 2 or 0) end
-  local function gape(a, B, s)                                           -- a yawn that starts at s
-    local q = span(a, s, s + 0.7, s + 1.7, s + 2.2); if q > 0.05 then mouth(B, 8 + 18 * q, 4 + 16 * q) end
-    if a > s + 1.7 and a < s + 2.6 then R(B.R - 14, B.ey + 12 + (a - s - 1.7) * 16, 4, 6, CYAN) end
-  end
-  local function yawning(P, a, s)
-    local q = span(a, s, s + 0.7, s + 1.8, s + 2.3); P.sq, P.lean, P.al, P.ar = lerp(P.sq, -10, q), lerp(P.lean or 0, -8, q), lerp(P.al or 0, -4, q), lerp(P.ar or 0, -4, q)
-    if a > s and a < s + 2.2 then P.eye = "shut" end
-  end
-  stays[#stays + 1] = { name = "bedtime", low = 10, high = 24,
+  stays[#stays + 1] = { name = "bedtime", low = 10, high = 24, drowsy = true,      -- if there is work he takes his cap along, see sleepy.lua
     at = function(now) if now.hour == 22 and now.min >= 50 then local left = 59 * 60 + 48 - now.min * 60 - now.sec; return left > -2 and left end end,
     first = { name = "first", dur = 7.4,                                 -- out comes the nightcap
-      back = function(a) if a > 3.4 and a < 4.15 then K.nightcap(lerp(HOME - 44, HOME - 124, sm(a, 3.4, 3.85)), 106 - 14 * sm(a, 3.5, 3.9) + 16 * arc(a, 3.95, 4.3), 0) end end,      -- from behind him
+      back = function(a) props.cap_out(a - OUT) end,
       pose = function(a, t)
         local P = { x = HOME, eye = "half", sq = breathe(a * 0.7) }
-        if a < 3.4 then yawning(P, a, 0.8); if a < 0.4 then P.eye = "open" end
-        elseif a < 4.3 then P.al = 8 - 14 * sm(a, 3.5, 3.9) + 16 * arc(a, 3.95, 4.3); P.lx, P.ly = -7, 2      -- and up it goes
-        elseif a < CAP then P.al, P.ar, P.lx, P.ly, P.eye = -20, -6, -4, -8, "open"
-        elseif a < 6 then P.sq = 12 * arc(a, CAP, CAP + 0.35); P.eye, P.mouth = "happy", a > 5.4 and "smile" or nil
+        if a < OUT then yawning(P, a, 0.8); if a < 0.4 then P.eye = "open" end
+        elseif a < 6 then props.cap_on(P, a - OUT); if a >= CAP then P.eye, P.mouth = "happy", a > 5.4 and "smile" or nil end
         else local q = sm(a, 6.1, 6.6); P = dozy(t); P.duck, P.al, P.ar, P.up = 16 * q, 14 * q, 14 * q, 14 * arc(a, 6.05, 6.65); P.lean = P.lean * sm(a, 6.4, 7.4); if q < 1 then P.sit = nil end end
         return P
       end,
       front = function(a, B, P, t)
-        if a < 3.4 then gape(a, B, 0.9) elseif a < 4.15 then return
-        elseif a < CAP then local q = (a - 4.15) / (CAP - 4.15); K.nightcap(lerp(B.L - 80, B.L, q), lerp(100, B.top, q) - 170 * q * (1 - q), -4)
+        if a < OUT then gape(a, B, 0.9) elseif a < CAP then props.cap_up(a - OUT, B)
         else capped(t, B, 0, a < CAP + 0.3 and -4 or nil) end
       end },
     stay = { name = "stay", hops = true, pose = function(_, t) return dozy(t) end, front = function(_, B, _, t) capped(t, B) end },

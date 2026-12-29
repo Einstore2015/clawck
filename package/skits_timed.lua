@@ -117,7 +117,7 @@ return function(K, props)
 
   ------------------------------------------------------------ timed: good morning, from the pose the night left him in
   local OFF, HAND = 3.9, 4.75                                            -- the cap leaves his head, and lands in his hand
-  timed[#timed + 1] = { name = "wakeup", dur = 9.2, at = function(now) return now.hour == 7 and now.min == 0 and now.sec < 2 end,
+  timed[#timed + 1] = { name = "wakeup", dur = 9.2, at = function(now) return now.hour == 7 and now.min == 0 and now.sec < 2 and not now.up end,      -- up: work had him out of bed, see sleepy.lua
     back = function(a) if a >= HAND and a < 5.4 then local q = sm(a, 4.95, 5.35); K.nightcap(lerp(HOME - 124, HOME - 44, q), 100 - 8 * arc(a, HAND, 5) + 6 * q, 0) end end,
     pose = function(a, t)
       if a < 1.2 then return K.sleep.pose(t) end

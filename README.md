@@ -76,6 +76,7 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/gestures.lua` `gestures_weather.lua` `gestures_rough.lua` | Small random gestures, on top of the current pose: for any sky; for clear skies, rain and snow; for storm, wind and heat. Each lists the parts of the body it uses |
 | `package/moves.lua` | What else Clawd does between stories: resting poses, hops at the minute, one scene per kind of tool |
 | `package/progress.lua` | How the work is going: a brick per step of the plan, coffee mugs for the time, small Clawds for sub-agents, and how a wait or a turn ends |
+| `package/sleepy.lua` | Work at night: how Clawd is woken, works in its nightcap, and gets back to bed |
 | `package/claude.lua` | Turns hook events and `POST status` into session state |
 | `package/weather.lua` | Weather and moon phase from Open-Meteo |
 | `package/festivals.lua` | Festival weeks: their dates, decorations and hats |

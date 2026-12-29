@@ -103,6 +103,21 @@ These come on top of the thinking and tool scenes, all of them at once if need b
 | `work.band` | Has tied on a headband and is wide awake. | After 20 minutes |
 | `work.crew` | Small Clawds drop in, up to three, and carry bricks if there is a wall. They float along when Clawd surfs. | One for each sub-agent |
 
+## Events: work at night
+
+Work gets Clawd out of bed, and it takes a while to wake up. [How it goes round](animation.md#sleepy-work-at-night). To film one over another tool: `TOOL=web sim/films.sh sleepy.work:night`.
+
+| Name | What happens | When |
+| --- | --- | --- |
+| `sleepy.wake` | Opens one eye, shuts it, then jumps up. The nightcap comes down over its eyes, and it pushes it up again. | Work comes after it has slept for 5 minutes or more |
+| `sleepy.start` | Gives a start and looks round. | Work comes while it dozes, on its feet or sitting, or has only just gone to sleep; you answer after it fell asleep over the sign, then without a cap |
+| `sleepy.back` | Opens one eye, sees a tick, and sleeps on. | The work is over before it has got up |
+| `sleepy.work` | Works in its nightcap and nods off over it, then only yawns now and then, then is awake. The cap stays, until a headband takes its place after 20 minutes. | At work after any of these, or if work comes during bedtime |
+| `sleepy.hush` | Is about to cheer, remembers what time it is, puts a finger to its lips and yawns. | Done at night, however long it took |
+| `sleepy.doze` | Sleeps on its feet and leans further and further. Nearly falls over, looks round and whistles as if nothing had happened. | Night, for three minutes after the last work |
+| `sleepy.sit` | Has sat down and sleeps on. Now a bubble grows at its nose and pops, now it checks with one eye. | For seven minutes after that |
+| `sleepy.down` | Puts on the nightcap if it has lost it, yawns and lies down. | Ten minutes without work |
+
 ## Random: gestures
 
 Every minute or two while idle. A gesture goes on top of the current pose and outfit, and comes up only if it gets along with both; [how that works](animation.md#gestures-share-the-body).

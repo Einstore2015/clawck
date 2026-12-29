@@ -29,6 +29,13 @@ end
 function M.near(z) return 11 / (15 - min(z, 11.4)) end
 function M.blink(t) return t % 3.4 > 3.24 and "blink" or "open" end
 function M.blink_story(a) return a % 2.7 > 2.55 and "blink" or "open" end                                    -- in a story he blinks more often
+function M.yawning(P, a, s)                                                                                  -- a yawn that starts at s, for a pose; the mouth: props.gape
+  local q = M.span(a, s, s + 0.7, s + 1.8, s + 2.3); P.sq, P.lean, P.al, P.ar = lerp(P.sq or 0, -10, q), lerp(P.lean or 0, -8, q), lerp(P.al or 0, -4, q), lerp(P.ar or 0, -4, q)
+  if a > s and a < s + 2.2 then P.eye = "shut" end
+end
+function M.dozy(t, x)                                                                                        -- sits there half asleep, legs dangling, by the common time t
+  return { x = x, duck = 16, sit = t * 0.3, sq = sin(t * 1.4) > 0 and 4 or 0, al = 14, ar = 14, eye = t % 4.3 > 4 and "blink" or "half", ly = 3, lean = sin(t * 0.8) * 5 }
+end
 function M.breathe(a) return sin(a * 2.6) > 0.2 and 2 or 0 end
 
 ------------------------------------------------------------ props. B: where Clawd's parts ended up
@@ -57,6 +64,19 @@ function M.props(K)
   function P.zzz(a, B) for k = 0, 2 do local p = (a * 0.4 + k / 3) % 1; if p < 0.93 then art(ZED, B.L - 6 - p * 50, B.top - 6 - p * 40, p < 0.4 and 2 or 4, SOFT) end end end
   function P.sweat(B, a) local p = a * 1.6 % 1; R(B.R - 8, B.top + 4 + p * 16, 4, 8, CYAN) end
   function P.mouth(B, w, h) R(B.cx - w / 2, B.ey + 22, w, h, 0); if h > 6 then R(B.cx - w / 2 + 2, B.ey + 18 + h, w - 4, 4, PINK) end end
+  function P.gape(a, B, s)                                               -- a yawn that starts at s, see kit.yawning
+    local q = M.span(a, s, s + 0.7, s + 1.7, s + 2.2); if q > 0.05 then P.mouth(B, 8 + 18 * q, 4 + 16 * q) end
+    if a > s + 1.7 and a < s + 2.6 then R(B.R - 14, B.ey + 12 + (a - s - 1.7) * 16, 4, 6, CYAN) end
+  end
+  -- Out comes the nightcap, from behind him (cap_out, for back) and up onto his head (cap_up, for front), where it lands at CAP. cap_on: the pose.
+  P.CAP = 1.7
+  function P.cap_out(a) if a > 0 and a < 0.75 then K.nightcap(lerp(K.HOME - 44, K.HOME - 124, sm(a, 0, 0.45)), 106 - 14 * sm(a, 0.1, 0.5) + 16 * M.arc(a, 0.55, 0.9), 0) end end
+  function P.cap_up(a, B) if a >= 0.75 and a < P.CAP then local q = (a - 0.75) / (P.CAP - 0.75); K.nightcap(lerp(B.L - 80, B.L, q), lerp(100, B.top, q) - 170 * q * (1 - q), -4) end end
+  function P.cap_on(p, a)
+    if a < 0.9 then p.al = 8 - 14 * sm(a, 0.1, 0.5) + 16 * M.arc(a, 0.55, 0.9); p.lx, p.ly = -7, 2
+    elseif a < P.CAP then p.al, p.ar, p.lx, p.ly, p.eye = -20, -6, -4, -8, "open"
+    else p.sq = 12 * M.arc(a, P.CAP, P.CAP + 0.35) end
+  end
   function P.bang(x, y, c) R(x - 2, y - 18, 6, 12, c); R(x - 2, y - 4, 6, 4, c) end
   function P.bug(x, y, dir, a, run)
     x = floor(x)

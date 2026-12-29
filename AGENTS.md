@@ -17,6 +17,7 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 | Random gesture | `gestures.lua`; those of one kind of weather: `gestures_weather.lua` (clear, rain, snow) and `gestures_rough.lua` (storm, wind, heat) |
 | Resting pose, hop at the minute, tool scene | `moves.lua` |
 | Scene for how the work is going | `progress.lua` |
+| Being sleepy, when work gets him out of bed | `sleepy.lua` |
 | Festival | `festivals.lua` |
 | Weather scene, the body itself, what wins when several things happen | `flat.lua` |
 

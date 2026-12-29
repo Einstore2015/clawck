@@ -165,7 +165,7 @@ do -- both catalogs list every action, and every film the documents show exists
   local moves, names = SIM.acts("moves"), {}
   local _, timed = dofile("/sd/apps/clawd-cubic/skits.lua")(K)
   for _, l in ipairs({ acts, timed, moves.rest, moves.hops, SIM.acts("gestures") }) do for _, s in ipairs(l) do names[#names + 1] = s.name; for _, p in ipairs(s.parts or {}) do names[#names + 1] = s.name .. "." .. p.name end end end
-  for _, name in ipairs(SIM.acts("progress").names) do names[#names + 1] = name end
+  for _, file in ipairs({ "progress", "sleepy" }) do for _, name in ipairs(SIM.acts(file).names) do names[#names + 1] = name end end
   local shared = {}                                        -- two kinds of tool may share a scene: it is listed once, by either name
   for icon, scene in pairs(moves.work) do shared[scene] = shared[scene] or {}; table.insert(shared[scene], "tool." .. icon) end
   local F, was = dofile("/sd/apps/clawd-cubic/festivals.lua")   -- every festival comes round in a year

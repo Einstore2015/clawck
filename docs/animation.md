@@ -185,6 +185,31 @@ A long turn shows on Clawd too: drowsy after 10 minutes, a headband after 20. Th
 
 Before adding something here, ask what it tells you. If it is only nice to look at, it belongs in a story.
 
+### Sleepy: work at night
+
+What Clawd was doing before shows in what it does next. So far there is one such state, being sleepy, in `sleepy.lua`:
+
+```mermaid
+flowchart LR
+  S[Asleep] -->|work| W[Woken] --> K[At work in its nightcap] -->|done| H[Hush] --> D[Dozes on its feet] -->|3 minutes| T[Dozes sitting]
+  D & T -->|more work| K
+  T -->|7 minutes| L[Lies down] --> S
+  W -->|over already| S
+```
+
+| Woken by work | On its feet, in case there is more | Still nothing |
+| --- | --- | --- |
+| ![Woken by work](media/sleepy.wake.gif) | ![Dozing on its feet](media/sleepy.doze.gif) | ![Dozing while it sits](media/sleepy.sit.gif) |
+
+- **What you have to see is never held up.** When Claude needs you or something failed, Clawd comes to the front at once, in its cap. The text at the bottom is right from the first moment as well.
+- **It wears off.** Clawd nods off for the first minute, yawns for three more, and then is awake, so you can see what it is doing.
+- **The cap says why.** In a cap, it was got out of bed; without one and drowsy, the turn has been long. After 20 minutes the headband takes the place of the cap.
+- **The long way of waking up is rare.** It takes 5 minutes of sleep.
+- **It waits for you for ten minutes.** You may be reading the answer or thinking about what to ask next, so Clawd does not go to bed after every prompt. The longer it waits, the calmer it gets: on its feet it nearly falls over now and then, sitting down it hardly moves.
+- **One state, several ways in.** Work during bedtime skips the waking up. By day, an answer after it fell asleep over the sign makes it sleepy for a short while, without a cap.
+
+Before you add another state like this, ask three things. Did it go on long enough for you to know what Clawd was doing? Is it very different from what comes next? Does it change how Clawd looks for the next few minutes? Three times yes makes a state. If only the first two are true, a second or two of transition is enough. Otherwise just cut.
+
 ### Triggers and forms together
 
 | | Hold | Gesture | Story |
@@ -205,7 +230,7 @@ From the top, the first one that applies gets the body:
 | --- | --- | --- |
 | 1 | Waiting for you, done, error | The clock sinks and Clawd comes to the front |
 | 2 | Working, compacting, thinking, waiting for the background; done in under a minute; called off | The matching scene |
-| 3 | Night, nothing going on | Sleeps |
+| 3 | Night, nothing going on | Sleeps; after work it first dozes for ten minutes |
 | 4 | The director has a story | Plays it |
 | 5 | Any other time | Idles |
 
@@ -311,6 +336,7 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 | A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
 | A weather scene | Scene | `WX` in `flat.lua`, colours in `family` | `back` `pose` `front` `fall` |
 | A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
+| Something about being sleepy | Event, hold | `sleepy.lua` | `own` `pose` `front` `dur`; `on` to carry on from the pose before, `P.cap` to move the cap |
 | A stay | Clock, hold | `stays.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
 
 Each file explains its fields at the top; for all stories and stays that is `skits.lua`.
@@ -403,6 +429,7 @@ Stories and gestures also wait for the right moment:
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
 | `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |
 | `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
+| `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What Claude is doing, the sleep itself, bedtime |
 | `claude.lua`, the events | Turning what the computer reports into a state and a kind of tool | How anything is drawn |
 
 The director never draws, so it can be tested without rendering. Weeks of scheduling run in about a second.
@@ -437,6 +464,7 @@ Decided against:
   - `hat.lua`: on which days the Christmas hat is worn, and when it comes off
   - `festivals.lua`: the dates of the festivals up to 2051, the decorations making way, and the visitor in the sky
   - `status.lua`: session status, the wall, the cups and the crew, the scenes that take turns, how a turn ends, and that nothing touches the top edge
+  - `sleepy.lua`: work at night, from waking up to lying down again, that nothing holds up an alert, and no jump on the way
   - `hours.lua`: four hours left alone, under seven skies
   - `test.lua`: everything else
 - For a refactor that should not change the picture, film the actions with `sim/skits.lua` before and after, then compare the hashes of `film.rgb565`. The simulator gives the same output every time, so even a one-pixel difference shows up.

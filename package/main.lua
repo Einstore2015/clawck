@@ -64,7 +64,8 @@ local function draw()
     mood = s and (MOOD[s.state] or claude.fresh(s) and s.state) or "idle"
     env.work = claude.facts(s)
     if o.mood then local on = t - o.at; env.work = { plan = o.plan, team = o.team, turn = o.turn and o.turn + on, waited = (o.waited or 0) + on, took = o.took } end
-    if mood == "idle" and (now.hour >= 23 or now.hour < 7) then mood = "sleeping" end
+    env.late = now.hour >= 23 or now.hour < 7
+    if mood == "idle" and env.late then mood = "sleeping" end
     mood = o.mood or mood
     led(store.cfg.led and s and s.state == "waiting", t)
   end

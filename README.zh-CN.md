@@ -81,6 +81,7 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/gestures.lua` `gestures_weather.lua` `gestures_rough.lua` | 随机小动作，叠加在当时的姿势上，依次是：通用的，晴、雨、雪的，雷雨、大风、高温的；每个写明用到身体哪些部位 |
 | `package/moves.lua` | 故事之外的其他动作：平时的姿势、整分钟的跳跃、每类工具的场景 |
 | `package/progress.lua` | 工作进展：计划每步一块砖、按时间摞咖啡杯、分身对应的小 Clawd，以及等久了和结束时的场景 |
+| `package/sleepy.lua` | 夜里来活：被叫醒、戴着睡帽干活、再回去睡 |
 | `package/claude.lua` | 钩子事件和 `POST status` → 会话状态 |
 | `package/weather.lua` | Open-Meteo 天气和月相 |
 | `package/festivals.lua` | 节日周：日期、装饰和帽子 |

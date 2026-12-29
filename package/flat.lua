@@ -421,9 +421,10 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
       if c > 5 and c < 5.6 then local q = (c - 5) / 0.6; for k = 0, 4 do R(280 - q * 160 + k * 7, 16 + q * 60 - k * 2.4, k > 0 and 4 or 6, k > 0 and 2 or 4, WHITE) end end
     end,
     pose = function(t) return { x = HOME, eye = blink(t), lx = -6, ly = -4, sq = sin(t * 2) > 0.2 and 2 or 0 } end }
-  local function nightcap(x, y, f)                         -- x: his left side, y: the top of his head, f: how far the bobble hangs
+  local function nightcap(x, y, f, k)                      -- x: his left side, y: the top of his head, f: how far the bobble hangs, k: how large he is, see clawd()
     local c = feast.cap() or BLUE
-    R(x + 18, y - 6, 54, 8, WHITE); R(x + 22, y - 14, 46, 8, c); R(x + 30, y - 22, 38, 8, c); R(x + 44, y - 28, 34, 8, c); R(x + 70, y - 26 + f, 14, 10, c); R(x + 78, y - 20 + f, 10, 10, WHITE)
+    local function r(l, t, w, h, c) local a, b = ev(l * (k or 1)), ev(t * (k or 1)); R(x + a, y + b, ev((l + w) * (k or 1)) - a, ev((t + h) * (k or 1)) - b, c) end
+    r(18, -6, 54, 8, WHITE); r(22, -14, 46, 8, c); r(30, -22, 38, 8, c); r(44, -28, 34, 8, c); r(70, f - 26, 14, 10, c); r(78, f - 20, 10, 10, WHITE)
   end
   local function laptop(x, h, dy)                          -- from behind, h: how far the lid is up, 40 is open
     local y = TOP + (dy or 0)
@@ -512,6 +513,9 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local moves = dofile(dir .. "/moves.lua")({ kit = kit, R = R, art = art, shape = shape, layer = layer, laptop = laptop, TOP = TOP, HOME = HOME, time = function() return clock end, strike = function() return strike(clock) end, colon = function() return clock % 1 < 0.55 end, starry = function() return sky == "night" end,
     C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, AMBER = AMBER, VIOLET = VIOLET, WOOD = WOOD, SKIN = SKIN, DEEP = DEEP, SOOT = SOOT } })
 
+  local sleepy = dofile(dir .. "/sleepy.lua")({ kit = kit, R = R, art = art, shape = shape, sleep = SLEEP, nightcap = nightcap, MARK = MARK, TOP = TOP, HOME = HOME,
+    C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, CYAN = CYAN, MINT = MINT, PINK = PINK, VIOLET = VIOLET, SKIN = SKIN, DEEP = DEEP, LITE = LITE } })
+
   ------------------------------------------------------------ what Claude is up to
   local ACT = {
     thinking = { pose = function(t) return { x = 214, eye = blink(t), lx = 4, ly = -4, ar = -10 + sin(t * 2) * 3, rx2 = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 } end,
@@ -533,6 +537,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local progress = dofile(dir .. "/progress.lua")({ kit = kit, R = R, art = art, shape = shape, clawd = clawd, laptop = laptop, MARK = MARK, TOP = TOP, BOT = BOT, HOME = HOME,
     C = { WHITE = WHITE, SOFT = SOFT, GOLD = GOLD, AMBER = AMBER, CYAN = CYAN, MINT = MINT, RED = RED, WINE = WINE, STEEL = STEEL, SLATE = SLATE, BLUE = BLUE, PINK = PINK, SKIN = SKIN, DEEP = DEEP, LITE = LITE, WOOD = WOOD, SOOT = SOOT } })
   for name, a in pairs(progress.acts) do if a.alert then EV[name] = a else ACT[name] = a end end
+  for name, a in pairs(sleepy.acts) do ACT[name] = a end
 
   ------------------------------------------------------------ the line under the clock
   local TINT = { idle = SOFT, thinking = VIOLET, working = CYAN, compact = AMBER, background = VIOLET, waiting = GOLD, done = MINT, error = RED, cancelled = SOFT }
@@ -583,7 +588,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   end
   function H.doing()
     local bricks, cups, crew = progress.doing()
-    return { act = S.now, bricks = bricks, cups = cups, crew = crew, rest = S.rest and S.rest.name or "stand", gesture = little.playing(), part = director.part(), hop = S.hop and S.hop.name or nil, tool = S.job }
+    local tired, cap = sleepy.doing()
+    return { act = S.now, sleepy = tired, cap = cap, bricks = bricks, cups = cups, crew = crew, rest = S.rest and S.rest.name or "stand", gesture = little.playing(), part = director.part(), hop = S.hop and S.hop.name or nil, tool = S.job }
   end
   -- Tools come and go in a blink, so he keeps at one for a few seconds before he changes.
   local STAY = 4
@@ -648,22 +654,24 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     light(({ partly = "clear", drizzle = "rain", fog = "cloudy" })[f] or f, night)
 
     local work, busy = env.work or {}, claude.BUSY[mood] or false
-    local act = progress.act(mood, work, claude.grade, env.act, feast.hatted())
-    local s, alert = claude.top(), EV[act]
+    local bed = director.act(); bed = bed and bed.drowsy and director.part() ~= "first"
+    local act = sleepy.tick(t, { mood = mood, act = progress.act(mood, work, claude.grade, env.act, feast.hatted() or sleepy.hatted()), busy = busy, turn = work.turn, aside = work.aside, late = env.late, bed = bed, ask = env.act })
+    local s, alert, nap, cap = claude.top(), EV[act], sleepy.scene(), sleepy.capped()
+    now.up = sleepy.up()
     S.now = act
     local W = WX[wx] or WX.cloudy
     clock, sky = t, wx
     if wx == "night" then wax(env.moon) end
     if S.rest and not S.rest.skies[wx] then S.rest = nil end
     local tool = job(t, mood, s, env.tool)
-    local M = alert or tool and (moves.work[tool] or ACT.working) or ACT[act] or mood == "sleeping" and SLEEP or W
+    local M = alert or nap or tool and (moves.work[tool] or ACT.working) or ACT[act] or mood == "sleeping" and SLEEP or W
     local free = M == W and abs(tilt) <= 1.2 and (not (S.petted and t < S.petted) or director.staying())      -- a pat is no reason to get up from lunch
     director.call(t, free and not S.hop and not S.gest and S.slide == 0, now)
     local skit, began = director.tick(t, free, wx, now.sec, not S.hop and not S.gest and (wx ~= "lost" or t % LOOP < 1))
     if skit then M = skit; if began ~= S.cue then S.cue = began; S.act = nil end end
     -- new act: hop over from wherever he was
     if M ~= S.act then
-      S.on = skit or M == SLEEP and S.act and S.act.asleep and t - S.t0 >= S.act.asleep      -- he carries on from where he is
+      S.on = skit or M.on or M == SLEEP and S.act and S.act.asleep and t - S.t0 >= S.act.asleep      -- he carries on from where he is
       S.act = M; S.t0 = t; S.from = { S.last.x, S.last.y, S.last.u or 8, S.last.rest }; if mood == "done" and alert then for i = 1, 40 do bits[i] = { 130, 110, random(-110, 110), random(-190, -60), ({ GOLD, CYAN, MINT, PINK, WHITE })[random(1, 5)] } end end
     end
     S.sink = clamp(S.sink + (alert and 1 or -1) * dt * 2.6, 0, 1)
@@ -691,7 +699,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
 
     local T = (skit or M.own) and a or t      -- stories run on their own clock
     local P = M.pose(T, t)
-    if busy then progress.pose(P, t, work) end
+    if busy and not nap then progress.pose(P, t, work); sleepy.pose(P, t, work, M) end
     -- he hops as the minute turns under him
     if turning and not alert and (M.hops or not skit and not M.still and not P.duck) then
       local m = S.encore; S.encore = nil
@@ -707,7 +715,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     end
     local g, c
     if M == W then g, c = gesture(P, t, wx, a, now.sec, W) else little.tick(t, false); S.gest = nil end
-    if feast.hatted() and not skit and (P.up or 0) > 20 then P.up = 20 + (P.up - 20) * 0.35 end      -- lower, or the hat would leave the screen
+    if (feast.hatted() or cap) and not skit and (P.up or 0) > 20 then P.up = 20 + (P.up - 20) * 0.35 end      -- lower, or the hat would leave the screen
     P.y = (alert and 194 or TOP) + (P.y or 0) - (P.up or 0)
     P.u = P.u or alert and 10 or 8                          -- an action may bring him closer: u for his size, z for the layer
     if S.petted and t < S.petted then P.eye = "happy"; if (P.duck or 0) > 10 then P.duck = 8 end; P.y = P.y - 16 * abs(sin(t * 9)) end
@@ -734,19 +742,19 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     S.last.x, S.last.y, S.last.u, S.last.rest = P.x, P.y, P.u, rest
     deep(0, 4)
     layer(4)
-    if skit and M.back then M.back(a, t) end
+    if (skit or M.own) and M.back then M.back(a, t) end
     if P.z then layer(P.z) end
     local B = clawd(P)
-    B.hat = feast.hatted() and (not skit or director.act().hat) and M ~= SLEEP and not M.bare and not (M == W and W.room)      -- stories need his head, and so does an umbrella
-    if B.hat then feast.hat(B, T, rest and P.rot == 2) end
-    if busy then progress.band(B, t, work) end
+    B.hat = (feast.hatted() or cap) and (not skit or director.act().hat) and M ~= SLEEP and not M.bare and not (M == W and W.room)      -- stories need his head, and so does an umbrella
+    if B.hat and cap then sleepy.cap(t, B, P) elseif B.hat then feast.hat(B, T, rest and P.rot == 2) end
+    if busy and not cap then progress.band(B, t, work) end
     local mark = mood == "waiting" and s and s.state == "waiting" and s.ask and "ask" or mood
     if M.front and (S.on or a > 0.35) then M.front(T, B, P, t, mark) end
     if thing and (S.on or a > 0.35) then deep(4, 99); layer(4) end
     if not skit then
       local sea = M == moves.work.web and M.sea
       progress.crew(t, busy and work.team or 0, work.plan, sea and function(t, x) return sea(t, x, B.cx) end)
-      layer(0); progress.side(t, dt, work, busy, act); layer(4)
+      layer(0); progress.side(t, dt, work, busy, act == "hush" and "nod" or act); layer(4); if busy or M == W then sleepy.front(t, B, work, M) end
     end
     if rest and rest.front then layer(4); rest.front(t - S.sat, B, P) end
     if g and g.front then layer(4); g.front(c, B, P, S.how) end
