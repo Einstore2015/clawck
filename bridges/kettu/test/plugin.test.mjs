@@ -158,17 +158,6 @@ test('a turn called off or failed is over, whatever still runs, and so is one wi
   assert.deepEqual(plugin.requests.map(r => r.body.ended), ['done'])
 })
 
-test('a long wait for sub-agents is repeated before the device gives up on it, and not once it is over', async () => {
-  const sessions = [crew]
-  const plugin = load({ sessions })
-  await plugin.advance(0)
-  await plugin.advance(1200000)
-  assert.deepEqual(plugin.requests.map(r => r.body.doing), Array(3).fill('waiting_background'))
-  await plugin.emit('session.turnEnded', end)
-  await plugin.advance(1200000)
-  assert.deepEqual(plugin.requests.slice(3).map(r => r.body.ended), ['done'])
-})
-
 test('archive cancels the trailing update and sends gone', async () => {
   const plugin = load()
   await activity(plugin, 'read')
@@ -176,6 +165,8 @@ test('archive cancels the trailing update and sends gone', async () => {
   await plugin.emit('session.archived', { session })
   await plugin.advance(1500)
   assert.deepEqual(plugin.requests.map(r => r.body.gone), [undefined, true])
+  await change(plugin, 'enabled', false) // nothing left to close
+  assert.equal(plugin.requests.length, 2)
 })
 
 test('Search test posts a synthetic status with the device timeout', async () => {
@@ -280,4 +271,357 @@ test('a device that does not answer is asked to close only once', async () => {
   offline = true
   await change(plugin, 'enabled', false)
   assert.equal(plugin.requests.length, 4)
+})
+
+/** What package/claude.lua keeps of a session: old counters are dropped, a turn is celebrated as it becomes done, done
+ * falls back to idle after 90 s, and a busy session nobody speaks of after 20 minutes. link: 'up', 'down' (nothing gets
+ * there) or 'mute' (it gets there, the answer does not come back). */
+function cube(...sessions) {
+  const seen = new Map()
+  const device = { link: 'up', cheers: 0, log: [], lists: 0, reboot: () => seen.clear() }
+  const plugin = load({
+    now: 1000000,
+    sessionsList: () => { device.lists++; return structuredClone(sessions.filter(s => !s.archived)) },
+    fetch: ({ body: b }) => {
+      const at = plugin.clock.now
+      device.log.push({ at, what: b.gone ? 'gone' : b.ended ?? b.doing ?? 'idle', s: b.s })
+      if (device.link === 'down') throw new Error('offline')
+      const s = device.state(b.s, true)
+      if (!(s && b.n < s.n && b.n > s.n - 60000)) {
+        if (b.gone) seen.delete(b.s)
+        else {
+          const resting = ['done', 'cancelled', 'error'].includes(s?.state)
+          const state = b.ended ?? b.doing ?? (resting ? s.state : 'idle')
+          if (state === 'done' && s?.state !== 'done') device.cheers++
+          seen.set(b.s, { state, n: b.n, seen: at, since: s?.state === state ? s.since : at })
+        }
+      }
+      if (device.link === 'mute') throw new Error('timeout')
+      return { status: 200 }
+    },
+  })
+  device.state = (s = hash, whole = false) => {
+    const now = plugin.clock.now, e = seen.get(s)
+    if (!e) return undefined
+    if (['done', 'cancelled'].includes(e.state) ? now - e.since > 90000 : e.state !== 'error' && now - e.seen > 1200000) e.state = 'idle'
+    return whole ? e : e.state
+  }
+  device.whats = (from = 0) => device.log.slice(from).map(r => r.what)
+  const set = (patch, i = 0) => Object.assign(sessions[i], patch)
+  return { plugin, device, sessions, set,
+    act: (doing, i = 0) => plugin.emit('session.activityChanged', { session: set({ doing }, i) }),
+    end: (outcome = 'end_turn', i = 0) => plugin.emit('session.turnEnded', { session: set({ doing: null }, i), outcome, durationMs: 60000 }) }
+}
+const MINUTE = 60000, HOUR = 60 * MINUTE
+
+test('an end that was lost is sent again, once', async () => {
+  const { plugin, device, act, end } = cube({ ...session })
+  await act('execute')
+  device.link = 'down'
+  await end()
+  assert.equal(device.state(), 'execute')
+  device.link = 'up'
+  await plugin.advance(3000)
+  assert.equal(device.state(), 'done')
+  await plugin.advance(HOUR)
+  assert.deepEqual(device.whats(), ['execute', 'done', 'done'])
+  assert.equal(device.cheers, 1)
+})
+
+test('an end whose answers get lost is celebrated once, though it is repeated and an idle follows', async () => {
+  for (const outcome of ['end_turn', 'cancelled']) {
+    const { plugin, device, act, end } = cube({ ...session })
+    await act('execute')
+    device.link = 'mute'
+    await end(outcome)
+    const word = outcome === 'cancelled' ? 'cancelled' : 'done'
+    await plugin.advance(HOUR)
+    const ends = device.log.filter(r => r.what === word), idles = device.log.filter(r => r.what === 'idle')
+    assert.ok(ends.length > 3 && idles.length > 3)
+    assert.ok(ends.at(-1).at - ends[0].at < 80000)
+    assert.ok(idles[0].at >= ends[0].at + 80000 && idles.at(-1).at <= ends[0].at + 20 * MINUTE)
+    assert.equal(device.cheers, word === 'done' ? 1 : 0)
+    assert.equal(device.state(), 'idle')
+    assert.equal(plugin.pendingTimers(), 0)
+  }
+})
+
+test('an end that did not get through for minutes becomes an idle: no longer at work, and no late cheer', async () => {
+  for (const outcome of ['end_turn', 'cancelled']) {
+    const { plugin, device, set, act, end } = cube({ ...session })
+    await act('execute')
+    device.link = 'down'
+    set({ state: 'awaiting_permission', plan: { done: 1, total: 2 }, background: { commands: 1, subagents: 1 } }) // none of it is told
+    set({ lastTurn: { outcome: 'cancelled' } })
+    await end(outcome)
+    await plugin.advance(3 * MINUTE)
+    assert.equal(device.state(), 'execute')
+    device.link = 'up'
+    await plugin.advance(MINUTE)
+    assert.equal(device.state(), 'idle')
+    assert.equal(device.cheers, 0)
+    assert.deepEqual(Object.keys(plugin.requests.at(-1).body).sort(), ['n', 'p', 's'])
+    const sent = device.log.length
+    await plugin.advance(HOUR)
+    assert.deepEqual([device.log.length, plugin.pendingTimers()], [sent, 0])
+  }
+})
+
+test('an end whose timer runs late, as after the computer slept, becomes an idle', async () => {
+  const { plugin, device, act, end } = cube({ ...session })
+  await act('execute')
+  device.link = 'down'
+  await end()
+  device.link = 'up'
+  plugin.clock.now += 10 * MINUTE
+  await plugin.advance(1000)
+  assert.deepEqual(device.whats(), ['execute', 'done', 'idle'])
+  assert.deepEqual([device.state(), device.cheers, plugin.pendingTimers()], ['idle', 0, 0])
+})
+
+test('an end that got through is not followed by an idle', async () => {
+  for (const outcome of ['end_turn', 'cancelled', 'error']) {
+    const { plugin, device, act, end } = cube({ ...session })
+    await act('execute')
+    await end(outcome)
+    await act(null)
+    await plugin.advance(HOUR)
+    assert.equal(device.log.length, 2)
+  }
+})
+
+test('the idle in place of an end is void once there is something newer, or nothing to tell', async () => {
+  const then = {
+    'a new turn': c => c.act('thinking'),
+    archived: c => c.plugin.emit('session.archived', { session: c.set({ archived: true }) }),
+    enabled: c => change(c.plugin, 'enabled', false),
+    deviceUrl: c => change(c.plugin, 'deviceUrl', 'http://192.168.1.77'),
+    labelMode: c => change(c.plugin, 'labelMode', 'title'),
+  }
+  for (const [what, happen] of Object.entries(then)) for (const wait of [10000, 100000]) {
+    const c = cube({ ...session, title: 'Title' }), { plugin, device } = c
+    await c.act('execute')
+    device.link = 'down'
+    await c.end()
+    await plugin.advance(wait)
+    assert.equal(device.whats().includes('idle'), wait > 80000, what)
+    const sent = device.log.length
+    await happen(c)
+    device.link = 'up'
+    await plugin.advance(HOUR)
+    assert.ok(!device.whats(sent).some(w => w === 'idle' || w === 'done'), what)
+    if (what === 'a new turn') assert.equal(device.state(), 'thinking')
+    else assert.equal(plugin.pendingTimers(), 0, what)
+  }
+})
+
+test('an idle in place of an end that fails only after a new turn began is not tried again', async () => {
+  let fail, hold = false
+  const plugin = load({ fetch: ({ body }) => {
+    if (body.doing) return { status: 200 }
+    if (!hold) throw new Error('offline')
+    return new Promise((_, reject) => { fail = reject })
+  } })
+  await activity(plugin, 'read')
+  await plugin.emit('session.turnEnded', end)
+  await plugin.advance(79000)
+  hold = true
+  await plugin.advance(1000)
+  assert.deepEqual(Object.keys(plugin.requests.at(-1).body).sort(), ['n', 'p', 's'])
+  await activity(plugin, 'edit')
+  const sent = plugin.requests.length
+  fail(new Error('timeout'))
+  await plugin.advance(HOUR)
+  assert.ok(plugin.requests.slice(sent).every(r => r.body.doing))
+})
+
+test('an error, a plain idle and a closed session are tried for longer, but not forever', async () => {
+  for (const what of ['error', 'idle', 'gone']) {
+    const { plugin, device, set, act, end } = cube({ ...session })
+    await act('execute')
+    device.link = 'down'
+    if (what === 'error') await end('error')
+    else if (what === 'idle') await act(null)
+    else await plugin.emit('session.archived', { session: set({ archived: true }) })
+    await plugin.advance(5 * MINUTE)
+    device.link = 'up'
+    await plugin.advance(5 * MINUTE)
+    assert.equal(device.state(), what === 'gone' ? undefined : what)
+    assert.equal(plugin.pendingTimers(), 0)
+  }
+  const { plugin, device, set, act } = cube({ ...session })
+  await act('execute')
+  device.link = 'down'
+  await plugin.emit('session.archived', { session: set({ archived: true }) })
+  // what a session still says while it is being closed does not bring it back
+  await act(null)
+  await plugin.advance(24 * HOUR)
+  assert.deepEqual([...new Set(device.whats(1))], ['gone'])
+  assert.ok(device.log.length <= 12)
+  assert.equal(plugin.pendingTimers(), 0)
+})
+
+test('a lost request for approval or a question is sent again within seconds', async () => {
+  for (const doing of ['approval', 'question']) {
+    const { plugin, device, act } = cube({ ...session })
+    await act('execute')
+    await plugin.advance(5000)
+    device.link = 'down'
+    await act(doing)
+    await plugin.advance(1000)
+    device.link = 'up'
+    await plugin.advance(2000)
+    assert.equal(device.state(), doing)
+  }
+})
+
+test('a long silent command and a long wait for sub-agents stay alive, and all is quiet once they end', async () => {
+  for (const busy of [{ ...session, doing: 'execute' }, { ...session, doing: null, background: { subagents: 2 } }]) {
+    const { plugin, device, set, end } = cube(busy)
+    await plugin.advance(0)
+    const state = device.state()
+    for (let i = 0; i < 90; i++) {
+      await plugin.advance(MINUTE)
+      assert.equal(device.state(), state)
+    }
+    const gaps = device.log.slice(1).map((r, i) => r.at - device.log[i].at)
+    assert.ok(Math.min(...gaps) >= 30000 && Math.max(...gaps) <= 60000)
+    set({ background: null })
+    await end()
+    assert.equal(plugin.pendingTimers(), 0)
+    const { lists } = device, sent = device.log.length
+    await plugin.advance(HOUR)
+    assert.deepEqual([device.lists, device.log.length], [lists, sent])
+  }
+})
+
+test('the clock is not read for nothing: no active session, no timer', async () => {
+  const { plugin, device } = cube({ ...idle }, { ...session, id: 'sub', origin: 'subagent' })
+  await plugin.advance(HOUR)
+  assert.deepEqual([device.lists, device.log.length, plugin.pendingTimers()], [1, 0, 0])
+})
+
+test('a device that restarts gets the active sessions back, and only those', async () => {
+  const all = [session, { ...session, id: 'b', doing: 'approval' }, { ...session, id: 'c' }, { ...session, id: 'sub', origin: 'subagent' }]
+  const { plugin, device, end } = cube(...all.map(s => ({ ...s })))
+  await plugin.advance(0)
+  await end('end_turn', 2)
+  await plugin.advance(5000)
+  const sent = device.log.length
+  device.reboot()
+  await plugin.advance(MINUTE)
+  assert.equal(device.state(), 'read')
+  assert.deepEqual([...new Set(device.whats(sent))].sort(), ['approval', 'read'])
+  assert.equal(new Set(device.log.slice(sent).map(r => r.s)).size, 2)
+})
+
+test('the session that changed last is told last, so the device goes on showing it', async () => {
+  const { plugin, device } = cube({ ...session, doing: 'edit' }, { ...session, id: 'b', doing: 'execute' })
+  await plugin.advance(0)
+  assert.deepEqual(device.whats(), ['execute', 'edit'])
+})
+
+test('a new state makes the old retry void', async () => {
+  const { plugin, device, act, end } = cube({ ...session })
+  await act('execute')
+  device.link = 'down'
+  await end()
+  device.link = 'up'
+  await plugin.advance(1000)
+  await act('thinking')
+  await plugin.advance(10 * MINUTE)
+  assert.equal(device.whats().filter(w => w === 'done').length, 1)
+  assert.equal(device.state(), 'thinking')
+})
+
+test('an end that fails only after a new turn began is not tried again', async () => {
+  let fail
+  const plugin = load({ fetch: ({ body }) => body.ended ? new Promise((_, reject) => { fail = reject }) : { status: 200 } })
+  await activity(plugin, 'read')
+  const ending = plugin.emit('session.turnEnded', end)
+  await plugin.advance(1000)
+  await activity(plugin, 'edit')
+  fail(new Error('timeout'))
+  await ending
+  await plugin.advance(HOUR)
+  assert.deepEqual(plugin.requests.map(r => r.body.doing ?? r.body.ended), ['read', 'done', 'edit'])
+})
+
+test('the empty turn and the idle that follow an end leave its retry alone', async () => {
+  const { plugin, device, act, end } = cube({ ...session })
+  await act('execute')
+  device.link = 'down'
+  await end()
+  await end()
+  await act(null)
+  device.link = 'up'
+  await plugin.advance(10 * MINUTE)
+  assert.deepEqual(device.whats(), ['execute', 'done', 'done'])
+})
+
+test('a device that is away is asked less and less, and gets everything once it is back', async () => {
+  const { plugin, device, act } = cube({ ...session }, { ...session, id: 'b', doing: 'execute' })
+  await plugin.advance(0)
+  device.link = 'down'
+  const sent = device.log.length, logged = plugin.logs.length
+  for (let i = 0; i < 4 * 60; i++) { // busy all the time, with something new to say every second or so
+    await act(i % 2 ? 'read' : 'edit')
+    await plugin.advance(1500)
+    await act('thinking')
+    await plugin.advance(MINUTE - 1500)
+  }
+  const tries = device.log.slice(sent)
+  assert.ok(tries.length < 4 * 60, `${tries.length} requests in 4 hours`)
+  const late = tries.filter(r => r.at > tries[0].at + HOUR)
+  assert.ok(late.slice(1).every((r, i) => r.at - late[i].at >= 100000))
+  assert.ok(plugin.logs.length - logged <= 2)
+  assert.ok(plugin.pendingTimers() <= 2)
+
+  await act('approval') // tells at once and often again, however long the device was away
+  await plugin.advance(5000)
+  device.link = 'up'
+  await plugin.advance(10000)
+  assert.equal(device.state(), 'approval')
+  assert.equal(new Set(device.log.slice(-2).map(r => r.s)).size, 2)
+})
+
+test('turning sync off, a new address or a new label drops every timer and retry', async () => {
+  const other = 'http://192.168.1.77'
+  for (const [key, value] of [['enabled', false], ['deviceUrl', other], ['labelMode', 'title']]) {
+    const { plugin, device, act, end } = cube({ ...session, title: 'Title' }, { ...session, id: 'b', title: 'Title' })
+    await plugin.advance(0)
+    device.link = 'down'
+    await end()
+    await act('approval', 1)
+    await change(plugin, key, value)
+    const sent = plugin.requests.length
+    device.link = 'up'
+    await plugin.advance(10 * MINUTE)
+    const later = plugin.requests.slice(sent)
+    if (key === 'enabled') {
+      assert.equal(later.length, 0)
+      assert.equal(plugin.pendingTimers(), 0)
+    } else {
+      assert.ok(later.length > 0)
+      assert.ok(later.every(r => r.body.doing === 'approval'))
+      if (key === 'deviceUrl') assert.ok(later.every(r => r.url.startsWith(other)))
+      else assert.ok(later.every(r => r.body.p === 'Title'))
+    }
+  }
+})
+
+test('a sync that is under way stops when sync is turned off', async () => {
+  const answers = []
+  const plugin = load({
+    sessions: ['a', 'b', 'c'].map(id => ({ ...session, id })),
+    fetch: ({ body }) => body.gone ? { status: 200 } : new Promise(resolve => { answers.push(() => resolve({ status: 200 })) }),
+  })
+  await plugin.advance(0)
+  const off = change(plugin, 'enabled', false)
+  await plugin.advance(0)
+  answers.forEach(answer => answer())
+  await off
+  await plugin.advance(HOUR)
+  assert.deepEqual(plugin.requests.map(r => Boolean(r.body.gone)), [false, true])
+  assert.equal(plugin.pendingTimers(), 0)
 })

@@ -97,6 +97,7 @@ All paths start with `/clawd-cubic/api`. There is no authentication, so use it o
 - `p`: the name to show; past 96 bytes it is cut and ends in `…`
 - `secs`: how long the turn has run, the wait for its sub-agents included; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
 - As a turn ends, once: `{"s":"id","ended":"done","secs":412}`, or `cancelled` or `error`. When the session closes: `{"s":"id","gone":true}`
+- If no answer came, send it again with a new `n`. Repeat `done` or `cancelled` only within 90 seconds of the first try: after that the session is idle again, and the repeat counts as a new end. The device forgets its sessions when it restarts, so send active ones again from time to time
 
 - Preview a scene: `POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
 - Play a story: `POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`. `skit` also takes the name of a resting pose or a gesture, if it fits the weather, or of a hop. Gestures wait a few seconds until Clawd has settled, hops wait for the next minute.

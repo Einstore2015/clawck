@@ -102,6 +102,7 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 - `p`：显示的名字，超过 96 字节会截断并以 `…` 结尾
 - `secs`：这一轮已经多少秒，等子代理的时间也算；`plan`：完成的步数和总步数；`team`：正在跑的分身数；`n`：只增不减的计数，用来丢掉迟到的消息
 - 一轮结束时发一次 `{"s":"id","ended":"done","secs":412}`，也可以是 `cancelled` 或 `error`。会话关闭时发 `{"s":"id","gone":true}`
+- 没收到应答就换一个新的 `n` 再发。`done` 和 `cancelled` 只能在第一次发送后的 90 秒内重发：再晚会话已经回到空闲，会被当成又结束了一次。设备重启后会忘记所有会话，所以活跃会话要隔一阵重发一遍
 
 - 预览某个场景：`POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
 - 指定小剧场：`POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`。`skit` 也可以填姿势或小动作的名字（要适合当时的天气），或跳跃的名字。小动作要等 Clawd 站定几秒才开始，跳跃等到下一个整分钟
