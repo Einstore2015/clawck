@@ -74,7 +74,10 @@ tools/tour.sh          # 在设备上轮播主要状态和天气
 | `package/hires.lua` | 320x240 索引色画布 |
 | `package/palette.lua` | 按名字取用的颜色，以及各种天气下数字的配色 |
 | `package/shapes.lua` | 用文字写成的图案：怎么画、数字的字形，以及等待、完成、出错的标志 |
-| `package/flat.lua` | 全部画面：时钟、Clawd 和天气。黑底分层像素，纯 2D，倾斜时各层错开 |
+| `package/body.lua` | Clawd 的身体：按姿势画出来，并告诉别人各部位画到了哪里 |
+| `package/clock.lua` | 时钟的数字：位置、翻动、下沉和积雪 |
+| `package/weather_scenes.lua` | 每种天气一个场景：天空、Clawd 的装扮和他自己会做的事 |
+| `package/flat.lua` | 拼出每一帧：谁优先、按什么顺序画。黑底分层像素，纯 2D，倾斜时各层错开 |
 | `package/kit.lua` | 各种动作共用的节奏函数和道具 |
 | `package/skits.lua` | 汇总待机小剧场，并说明各个字段。加一段只需在下面某个文件的表里加一项；`weight`（权重）和 `rest`（恢复秒数）可选 |
 | `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | 天气专属、通用、定时的故事 |

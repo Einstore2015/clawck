@@ -69,7 +69,10 @@ You need gcc, curl, ffmpeg and python3. `sim/` runs the same code on Lua 5.5, co
 | `package/hires.lua` | The 320x240 indexed-color canvas |
 | `package/palette.lua` | The colours by name, and what the digits look like under each sky |
 | `package/shapes.lua` | Pictures written as text: how they are drawn, the digits, and the signs for waiting, done and failed |
-| `package/flat.lua` | Draws everything: the clock, Clawd and the weather. Layered pixels on black, pure 2D; the layers shift as the device tilts |
+| `package/body.lua` | Clawd's body: draws a pose, and tells where the parts ended up |
+| `package/clock.lua` | The digits: where they stand, how they turn over, sink and carry snow |
+| `package/weather_scenes.lua` | One scene for each kind of weather: the sky, Clawd's outfit and what he does by himself |
+| `package/flat.lua` | Puts every frame together: what wins, and what is drawn in which order. Layered pixels on black, pure 2D; the layers shift as the device tilts |
 | `package/kit.lua` | Timing functions and props shared by the actions |
 | `package/skits.lua` | Puts the idle stories together and explains their fields. Add one by adding a table entry to one of the files below; `weight` and `rest` (recovery time in seconds) are optional |
 | `package/skits_weather.lua` `skits_wet.lua` `skits_rough.lua` `skits_any.lua` `skits_timed.lua` | Stories for one sky, for every sky, and started by the clock |

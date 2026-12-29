@@ -1,6 +1,6 @@
 -- Small things Clawd does every minute or two, on top of whatever pose he is in: outfit and pose stay as they are.
 -- { name, dur, uses = { part, ... }, skies, poses, weight, rest, pose = f(P, a, v), front = f(a, B, P, v), dip = f(a), dots = f(a) }
---   uses: the parts of him it needs. It is not drawn while his outfit (`busy` in flat.lua) or his resting pose
+--   uses: the parts of him it needs. It is not drawn while his outfit (`busy` in weather_scenes.lua) or his resting pose
 --     (`busy` in moves.lua) needs one of them too. face: his eyes, in plain sight; mouth; head: the space on top of it;
 --     left, right: that arm, arm: either of them; body: its height; feet: standing on them; front: not his back to you
 --     none at all, {}: it goes with everything, so its pose has to look at P for how he lies (rot, duck, sit, squat, turn)

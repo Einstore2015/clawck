@@ -145,7 +145,7 @@ A gesture plays on top of an outfit and a pose, and both may need the same part 
 For example, scratching needs `head`, `arm` and `body`. In sunglasses only the left hand is free, so it uses that one; under an umbrella it doesn't come up at all.
 A light gesture needs few parts or none, like humming or a look at the clock, so there is something for every outfit and pose. With `uses = {}` it has to look at the pose itself: `P.rot` is on its back, `P.turn` back to you, `P.squat` crouching, `P.duck` without `P.sit` or `P.squat` on its belly.
 A gesture made for one pose says `poses = { flop = true }`. It knows how Clawd lies, so `uses` only has to keep it clear of the outfit. `films.sh` picks that pose by itself: `poke:partly`.
-`lost` takes no gestures: a scene that says nothing about `busy` in `flat.lua` keeps all of Clawd busy.
+`lost` takes no gestures: a scene that says nothing about `busy` in `weather_scenes.lua` keeps all of Clawd busy.
 
 ### Branches: one trigger, several outcomes
 
@@ -242,7 +242,7 @@ From the top, the first one that applies gets the body:
 
 ## 5. What the body can do
 
-Every action is drawn by `clawd()` in `flat.lua`. Teach it something new, and every action can use it.
+Every action is drawn by `clawd()` in `body.lua`. Teach it something new, and every action can use it. The top of that file describes each parameter, and what an action gets back to place its props.
 
 | Ability | Parameters | For |
 | --- | --- | --- |
@@ -334,12 +334,12 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 | A random gesture | Random, gesture | `gestures.lua`; for one kind of weather `gestures_weather.lua` (clear, rain, snow) or `gestures_rough.lua` (storm, wind, heat) | `uses` `dur` `pose` `front`; `skies` `poses` if it only goes with some |
 | A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` for calm skies, `skits_wet.lua` for rain and snow, `skits_rough.lua` for storm, wind and heat | `dur` `pose` `back` `front` `deep`; `skies` if it suits more than one, `rain` if it changes how much falls |
 | A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
-| A weather scene | Scene | `WX` in `flat.lua`; the colours of the digits: `family` in `palette.lua` | `back` `pose` `front` `fall` |
+| A weather scene | Scene | `WX` in `weather_scenes.lua`; the colours of the digits: `family` in `palette.lua` | `back` `pose` `front` `fall` |
 | A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
 | Something about being sleepy | Event, hold | `sleepy.lua` | `own` `pose` `front` `dur`; `on` to carry on from the pose before, `P.cap` to move the cap |
 | A stay | Clock, hold | `stays.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
 
-Each file explains its fields at the top; for all stories and stays that is `skits.lua`.
+Each file explains its fields at the top; for all stories and stays that is `skits.lua`. What `K` has to offer, from `R` for a rectangle to the colours, is listed where `flat.lua` builds it.
 
 Take timing functions and shared props from `kit.lua`; do not write `sm`, `arc`, `blink` and the like again in another file. A prop that only one file uses stays in that file. When a file grows past 400 lines or so, or a single action past 200, split it; one file per story is too fine.
 
@@ -429,7 +429,10 @@ Stories and gestures also wait for the right moment:
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
 | `palette.lua`, the colours | Every colour by name, the digits' colours for each sky, the dimming at night, the colours behind mist | Where a colour is used |
 | `shapes.lua`, the pictures | Turning text into a picture and drawing it, the shapes of the digits, the signs for waiting, done and failed | Pictures that only one file uses, and how the digits move |
-| `flat.lua`, the renderer | Scenes, the body, who wins, whether something may play right now, and which parts are free | Choosing what plays |
+| `body.lua`, the body | What Clawd looks like in a pose, and where the parts ended up | Which pose, and what Clawd wears |
+| `clock.lua`, the digits | Where they stand, how they turn over, sink, light up and carry snow | When they do |
+| `weather_scenes.lua`, the weather | The sky, the outfit, what Clawd does by himself under it, and which parts the outfit needs | When something else goes first |
+| `flat.lua`, the renderer | The order of a frame, who wins, whether something may play right now, and which parts are free | Choosing what plays, and how it is drawn |
 | `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
 | `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What Claude is doing, the sleep itself, bedtime |
 | `claude.lua`, the events | Turning what the computer reports into a state and a kind of tool | How anything is drawn |
@@ -447,7 +450,6 @@ Agreed but not built yet:
 4. **Rare Easter eggs.** The hop at the minute has some; there are none among the stories yet.
 5. **Traces.** Something from a story stays for a while, such as a caught sock hung on the clock, or a seed that sprouts in the morning and flowers by evening.
 6. **More event actions.** There are no small gestures at work yet.
-7. **Splitting up `flat.lua`.** The colours and the pictures are out. The body, the digits and the weather scenes come next, one at a time and without changing the picture.
 
 Decided against:
 

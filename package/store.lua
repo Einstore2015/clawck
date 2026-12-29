@@ -41,7 +41,7 @@ return function(dir, u8)
     if type(d.cfg) == "table" then S.set_cfg(d.cfg) end
     if type(d.todos) == "table" then S.set_todos(d.todos) end
   end
-  -- With no city set he lives somewhere no forecast covers, on purpose: see WX.lost in flat.lua.
+  -- With no city set he lives somewhere no forecast covers, on purpose: see WX.lost in weather_scenes.lua.
   function S.city() return S.cfg.city ~= "" and S.cfg.city or (S.cfg.lang == "zh" and "蘑菇王国" or "Mushroom Kingdom") end
   function S.left() local n = 0; for _, t in ipairs(S.todos) do if not t.done then n = n + 1 end end; return n end
   function S.next_todo() for _, t in ipairs(S.todos) do if not t.done then return t.text end end end

@@ -1,5 +1,5 @@
 -- Gestures for the calm skies, rain and snow: they go with the sunglasses, the umbrella, or the snow itself. What a gesture is made of: gestures.lua
--- What they ask of the sunglasses and the umbrella (WX in flat.lua):
+-- What they ask of the sunglasses and the umbrella (WX in weather_scenes.lua):
 --   P.slip: how far the glasses are down his nose; P.askew: how crooked; P.bare: not on his nose, front draws them
 --   P.low: how far the umbrella is pulled down; P.spin: turns; P.out: blown inside out; P.furled: not over his head, front draws it
 return function(K, T)
