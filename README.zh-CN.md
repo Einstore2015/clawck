@@ -78,7 +78,7 @@
 
 ## 装到 HoloCubic 上
 
-本项目运行在基于 [holocubic-apps](https://github.com/clocteck/holocubic-apps) 的 HoloCubic 桌面小屏上。
+本项目作为前台应用运行在基于 [holocubic-apps](https://github.com/clocteck/holocubic-apps) 的 HoloCubic（ESP32-S3，320×240）桌面小屏上。
 
 1. 克隆仓库并填写设备地址：
 

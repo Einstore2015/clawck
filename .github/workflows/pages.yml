@@ -1,0 +1,74 @@
+name: Deploy Gallery to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package/**"
+      - "sim/**"
+      - "tools/build_catalog.py"
+      - "tools/build_gallery.py"
+      - "tools/check_names.py"
+      - "docs/gallery.html"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Film gallery & build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Lua 5.5 (32-bit)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/clawd-cubic
+          key: lua-5.5.0-${{ runner.os }}-32bits
+
+      - name: Ensure ffmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+
+      - name: Film all actions and build gallery
+        run: sim/gallery.sh
+
+      - name: Assemble Pages site
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp docs/gallery.html _site/index.html
+          cp -r docs/media _site/media
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

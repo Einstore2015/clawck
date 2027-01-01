@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Simulator tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Lua 5.5 (32-bit)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/clawd-cubic
+          key: lua-5.5.0-${{ runner.os }}-32bits
+
+      - name: Run simulator test suite
+        run: sim/test.sh
+
+  kettu-plugin:
+    name: Kettu plugin tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate plugin.json and run tests
+        working-directory: bridges/kettu
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('plugin.json', 'utf8'))"
+          npm test

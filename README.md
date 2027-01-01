@@ -78,7 +78,7 @@ Browse all 170+ actions in the [action catalog](docs/actions.md), or run `sim/ga
 
 ## Install on HoloCubic
 
-Clawck runs on HoloCubic devices using the Lua app runtime from [holocubic-apps](https://github.com/clocteck/holocubic-apps).
+Clawck runs as a foreground app on HoloCubic (ESP32-S3, 320×240) devices using the Lua app runtime from [holocubic-apps](https://github.com/clocteck/holocubic-apps).
 
 1. Clone the repository and configure your device address:
 
