@@ -3,7 +3,7 @@
 English | [简体中文](actions.zh-CN.md)
 
 Every action, grouped by trigger. See [Action design](animation.md) for how they are organised and how to add one.
-To see them move, open the [gallery](gallery.html) in a browser.
+To see them move, open the [interactive gallery](https://einstore2015.github.io/clawck/) (or run `sim/gallery.sh` to view [gallery.html](gallery.html) locally).
 The tables here and the gallery are made from the comments above the actions in `package/`, by `tools/build_gallery.py`. Change the text there, not here. The order of the rows is the one thing that is kept here.
 
 Use a name to film an action: `sim/films.sh name:scene`, for example `sit:snow` or `tool.term:clear`.

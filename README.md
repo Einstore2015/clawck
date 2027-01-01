@@ -13,6 +13,12 @@
   Drawn live in code at 20 fps—no sprite sheets—following the time, weather, moon, festivals, and whatever your coding agents are up to.
 </p>
 
+<p align="center">
+  <a href="https://einstore2015.github.io/clawck/">
+    <img src="https://img.shields.io/badge/Interactive_Gallery-170%2B_Live_Animations_%26_Demos-d97757?style=for-the-badge" alt="Open Interactive Gallery — 170+ live animations and demos">
+  </a>
+</p>
+
 ### Weather, routine & festivals
 
 <table align="center">
@@ -23,10 +29,10 @@
     <th align="center">Lost weather</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/01.gif" width="160" alt="Turning off the rain"></td>
-    <td align="center"><img src="docs/readme/02.gif" width="160" alt="Christmas week"></td>
-    <td align="center"><img src="docs/readme/03.gif" width="160" alt="Tossing the laptop at 6 pm"></td>
-    <td align="center"><img src="docs/readme/04.gif" width="160" alt="Bonking a question block in Mushroom Kingdom"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/tap.gif" width="160" alt="Turning off the rain"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/christmas_stand.gif" width="160" alt="Christmas week"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/offwork.gif" width="160" alt="Tossing the laptop at 6 pm"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/stand_lost.gif" width="160" alt="Bonking a question block in Mushroom Kingdom"></td>
   </tr>
 </table>
 
@@ -40,10 +46,10 @@
     <th align="center">Paper plane</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/05.gif" width="160" alt="Launched by the turning minute digit"></td>
-    <td align="center"><img src="docs/readme/06.gif" width="160" alt="Peeking through the hole of a digit from behind"></td>
-    <td align="center"><img src="docs/readme/07.gif" width="160" alt="Juggling and kicking the top dot of the colon"></td>
-    <td align="center"><img src="docs/readme/08.gif" width="160" alt="Paper plane looping behind the digits and clouds"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/late_clear.gif" width="160" alt="Launched by the turning minute digit"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/peephole.gif" width="160" alt="Peeking through the hole of a digit from behind"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/ball.gif" width="160" alt="Juggling and kicking the top dot of the colon"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/plane.gif" width="160" alt="Paper plane looping behind the digits and clouds"></td>
   </tr>
 </table>
 
@@ -57,10 +63,10 @@
     <th align="center">Waiting for your OK</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/09.gif" width="160" alt="Mini-Clawd sub-agents hauling bricks"></td>
-    <td align="center"><img src="docs/readme/10.gif" width="160" alt="Surfing while searching the web"></td>
-    <td align="center"><img src="docs/readme/11.gif" width="160" alt="Compacting memory into a cube"></td>
-    <td align="center"><img src="docs/readme/12.gif" width="160" alt="Knocking on the glass for confirmation"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/work.crew.gif" width="160" alt="Mini-Clawd sub-agents hauling bricks"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/tool.web.gif" width="160" alt="Surfing while searching the web"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/mood.compact.gif" width="160" alt="Compacting memory into a cube"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/mood.knock.gif" width="160" alt="Knocking on the glass for confirmation"></td>
   </tr>
 </table>
 
@@ -74,7 +80,7 @@
 - **Lost in the Mushroom Kingdom** — Until you set a real city, Clawd is stranded in **Mushroom Kingdom** with no forecast—so it keeps bonking a `?` block trying to shake the weather loose, and the wrong thing always pops out.
 - **Agent states & sleepy night shifts** — Hook up any coding agent over LAN HTTP to mirror reading, searching, compacting, sub-agent crews, and waiting for approval. If work wakes Clawd past bedtime, it types groggily in a nightcap and shushes its own celebration.
 
-Browse all 170+ actions in the [action catalog](docs/actions.md), or run `sim/gallery.sh` to open the interactive [animated gallery](docs/gallery.html) locally.
+Browse all 170+ actions in the [interactive gallery](https://einstore2015.github.io/clawck/) or the [action catalog](docs/actions.md).
 
 ## Install on HoloCubic
 

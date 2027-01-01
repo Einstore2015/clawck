@@ -5,7 +5,7 @@
 表格以外的文字两份相同，修改时一起更新；不一致时以英文版为准。
 
 全部动作，按触发方式分组。怎么分类、怎么加新的，见[动作设计](animation.zh-CN.md)。
-想看动图，用浏览器打开[动图画廊](gallery.html)。
+想看动图，可以直接打开[在线交互画廊](https://einstore2015.github.io/clawck/)（或在本地跑 `sim/gallery.sh` 后打开 [gallery.html](gallery.html)）。
 这里的表格和画廊都由 `tools/build_gallery.py` 从 `package/` 里各个动作上方的注释生成。要改文字就改注释，不要改这里；只有行的先后顺序以英文版目录为准。
 
 名字可以用来录像：`sim/films.sh 名字:场景`，比如 `sit:snow`、`tool.term:clear`。

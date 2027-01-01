@@ -13,6 +13,12 @@
   画面全由代码以 20 fps 实时绘制，没有一张贴图帧——跟着时间、天气、月相与节日演小剧场，也能看出你电脑上的 coding agent 正在忙什么。
 </p>
 
+<p align="center">
+  <a href="https://einstore2015.github.io/clawck/">
+    <img src="https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BA%A4%E4%BA%92%E7%94%BB%E5%BB%8A-170%2B_%E5%8A%A8%E4%BD%9C%E4%B8%8E%E4%BA%92%E5%8A%A8%E8%AF%95%E7%8E%A9-d97757?style=for-the-badge" alt="打开在线交互画廊——170+ 动作与互动试玩">
+  </a>
+</p>
+
 ### 天气、作息与节日
 
 <table align="center">
@@ -23,10 +29,10 @@
     <th align="center">天气走丢了</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/01.gif" width="160" alt="拧停下雨"></td>
-    <td align="center"><img src="docs/readme/02.gif" width="160" alt="圣诞周"></td>
-    <td align="center"><img src="docs/readme/03.gif" width="160" alt="六点扔掉电脑下班"></td>
-    <td align="center"><img src="docs/readme/04.gif" width="160" alt="在蘑菇王国顶问号方块"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/tap.gif" width="160" alt="拧停下雨"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/christmas_stand.gif" width="160" alt="圣诞周"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/offwork.gif" width="160" alt="六点扔掉电脑下班"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/stand_lost.gif" width="160" alt="在蘑菇王国顶问号方块"></td>
   </tr>
 </table>
 
@@ -40,10 +46,10 @@
     <th align="center">纸飞机绕数字</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/05.gif" width="160" alt="整分钟忘了跳被数字顶飞"></td>
-    <td align="center"><img src="docs/readme/06.gif" width="160" alt="躲到时钟后面从数字洞偷看"></td>
-    <td align="center"><img src="docs/readme/07.gif" width="160" alt="把冒号上面那个点当球踢"></td>
-    <td align="center"><img src="docs/readme/08.gif" width="160" alt="纸飞机绕到数字和云后面"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/late_clear.gif" width="160" alt="整分钟忘了跳被数字顶飞"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/peephole.gif" width="160" alt="躲到时钟后面从数字洞偷看"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/ball.gif" width="160" alt="把冒号上面那个点当球踢"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/plane.gif" width="160" alt="纸飞机绕到数字和云后面"></td>
   </tr>
 </table>
 
@@ -57,10 +63,10 @@
     <th align="center">敲屏幕等你确认</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/readme/09.gif" width="160" alt="小 Clawd 分身搬砖砌墙"></td>
-    <td align="center"><img src="docs/readme/10.gif" width="160" alt="查网页冲浪"></td>
-    <td align="center"><img src="docs/readme/11.gif" width="160" alt="把纸页踩扁压缩记忆"></td>
-    <td align="center"><img src="docs/readme/12.gif" width="160" alt="敲屏幕等你确认"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/work.crew.gif" width="160" alt="小 Clawd 分身搬砖砌墙"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/tool.web.gif" width="160" alt="查网页冲浪"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/mood.compact.gif" width="160" alt="把纸页踩扁压缩记忆"></td>
+    <td align="center"><img src="https://einstore2015.github.io/clawck/media/mood.knock.gif" width="160" alt="敲屏幕等你确认"></td>
   </tr>
 </table>
 
@@ -74,7 +80,7 @@
 - **默认彩蛋「蘑菇王国」** — 还没填真实城市时，Clawd 会迷路在没有天气预报的**蘑菇王国**，不停地顶问号方块想把天气顶出来，可掉下来的总不对。
 - **agent 联动与半夜加班机制** — 局域网发一条 HTTP 就能映射翻书、冲浪、压缩上下文、小分身搬砖和敲屏幕等确认；如果半夜把睡着的它叫起来干活，它会戴着睡帽迷糊敲代码，完工了还会比个“嘘”。
 
-全部 170+ 动作可以在[动作目录](docs/actions.zh-CN.md)里翻看，也可以本地运行 `sim/gallery.sh` 后打开可交互的[动图画廊](docs/gallery.html)。
+全部 170+ 动作可以直接在[在线交互画廊](https://einstore2015.github.io/clawck/)里试玩，或在[动作目录](docs/actions.zh-CN.md)里翻看。
 
 ## 装到 HoloCubic 上
 
