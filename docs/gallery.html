@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clawd Cubic</title>
-<meta name="description" content="A pixel companion for the HoloCubic desk display. It acts out the time, the weather, the festivals and what Claude Code is doing.">
+<title>Clawck</title>
+<meta name="description" content="A pixel companion for the HoloCubic desk display. It acts out the time, the weather, the festivals and what your coding agents are doing.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 -10 60 60'%3E%3Cpath fill='%23f78263' d='M10 2h44v28H10zM2 14h60v8H2z'/%3E%3Cpath fill='%23ce5942' d='M14 30h4v8h-4zM22 30h4v8h-4zM38 30h4v8h-4zM46 30h4v8h-4z'/%3E%3Cpath d='M18 10h4v8h-4zM42 10h4v8h-4z'/%3E%3C/svg%3E">
 <style>
 /* The films have a pure black background, as on the device, so a black page makes their edges disappear. */
 :root{color-scheme:dark;--text:#dfe7f1;--soft:#95a3b8;--line:#263040;--skin:#f78263;--shade:#ce5942;--glass:191 232 255;--wire:#5a6b85;
+  --bricks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff5548' d='M0 0h11v3H0zM0 5h5v3H0zM6 5h6v3H6z'/%3E%3Cpath fill='%23b8283c' d='M0 3h11v1H0zM0 8h5v1H0zM6 8h6v1H6z'/%3E%3C/svg%3E");
   --day:#363c98 27.08%,#ffd9a0 0 31.25%,#8ccbf0 0 70.83%,#ffb46a 0 75%,#363c98 0}
 /* The digit colours of package/flat.lua, one family per sky: face, lower part. */
 [data-sky]{--dig:#fff;--low:#a8cce6}
@@ -38,9 +39,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* top bar */
-.bar{display:flex;justify-content:flex-end;gap:24px;padding-top:20px;font-size:14px;color:var(--soft)}
+.bar{display:flex;gap:24px;padding-top:20px;font-size:14px;color:var(--soft)}
 .bar :is(a,button){padding:4px 0;text-decoration:none}
 .bar :is(a,button):hover{color:#fff}
+.bar nav{display:flex;gap:24px;margin-right:auto}
 
 /* hero */
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px;min-height:500px}
@@ -99,12 +101,148 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .year button:hover b,.year [aria-pressed=true] b,.year .on{color:var(--skin)}
 .year [aria-pressed=true] i{border-color:var(--skin)}
 
+/* the shows: how he comes by what he does, to try out. See the director and the mixer below */
+.show{border-top:1px solid var(--line);padding:72px 0 64px}
+.show>p{font-size:17px}
+.act-now{padding:7px 16px;border:1px solid var(--wire);font-size:15px}
+.act-now:hover{border-color:var(--skin);color:var(--skin)}
+.act-now:disabled{opacity:.4;pointer-events:none}
+.act-now.main{background:var(--skin);border-color:var(--skin);color:#000;box-shadow:0 4px 0 var(--shade)}
+.act-now.main:hover{background:#ffb294;border-color:#ffb294;color:#000}
+.act-now.main:is(:active,.busy){transform:translateY(4px);box-shadow:none}
+/* the button of the draw stands right above the windows, runs like a belt while the needle goes round, and says what it is over */
+.aim{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px}
+.aim .moments{margin-top:0}
+#draw{min-width:168px;height:44px;margin-right:4px;font-size:16px}
+#job{min-width:168px}
+#job:is(.busy,.ask,.won){color:#000}
+:is(#draw,#job).busy{background:repeating-linear-gradient(90deg,var(--skin) 0 12px,#ffb294 0 24px);animation:belt .4s steps(6) infinite}
+#job.busy{border-color:var(--skin);cursor:default}
+:is(#draw,#job).won{background:#ffd23f;border-color:#ffd23f;animation:pop .3s}
+@keyframes belt{to{background-position:24px 0}}
+@keyframes pop{40%{transform:scale(1.12)}}
+.why{color:var(--skin)}
+/* the stories that could come next, all of them playing. How wide a window is says how likely it is: --c */
+.lane{--f:160px;display:grid;margin:36px 0 28px}
+.lane>*{grid-area:1/1;position:relative;height:calc(var(--f)*.75);min-width:0}
+.reel{display:flex;transition:opacity .4s}
+.reel button{position:relative;flex:var(--c) 1 0;min-width:4px;margin-right:4px;overflow:hidden;border:1px solid rgb(var(--glass)/.4);transition:flex-grow .6s,opacity .15s,border-color .15s}
+.reel button.gone{min-width:0;margin-right:0;border-width:0}
+.reel :is(img,canvas){position:absolute;top:-1px;left:max(50% - var(--f)*.66,min(100% - var(--f),50% - var(--f)/2));width:var(--f);height:calc(var(--f)*.75);max-width:none;image-rendering:pixelated}
+.still .reel button:has(canvas) img{visibility:hidden}
+.reel.turning button{opacity:.35}
+.reel button:is(.lit,:hover){opacity:1;border-color:var(--skin)}
+.reel.turning button.lit{z-index:1;transform:scale(1.14);background:#000}
+.reel button.won{animation:won .16s steps(1) 4}
+@keyframes won{50%{border-color:#ffd23f;filter:brightness(1.6)}}
+.reel.off{opacity:.3}
+.reel.shut button{opacity:0;transform:scaleY(0);transition:transform .3s steps(6),opacity 0s .3s}
+/* while the agent has a job there is a level in place of the windows. --at: the block Clawd has come to, 0 is the first, 4 the flag. Under him lies a course of bricks, as in work.wall */
+@property --at{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes ask{50%{transform:translateY(-6px)}}
+@keyframes legs{50%{transform:translateY(-8px)}}
+.level{scroll-margin:24px;--at:0;--b:30px;--g:20px;--x:calc((var(--at) + .5)*20%);overflow-x:clip;transition:--at 3.2s linear .35s;animation:rise .35s steps(6) .25s backwards}
+.level.quit{transition:--at 2.6s linear 1.2s}
+.level.way::before,.laid{content:"";position:absolute;left:0;bottom:0;height:var(--g);background:var(--bricks) 0 0/calc(var(--g)*1.2) 100%}
+.level.way::before{right:0;filter:grayscale(1) brightness(.32)}
+.laid{width:calc(var(--x) + var(--g)*1.8);width:round(up,var(--x) + var(--g)*1.2,var(--g)*.6)}
+.level.won .laid{width:100%}
+.laid::after{content:"";position:absolute;left:100%;bottom:0;width:calc(var(--g)*.5);height:calc(var(--g)*.4);background:#d3deec;animation:flip 1s steps(1) infinite}
+.level:is(.won,.quit) .laid::after{display:none}
+.runner{position:absolute;z-index:2;left:var(--x);bottom:var(--g);width:calc(var(--g)*3);height:calc(var(--g)*1.8);margin-left:calc(var(--g)*-1.5)}
+.clawd .walks .leg{animation:legs .32s steps(1) infinite}
+.clawd .walks .leg:nth-child(2n){animation-delay:-.16s}
+.block{position:absolute;left:calc((var(--n) + .5)*20%);top:8px;width:var(--b);height:var(--b);margin-left:calc(var(--b)/-2);cursor:default}
+.block::before{content:"";position:absolute;inset:-14px}
+.block svg{display:block;width:100%;height:100%}
+.block span{position:absolute;left:100%;top:50%;margin-left:12px;translate:0 -50%;font-size:15px;line-height:1.3;white-space:nowrap;color:var(--soft)}
+.block.on span{color:var(--skin)}
+.block.ask{cursor:pointer;animation:ask .6s steps(1) infinite}
+.block.ask span{color:#ffd23f}
+.pole{position:absolute;left:min(90% + var(--g)*2,100% - 4px);top:8px;bottom:var(--g);width:4px;background:#dfe7f1}
+.pole svg{position:absolute;right:4px;bottom:0;width:calc(var(--g)*1.4);transition:bottom .9s steps(12) .3s}
+.level.won .pole svg{bottom:calc(100% - var(--g))}
+.still .level,.still .level *{transition:none;animation:none!important}
+.confetti{position:absolute;z-index:3;width:6px;height:6px;pointer-events:none}
+#job.ask{background:#ffd23f;border-color:#ffd23f;box-shadow:0 4px 0 #ff9a2e;animation:ask .6s steps(1) infinite}
+.still :is(#draw,#job){animation:none}
+/* he knocks on the glass, and the glass can be tapped */
+.desk>.film.ask{pointer-events:auto;cursor:pointer}
+.desk>.film.ask::after{content:"";position:absolute;inset:0;border:4px solid #ffd23f;animation:glass .6s steps(1) infinite}
+@keyframes glass{50%{inset:6px;border-color:#ff9a2e}}
+.still .desk>.film.ask::after{animation:none}
+.needle{position:absolute;top:-18px;bottom:-12px;z-index:2;width:4px;margin-left:-2px;background:#ffd23f;opacity:0;transform:translateY(-24px);transition:opacity .2s,transform .25s;pointer-events:none}
+.needle::before{content:"";position:absolute;left:-8px;top:-4px;border:10px solid transparent;border-top-color:#ffd23f}
+.turning .needle{opacity:1;transform:none}
+.desk>*{transition:opacity .25s}
+.desk.waiting>*{opacity:.3}
+.desk{display:grid;grid-template-columns:480px minmax(0,1fr);gap:40px;align-items:center}
+.desk>.film{transform-origin:0 0;z-index:2;pointer-events:none;mix-blend-mode:lighten}      /* its black covers nothing on the way */
+.call h3 .px,.result h3 .px{--k:3}
+.call p{max-width:30em;margin-top:12px;font-size:18px;text-wrap:pretty}
+.call .said{min-height:7em}
+.call small{display:block;margin-top:4px;font-size:15px;color:var(--soft)}
+.call .why{font-size:15px}
+.buttons{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+/* a sky + a pose + a gesture = what you see */
+.sum{display:grid;grid-template-columns:160px minmax(0,1fr) 160px minmax(0,1fr) 160px minmax(0,1fr) 480px;margin-top:36px}
+.sign{display:grid;place-items:center;height:120px}
+.sign .px{--k:3}
+.term b{display:block;margin:14px 0 4px 13px;font-size:15px}
+.term ul{font-size:15px;color:var(--soft)}
+.pull{grid-column:1/7;grid-row:2;align-self:end;margin:24px 0 0 13px}
+.term li button{width:100%;padding:4px 8px 4px 13px;text-align:left}
+.term button:hover{color:#fff}
+.term [aria-pressed=true]{color:var(--skin)}
+.term [aria-disabled=true]{text-decoration:line-through;opacity:.55}
+.result{grid-row:1/3;grid-column:7}
+.result .text{margin:8px 0 0 8.5%;min-height:7em}
+.result p{margin-top:0;font-size:17px}
+.result p+.why{font-size:15px;margin-top:4px}
+/* woken at night: where he is on his way from asleep to asleep */
+.course{display:flex;margin:40px 0 36px;padding:0;list-style:none;font-size:15px;color:var(--soft)}
+.course li{position:relative;flex:1;padding:16px 8px 0 0;border-top:2px solid var(--line)}
+.course li::before{content:"";position:absolute;left:0;top:-5px;width:8px;height:8px;background:var(--wire)}
+.course [aria-current]{color:var(--skin)}
+.course [aria-current]::before{top:-8px;width:14px;height:14px;background:var(--skin)}
+.desk.night{grid-template-columns:minmax(0,1fr) 480px}
+.desk.night>.film{order:1}
+.tries{min-height:3.2em}
+/* the easter eggs, behind a curtain */
+.eggs{display:grid;grid-template-columns:repeat(6,160px);justify-content:space-between;gap:36px 16px;margin-top:36px}
+.eggs .film{overflow:hidden}
+.eggs li>button{display:block;width:100%}
+.curtain{position:absolute;inset:0;display:grid;place-items:center;--dig:#ffd23f;--low:#ff9a29}
+.curtain .px{--k:4;position:relative;z-index:1}
+.curtain::before,.curtain::after{content:"";position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(#ffd23f,#ffd23f) 0 100%/100% 4px no-repeat,repeating-linear-gradient(90deg,#7d1a26 0 4px,#bd2839 0 12px,#ff5548 0 16px,#bd2839 0 20px);transition:transform .7s steps(10)}
+.curtain::before{left:0}
+.curtain::after{right:0}
+.eggs button:hover .curtain::before{transform:translateX(-8px)}
+.eggs button:hover .curtain::after{transform:translateX(8px)}
+.eggs .open .curtain::before{transform:translateX(-100%)}
+.eggs .open .curtain::after{transform:translateX(100%)}
+.eggs .open .curtain .px{visibility:hidden}
+.eggs p{margin-top:12px;font-size:15px;line-height:1.5;text-wrap:pretty}
+.eggs small{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--soft)}
+/* who gets him moving: each has its films below */
+.who{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:64px 0 0}
+.who button{display:flex;flex-direction:column;padding-right:12px;text-align:left;font-size:15px;line-height:1.45;color:var(--soft)}
+.who .clawd{display:block;position:relative;width:90px;height:54px}
+.who i{display:block;width:100%;height:2px;margin-bottom:14px;background:var(--line)}
+.who .px{--k:2;align-self:flex-start;margin-bottom:4px}
+.who [aria-selected=true] i{background:var(--skin)}
+.who [aria-selected=true] .px path{fill:var(--skin)}
+.who [aria-selected=true] .px .b{fill:var(--shade)}
+.who button:hover .px path{fill:var(--skin)}
+.who button:not([aria-selected=true],:hover) .clawd *{animation-play-state:paused!important}
+.more{margin:56px 0 24px}
+
 /* the films. Their art is on a grid of 2 pixels, so they are sharp at 160, 320, 480 and 640 wide: the sizes of every layout on a desktop, where the column is 976 */
-.body{display:grid;grid-template-columns:188px minmax(0,1fr);gap:0 36px;border-top:1px solid var(--line)}
+.body{display:grid;grid-template-columns:188px minmax(0,1fr);gap:0 36px;margin-top:32px}
 .index{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:56px 0 24px;font-size:15px}
 .index a{display:flex;justify-content:space-between;gap:12px;padding:6px 0;color:var(--soft);text-decoration:none}
 .index a span{font-variant-numeric:tabular-nums}
-.index .gap{margin-top:18px}
 .index a:hover{color:#fff}
 .index a[aria-current]{color:var(--skin)}
 section{padding:56px 0 24px}
@@ -175,12 +313,12 @@ section>p+.part{margin-top:0}
 
 /* Clawd, off the strip and onto the title of the section you are reading. Drawn in the pixels of the device at half size: he is 88 wide, 72 high, and 0,0 is the top left of his body */
 .walker{--s:.5;position:absolute;z-index:1;left:0;top:0;width:calc(120px*var(--s));height:calc(72px*var(--s));pointer-events:none}
-.walker>svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%}
-.walker .him{pointer-events:auto;cursor:pointer}
-.walker :is(.act,.shut){visibility:hidden}
-.walker .up{animation:breathe 3s steps(1) infinite}
-.walker .open{animation:blink 4.6s steps(1) infinite}
-.walker .shut{animation:wink 4.6s steps(1) infinite}
+.clawd>svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%}
+.clawd .him{pointer-events:auto;cursor:pointer}
+.clawd :is(.act,.shut){visibility:hidden}
+.clawd .up{animation:breathe 3s steps(1) infinite}
+.clawd .open{animation:blink 4.6s steps(1) infinite}
+.clawd .shut{animation:wink 4.6s steps(1) infinite}
 @keyframes breathe{50%{transform:translateY(2px)}}
 @keyframes blink{0%,94%{visibility:visible}95%,100%{visibility:hidden}}
 @keyframes wink{0%{visibility:hidden}95%,100%{visibility:visible}}
@@ -190,24 +328,24 @@ section>p+.part{margin-top:0}
 .track.away svg{visibility:hidden}
 .track.away::after{content:"";position:absolute;left:calc(var(--at)*100%);top:-8px;bottom:-4px;width:4px;margin-left:-2px;background:#fff}
 section h2 svg{position:relative}
-.still .walker *{animation-play-state:paused!important}
+.still .clawd *{animation-play-state:paused!important}
 
 /* what he does on each title, see ACTS */
-.walker .types .arm{animation:tap .36s steps(1) infinite}
-.walker .types .r{animation-delay:-.18s}
-.walker .taps .r{animation:tap 1.2s steps(1) infinite}
-.walker .bubble{animation:gum 5s steps(1) infinite}
+.clawd .types .arm{animation:tap .36s steps(1) infinite}
+.clawd .types .r{animation-delay:-.18s}
+.clawd .taps .r,.clawd .claps g.r{animation:tap 1.2s steps(1) infinite}
+.clawd .bubble{animation:gum 5s steps(1) infinite}
 @keyframes gum{0%{transform:translate(44px,40px) scale(0)}10%{transform:translate(38px,34px) scale(.25)}24%{transform:translate(32px,28px) scale(.5)}40%{transform:translate(26px,22px) scale(.8)}58%{transform:translate(20px,16px) scale(1.1)}72%{transform:translate(19px,15px) scale(1.15)}76%{transform:translate(20px,16px) scale(1.1)}80%,100%{transform:translate(44px,40px) scale(0)}}
-.walker .rice{animation:rice 6s steps(1) infinite}
+.clawd .rice{animation:rice 6s steps(1) infinite}
 @keyframes rice{0%{visibility:visible}33.4%,100%{visibility:hidden}}
-.walker .mouth{animation:mouth 5s steps(1) infinite}
+.clawd .mouth{animation:mouth 5s steps(1) infinite}
 @keyframes mouth{40%{visibility:visible}66%{visibility:hidden}}
-.walker .yawns .open{animation:awake 5s steps(1) infinite}
-.walker .yawns .shut{animation:mouth 5s steps(1) infinite}
+.clawd .yawns .open{animation:awake 5s steps(1) infinite}
+.clawd .yawns .shut{animation:mouth 5s steps(1) infinite}
 @keyframes awake{0%{visibility:visible}40%{visibility:hidden}66%{visibility:visible}}
-.walker .yawns .arm{animation:reach 5s steps(1) infinite}
+.clawd .yawns .arm{animation:reach 5s steps(1) infinite}
 @keyframes reach{36%{transform:translateY(-8px)}42%{transform:translateY(-18px)}64%{transform:translateY(-8px)}68%{transform:none}}
-.walker .hops .him{animation:hops 2.6s linear infinite}
+.clawd .hops .him{animation:hops 2.6s linear infinite}
 @keyframes hops{0%,70%,100%{transform:none}76%{transform:translateY(-14px)}84%{transform:translateY(-22px)}92%{transform:translateY(-14px)}}
 @keyframes orbit{0%{transform:translate(110px,-10px)}18%{transform:translate(60px,-34px)}36%{transform:translate(-8px,-14px)}50%{transform:translate(30px,-26px)}58%,86%{transform:translate(44px,-6px)}100%{transform:translate(110px,-10px)}}
 
@@ -226,7 +364,16 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding:28px 0 56px;font
 footer p{max-width:52em}
 footer p+p{margin-top:6px}
 
-@media (max-width:1180px){.hero h1 .px{--k:5}}
+@media (max-width:1180px){
+  .hero h1 .px{--k:5}
+  .desk{grid-template-columns:320px minmax(0,1fr)}
+  .desk.night{grid-template-columns:minmax(0,1fr) 320px}
+  .eggs{grid-template-columns:repeat(3,minmax(0,240px))}
+  .sum{grid-template-columns:160px minmax(0,1fr) 160px minmax(0,1fr) 160px}
+  .sum .is{grid-column:1/-1;height:64px}
+  .pull{grid-column:1/-1;grid-row:auto}
+  .result{grid-area:auto/1/auto/-1;width:min(100%,480px);margin:0 auto}
+}
 @media (max-width:1100px){.year{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:20px}.small{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){
   .wrap{padding:0 20px}
@@ -234,18 +381,45 @@ footer p+p{margin-top:6px}
   .hero .lead{margin-top:20px;font-size:17px}
   .stage{height:400px}
   .cube{scale:.8}
-  .body{display:block;border:0}
+  .body{display:block}
+  .show{padding:48px 0}
   .index{z-index:2;margin:0 -20px;padding:0;background:#000;border-block:1px solid var(--line);overflow:auto hidden;scrollbar-width:none}
   .index ul{display:flex;gap:22px;padding:0 20px;width:max-content}
-  .index .gap{margin-top:0}
   .index a{padding:12px 0}
   .index a span{display:none}
   html{scroll-padding-top:48px}
   section{padding-top:40px}
 }
+@media (max-width:900px){.block span{margin-left:8px;font-size:13px}#job{width:100%}.call .said{min-height:11.5em}}
+@media (max-width:760px){.block span{display:none}}
 @media (max-width:620px){
   .hero h1 .px{--k:4}
   .walker{--s:.375}
+  .lane{--f:112px;margin:30px 0 20px}
+  .level{--b:22.5px;--g:15px}
+  .reel button{margin-right:2px}
+  .desk,.desk.night{grid-template-columns:minmax(0,1fr);gap:12px}
+  .desk.night>.film{order:0}
+  #draw,#job{width:100%;margin:0}
+  .course{margin:28px 0 16px;font-size:12px}
+  .course li{padding-right:4px}
+  .eggs{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}
+  .buttons{margin-top:12px}
+  .act-now{padding:8px 12px}
+  .sum{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr)}
+  .sign{height:calc((100vw - 80px)*.25)}
+  .sum .is{height:48px}
+  .term b{margin-left:0}
+  .pull{margin-left:0}
+  .sign .px{--k:1.5}
+  .term li button{padding:6px 0}
+  .who{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:36px;font-size:13px}
+  .who button{padding-right:4px}
+  .who .clawd{width:50px;height:30px;margin-left:4px}
+  .who .px{--k:1}
+  .who span:not(.vh,.clawd){display:none}
+  .bar{flex-wrap:wrap;gap:8px 20px}
+  .bar nav{width:100%;justify-content:space-between;gap:8px}
   section h2 .px{--k:2}
   .stage{height:330px}
   .cube{scale:.66}
@@ -282,12 +456,13 @@ footer p+p{margin-top:6px}
   .about,.keys{padding-inline:20px}
 }
 @media (max-width:360px){.cube{scale:.54}.name .px{--k:1.5}.feature li .name .px{--k:1.25}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cube,button.film::after,.year svg{transition:none}.year button:hover svg{translate:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cube,button.film::after,.year svg,.reel button,.curtain::before,.curtain::after{transition:none}.year button:hover svg{translate:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="bar">
+    <nav id="nav"></nav>
     <a id="repo" hidden>GitHub</a>
     <button id="pause"></button>
     <button id="lang"></button>
@@ -312,13 +487,42 @@ footer p+p{margin-top:6px}
     <div class="moments" id="moments"></div>
     <div class="year" id="year" role="group"></div>
   </div>
-  <div class="body">
-    <nav class="index" id="index"></nav>
-    <main id="main"></main>
-  </div>
+  <section class="show" id="s-director">
+    <h2 data-sky="clear"></h2><p></p>
+    <div class="aim"><div class="moments" id="skies" role="group"></div><button class="act-now main" id="draw"></button></div>
+    <div class="lane"><div class="reel" id="reel" role="group"><i class="needle" id="needle"></i></div><div class="level way" id="level" role="progressbar" aria-valuemin="0" aria-valuemax="4" hidden></div></div>
+    <div class="desk" id="desk">
+      <div class="film" id="glass"><img id="scene" alt="" width="160" height="120"></div>
+      <div class="call"><div class="said" id="said" aria-live="polite"></div><div class="buttons"><button class="act-now" id="job"></button><button class="act-now" id="stop" hidden></button><button class="act-now" id="pet"></button></div></div>
+    </div>
+  </section>
+  <section class="show" id="s-mix">
+    <h2 data-sky="clear"></h2><p></p>
+    <div class="sum" id="sum"></div>
+  </section>
+  <section class="show" id="s-wake">
+    <h2 data-sky="clear"></h2><p></p>
+    <ol class="course" id="course"></ol>
+    <div class="desk night">
+      <div class="film"><img id="bed" alt="" width="160" height="120"></div>
+      <div class="call"><div class="said" id="mumbles" data-sky="night" aria-live="polite"></div><p class="why tries" id="tries"></p><div class="buttons"><button class="act-now main" id="poke"></button></div></div>
+    </div>
+  </section>
+  <section class="show" id="s-eggs">
+    <h2 data-sky="clear"></h2><p></p>
+    <ul class="eggs" id="eggs"></ul>
+  </section>
+  <section class="show" id="s-all">
+    <h2 data-sky="clear"></h2><p></p>
+    <div class="who" id="who" role="tablist"></div>
+    <div class="body" id="body" role="tabpanel">
+      <nav class="index" id="index"></nav>
+      <main id="main"></main>
+    </div>
+  </section>
   <footer id="foot"></footer>
 </div>
-<div class="walker" id="walker" aria-hidden="true" hidden></div>
+<div class="walker clawd" id="walker" aria-hidden="true" hidden></div>
 <dialog id="big" aria-labelledby="bigname">
   <div class="film"><img id="bigfilm" alt="" width="320" height="240"></div>
   <div class="about" id="about"></div>
@@ -366,18 +570,18 @@ footer p+p{margin-top:6px}
 {"name": "pool", "film": "pool", "sky": "hot", "text": ["Dozes in a paddling pool, looks after the rubber duck and splashes about.", "泡在充气泳池里打盹，看看小黄鸭，再扑腾几下水花。"], "when": ["hot", "高温"]},
 {"name": "fan", "film": "fan", "sky": "hot", "text": ["Sits in front of a fan and goes \"aaah\". The fan turns away, and Clawd leans after it.", "坐在风扇前“啊——”。风扇转开了，身子也跟着歪过去。"], "when": ["hot", "高温"]},
 {"name": "mood.sleeping", "film": "mood.sleeping", "sky": "night", "text": ["Sleeps in a nightcap.", "戴着睡帽睡觉。"], "when": ["At night, when nothing is going on", "夜里没有事时"]}]},
-{"key": "Events: messages from Claude Code", "title": ["Events: messages from Claude Code", "事件：Claude Code 的消息"], "col": ["When", "什么时候"], "items": [
-{"name": "mood.thinking", "film": "mood.thinking", "sky": "partly", "text": ["A thought bubble appears.", "头上冒出思考气泡。"], "when": ["Claude is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark", "Claude 在思考，或在等模型。气泡、灯泡、THINK 三种，每次提问换下一种"]},
+{"key": "Events: messages from your agent", "title": ["Events: messages from your agent", "事件：agent 的消息"], "col": ["When", "什么时候"], "items": [
+{"name": "mood.thinking", "film": "mood.thinking", "sky": "partly", "text": ["A thought bubble appears.", "头上冒出思考气泡。"], "when": ["The agent is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark", "agent 在思考，或在等模型。气泡、灯泡、THINK 三种，每次提问换下一种"]},
 {"name": "mood.bulb", "film": "mood.bulb", "sky": "partly", "text": ["A bulb flickers over its head and lights up. Clawd is delighted, until it goes out again.", "头上的灯泡闪几下，亮了，高兴地举手。没多久又灭了，还得接着想。"], "when": ["The same", "同上"]},
 {"name": "mood.spark", "film": "mood.spark", "sky": "partly", "text": ["Paces up and down under the word THINK, with a twinkling star and dots that come and go.", "在 THINK 下面来回踱步，旁边的小星星一闪一闪，省略号循环变长。"], "when": ["The same; not on a festival's big day, when it wears a hat", "同上；节日当天戴着帽子时不演"]},
-{"name": "mood.compact", "film": "mood.compact", "sky": "partly", "text": ["Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head.", "纸页从脑袋里飞进箱子，跳上去踩扁，拉上拉链，剩下一个小方块，再放回脑袋里。"], "when": ["Claude is compacting its memory", "Claude 在整理记忆（压缩上下文）"]},
-{"name": "mood.hourglass", "film": "mood.hourglass", "sky": "partly", "text": ["Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again.", "守着沙漏打瞌睡，漏完惊醒，把它抛起来用头顶住，摇摇晃晃直到又漏完。"], "when": ["Claude is waiting for a background task; takes turns with the coffee", "Claude 在等后台任务，和喝咖啡轮流出现"]},
-{"name": "mood.coffee", "film": "mood.coffee", "sky": "partly", "text": ["Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again.", "抿一口咖啡，再一口闷掉，激动得发抖。杯子只剩一滴，天上伸下来一个咖啡壶续杯。"], "when": ["Claude is waiting for a background task; takes turns with the hourglass", "Claude 在等后台任务，和玩沙漏轮流出现"]},
+{"name": "mood.compact", "film": "mood.compact", "sky": "partly", "text": ["Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head.", "纸页从脑袋里飞进箱子，跳上去踩扁，拉上拉链，剩下一个小方块，再放回脑袋里。"], "when": ["The agent is compacting its memory", "agent 在整理记忆（压缩上下文）"]},
+{"name": "mood.hourglass", "film": "mood.hourglass", "sky": "partly", "text": ["Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again.", "守着沙漏打瞌睡，漏完惊醒，把它抛起来用头顶住，摇摇晃晃直到又漏完。"], "when": ["The agent is waiting for a background task; takes turns with the coffee", "agent 在等后台任务，和喝咖啡轮流出现"]},
+{"name": "mood.coffee", "film": "mood.coffee", "sky": "partly", "text": ["Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again.", "抿一口咖啡，再一口闷掉，激动得发抖。杯子只剩一滴，天上伸下来一个咖啡壶续杯。"], "when": ["The agent is waiting for a background task; takes turns with the hourglass", "agent 在等后台任务，和玩沙漏轮流出现"]},
 {"name": "tool.read", "film": "tool.read", "sky": "partly", "text": ["Reads a book line by line and turns the page.", "看书，一行行看完再翻页。"], "when": ["Reading and searching files", "读文件、搜索"]},
 {"name": "tool.term", "film": "tool.term", "sky": "partly", "text": ["Runs on a treadmill in front of a terminal.", "在跑步机上跑，前面摆着终端。"], "when": ["Running commands, and any tool not sorted elsewhere", "跑命令，以及没有归类的工具"]},
 {"name": "tool.web", "film": "tool.web", "sky": "partly", "text": ["Surfs.", "冲浪。"], "when": ["Looking things up on the web, MCP tools", "查网页、MCP 工具"]},
 {"name": "tool.pen", "film": "tool.pen", "sky": "partly", "text": ["Types on a laptop while code floats up.", "敲笔记本电脑，代码往上飘。"], "when": ["Editing code, and starting sub-agents", "改代码，以及派分身"]},
-{"name": "mood.waiting", "film": "mood.waiting", "sky": "partly", "text": ["The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark.", "时钟沉下去，它走到前面挥手。Claude 提问时，感叹号换成问号。"], "when": ["Claude needs your approval or an answer", "等你确认或回答"]},
+{"name": "mood.waiting", "film": "mood.waiting", "sky": "partly", "text": ["The clock sinks and Clawd comes to the front and waves. When the agent asks a question, the exclamation mark becomes a question mark.", "时钟沉下去，它走到前面挥手。agent 提问时，感叹号换成问号。"], "when": ["The agent needs your approval or an answer", "等你确认或回答"]},
 {"name": "mood.knock", "film": "mood.knock", "sky": "partly", "text": ["Comes right up to the glass, knocks on it twice, looks whether you heard, and knocks again.", "凑到玻璃跟前，叩叩敲两下，停下来看你听见没有，再敲。"], "when": ["The same; takes turns with waving", "同上，和挥手轮流出现"]},
 {"name": "mood.watch", "film": "mood.watch", "sky": "partly", "text": ["Sits down and keeps an eye on its pocket watch, waving now and then.", "坐下来看怀表，偶尔朝你挥挥手。"], "when": ["Still waiting after 1 minute", "等了 1 分钟以上"]},
 {"name": "mood.asleep", "film": "mood.asleep", "sky": "partly", "text": ["Has nodded off, but holds up the sign. It droops, and Clawd pulls it up again.", "睡着了，手里还举着牌子。牌子慢慢往下掉，又被它拽上去。"], "when": ["Still waiting after 5 minutes", "等了 5 分钟以上"]},
@@ -387,7 +591,7 @@ footer p+p{margin-top:6px}
 {"name": "mood.cancelled", "film": "mood.cancelled", "sky": "partly", "text": ["Shrugs, shuts the laptop and walks off with it.", "耸耸肩，合上电脑，夹着走了。"], "when": ["You stopped the turn", "你中途取消"]},
 {"name": "mood.error", "film": "mood.error", "sky": "partly", "text": ["Lies flat with crossed-out eyes.", "趴在地上，眼睛变成叉。"], "when": ["Error", "出错"]}]},
 {"key": "Events: how the work is going", "title": ["Events: how the work is going", "事件：工作进展"], "col": ["When", "什么时候"], "items": [
-{"name": "work.wall", "film": "work.wall", "sky": "partly", "text": ["A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end.", "时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。"], "when": ["Claude has a plan", "Claude 有计划"]},
+{"name": "work.wall", "film": "work.wall", "sky": "partly", "text": ["A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end.", "时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。"], "when": ["The agent has a plan", "agent 有计划"]},
 {"name": "work.cups", "film": "work.cups", "sky": "partly", "text": ["Coffee mugs pile up right of the clock.", "时钟右边的咖啡杯越摞越高。"], "when": ["After 2, 5, 10, 15, 20 and 30 minutes", "第 2、5、10、15、20、30 分钟"]},
 {"name": "work.tired", "film": "work.tired", "sky": "partly", "text": ["Can hardly keep its eyes open, nods off and starts up again.", "眼皮打架，睡过去又惊醒。"], "when": ["From 10 to 20 minutes", "10～20 分钟"]},
 {"name": "work.band", "film": "work.band", "sky": "partly", "text": ["Has tied on a headband and is wide awake.", "绑上头带，又精神了。"], "when": ["After 20 minutes", "20 分钟以上"]},
@@ -565,46 +769,110 @@ footer p+p{margin-top:6px}
 "halloween": [["#8a5ce6", "M60 -24h12v4h-12zM36 -20h28v4h-28z"], ["#5b36a8", "M64 -20h4v4h-4z"], ["#8a5ce6", "M32 -16h28v4h-28z"], ["#5b36a8", "M60 -16h4v4h-4z"], ["#8a5ce6", "M28 -12h36v4h-36z"], ["#5b36a8", "M64 -12h4v4h-4z"], ["#ff9a2e", "M28 -8h40v4h-40z"], ["#8a5ce6", "M24 -4h44v4h-44z"], ["#5b36a8", "M68 -4h4v4h-4z"], ["#8a5ce6", "M-8 0h104v4h-104z"], ["#ffd23f", "M40 -8h12v4h-12z"]],
 "christmas": [["#ff5548", "M36 -24h24v4h-24zM32 -20h40v4h-40zM28 -16h48v4h-48zM24 -12h36v4h-36z"], ["#b8283c", "M60 -12h4v4h-4z"], ["#ff5548", "M64 -12h16v4h-16zM20 -8h36v4h-36z"], ["#b8283c", "M56 -8h8v4h-8z"], ["#ff5548", "M64 -8h16v4h-16z"], ["#ffffff", "M12 -4h52v8h-52zM68 -2h12v12h-12z"]],
 "birthday": [["#ff7e9c", "M40 -24h8v4h-8zM36 -20h16v4h-16z"], ["#4fdcff", "M36 -16h16v4h-16z"], ["#ffd23f", "M32 -12h24v4h-24z"], ["#4fdcff", "M28 -8h32v4h-32z"], ["#ffd23f", "M24 -4h40v4h-40z"], ["#4fdcff", "M20 0h48v4h-48z"]]},
-"font": {" ": "6000000000000000000000000000000000000", "!": "4000400400400400400400400000400000000", "\"": "6000500500500000000000000000000000000", "#": "7000480480fc0480480480fc0480480000000", "$": "6200700a80a00a00700280280a80700200000", "%": "8000440a404800801002002404a0440000000", "&": "7000300480480300640940880880740000000", "'": "4000400400400000000000000000000000000", "(": "6100200200400400400400400200200100000", ")": "6400200200100100100100100200200400000", "*": "6000000000000200a80700a80200000000000", "+": "6000000000000200200f80200200000000000", ",": "4000000000000000000000000000400400800", "-": "6000000000000000000f80000000000000000", ".": "4000000000000000000000000000400000000", "/": "6080080100100200200200400400800800000", "0": "6000700880880980a80c80880880700000000", "1": "6000200600200200200200200200700000000", "2": "6000700880080080100200400800f80000000", "3": "6000700880080080300080080880700000000", "4": "6000100300300500500900f80100100000000", "5": "6000f80800800800f00080080880700000000", "6": "6000700880800800f00880880880700000000", "7": "6000f80080080100100200200200200000000", "8": "6000700880880880700880880880700000000", "9": "6000700880880880780080080880700000000", ":": "4000000000000400000000000000400000000", ";": "4000000000000400000000000000400400800", "<": "5000000000100200400800400200100000000", "=": "6000000000000000f80000f80000000000000", ">": "5000000000800400200100200400800000000", "?": "6000700880080080100200200000200000000", "@": "80003804409a0aa0aa0aa0aa0b604003c0000", "A": "80001001002802804407c0440820820000000", "B": "7000f80840840840f80840840840f80000000", "C": "7000380440800800800800800440380000000", "D": "7000f00880840840840840840880f00000000", "E": "7000fc0800800800f80800800800fc0000000", "F": "7000fc0800800800f80800800800800000000", "G": "70003804408008008008c08404403c0000000", "H": "7000840840840840fc0840840840840000000", "I": "4000e00400400400400400400400e00000000", "J": "6000080080080080080080880880700000000", "K": "7000840880900a00c00a00900880840000000", "L": "6000800800800800800800800800f80000000", "M": "8000820820c60c60aa0aa0920920920000000", "N": "7000840c40a40a409409408c08c0840000000", "O": "8000380440820820820820820440380000000", "P": "7000f80840840840f80800800800800000000", "Q": "80003804408208208208208a04403a0000000", "R": "7000f80840840840f80900880880840000000", "S": "7000780840800400300080040840780000000", "T": "8000fe0100100100100100100100100000000", "U": "7000840840840840840840840840780000000", "V": "8000820820440440440280280100100000000", "W": "a000888888888550550550220220220000000", "X": "8000820440440280100280440440820000000", "Y": "8000820440440280280100100100100000000", "Z": "7000fc0040080100200200400800fc0000000", "[": "6700400400400400400400400400400700000", "\\": "6800800400400200200200100100080080000", "]": "6700100100100100100100100100100700000", "^": "6000200500880000000000000000000000000", "_": "6000000000000000000000000000000000f80", "`": "5000400200000000000000000000000000000", "a": "6000000000000700080780880880780000000", "b": "6000800800800f00880880880880f00000000", "c": "6000000000000700880800800880700000000", "d": "6000080080080780880880880880780000000", "e": "6000000000000700880f80800880700000000", "f": "5000300400400f00400400400400400000000", "g": "6000000000000780880880880880780080700", "h": "6000800800800b00c80880880880880000000", "i": "4000400000000c00400400400400e00000000", "j": "4000200000000e00200200200200200200c00", "k": "6000800800800880b00c00a00900880000000", "l": "4000c00400400400400400400400600000000", "m": "8000000000000ec0920920920920920000000", "n": "6000000000000b00c80880880880880000000", "o": "6000000000000700880880880880700000000", "p": "6000000000000f00880880880880f00800800", "q": "6000000000000780880880880880780080080", "r": "5000000000000b00c00800800800800000000", "s": "6000000000000700880600100880700000000", "t": "5000400400400f00400400400400300000000", "u": "6000000000000880880880880980680000000", "v": "6000000000000880880500500200200000000", "w": "8000000000000920920aa0aa0440440000000", "x": "6000000000000880500200200500880000000", "y": "6000000000000880880880500500200200c00", "z": "6000000000000f80100200400800f80000000", "{": "7180200200200200400200200200200180000", "|": "4400400400400400400400400400400400000", "}": "7600100100100100080100100100100600000", "~": "6000000000000400a80100000000000000000", "一": "c000000000000000ffe000000000000000000", "专": "c0407fc080080ffe1003fc008190060018000", "事": "c040ffe2482487fc044ffe0447fc0401c0000", "互": "cffe1001001fc2042084087f0010010ffe000", "件": "c2902904fe510c104105fe410410410410000", "作": "c24024047e4a0d2043e42042043e420420000", "倾": "c23e20853e522dea52a52a56a588414422000", "分": "c110110208208404bfa088088108208c30000", "到": "cfe210a20a44afaa10a10afea1021e2e0e000", "刻": "c102fea20a44af8a10a22ac4a082342c2e000", "前": "c208110ffe0007d44547d44547d44444cc000", "动": "c01079007e012f922124124929a2ea204c000", "势": "c210fbc214354e24252442ffc084104618000", "午": "c4007fc440840040ffe040040040040040000", "周": "c3fe2222fa2222fa2022fa28a4fa40280e000", "和": "c0c071e112112fd211231259295211e100000", "场": "c4fc408410e204fe42a44a692c1202204c000", "夜": "c040ffe22023c444494d48428410468586000", "天": "c7fc040040040ffe0400a00a0110208c06000", "姿": "c44027e0922104288c6080ffe1081f0e0e000", "字": "c040ffe802bfa010020040ffe0400401c0000", "定": "c040ffe8020007fc04024027c2405c083e000", "小": "c0400400402482444444428420400401c0000", "就": "c214f92010ffe8908a8fa8228aaaaaa64e000", "屋": "c7fe4027fe4007fe4885f44205fc420bfe000", "展": "c7fe4027fe4887fe4887fe51050a564982000", "属": "c7fe4027fe4205fc5245fc4207fea2aaf6000", "工": "c7fc040040040040040040040040040ffe000", "干": "c7fc040040040040ffe040040040040040000", "待": "c21047c8102104fec044fe44442440441c000", "息": "c0803f82083f82083f82083f854452a8fa000", "持": "c41047ce104104fe604cfe444424404c1c000", "摸": "c4485fee484fc4846fcc845fe430448d86000", "故": "c220220fbe244224224fa88a88908a8fc6000", "数": "c950590fde324594954214fd4248394c62000", "整": "c110ffe5547d4388554ffe04027c240ffe000", "斜": "c3044a4814f04244224f0621cae4a04204000", "日": "c7fc4044044044047fc4044044044047fc000", "时": "c004f0497e904904f44924924904f0401c000", "景": "c7fc4047fc4047fc040ffe4047fc248cc6000", "月": "c3fc2042043fc2042043fc20440440481c000", "机": "c278248f48248248648748a4824a24a28e000", "来": "c0407fc040248150ffe0e0150248c46040000", "气": "c4007fc8007f8000ff800800800a00a004000", "活": "c40c2f00108105fe0100104fc4848848fc000", "消": "c4922540108fe4820fe0824fe482882886000", "演": "c8105fe1028fc4100fc0944fc4948fc986000", "点": "c04007e0400407fc4044047fc000524892000", "特": "c210a7cf10a102fe304efe24422420421c000", "生": "c4404407fc4408400407fc040040040ffe000", "用": "c7fc4444447fc4444447fc44444444484c000", "的": "c220420fbe8c2882892f8a88a882882f8c000", "睡": "ce0ca70a10efea54afee54a54afee1007c000", "续": "c41047c810afec424a8848efe010224cc2000", "翻": "c1b6e12adafb6712a92fb6adaf92a92fb6000", "节": "c110ffe1100007fc084084084098080080000", "觉": "c484248ffe802bfa2082482480a0122e3e000", "跳": "cf289289aaf6c228228b6caaaa28b4ac8e000", "进": "c8484481fe048c485fe448448488a009fe000", "通": "c8fc4280100fec924fe4924fe492a009fe000", "里": "c7fc4444447fc4444447fc0407fc040ffe000", "钟": "c4106108fee92492492efe410410610410000", "阵": "ce20afea40a90c90afea10a10efe810810000", "随": "ce10b7ea90a3cc64bbcaa4abcea494093e000", "页": "cffe0407fc4044444444444440a0318c06000", "饭": "c40e6f0a800804fe4c24a2494488694562000", "：": "c000000300300000000000000300300000000"}}</script>
+"rules": {"skies": ["clear", "rain", "snow", "wind", "night"], "stories": {"ball": {"dur": 9.0, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "boat": {"dur": 8.0, "rest": 1800, "chance": {"rain": 2.0}}, "box": {"dur": 7.8, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "breath": {"dur": 10.0, "rest": 1800, "chance": {"rain": 0.3, "snow": 0.6, "night": 0.3}}, "bubble": {"dur": 9.6, "rest": 1800, "chance": {"clear": 2.0}}, "cookie": {"dur": 8.4, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "dance": {"dur": 7.4, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "firefly": {"dur": 9.0, "rest": 1800, "chance": {"night": 2.0}}, "flag": {"dur": 9.0, "rest": 1800, "chance": {"wind": 2.0}}, "flower": {"dur": 8.6, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "gum": {"dur": 7.6, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "kite": {"dur": 8.4, "rest": 1800, "chance": {"wind": 2.0}}, "lens": {"dur": 9.4, "rest": 1800, "chance": {"clear": 2.0}}, "magic": {"dur": 9.4, "rest": 7200, "chance": {"clear": 0.5, "rain": 0.5, "snow": 0.5, "wind": 0.5, "night": 0.5}}, "mime": {"dur": 9.3, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "peek": {"dur": 7.6, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "peephole": {"dur": 9.6, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}, "snowball": {"dur": 9.8, "rest": 1800, "chance": {"snow": 2.0}}, "snowman": {"dur": 8.4, "rest": 1800, "chance": {"snow": 2.0}}, "sunspot": {"dur": 9.0, "rest": 1800, "chance": {"clear": 2.0}}, "tap": {"dur": 9.2, "rest": 1800, "chance": {"rain": 2.0}}, "vacuum": {"dur": 8.8, "rest": 1800, "chance": {"clear": 1.0, "rain": 1.0, "snow": 1.0, "wind": 1.0, "night": 1.0}}}, "outfit": {"clear": ["face", "right"], "rain": ["head", "right"], "snow": ["head"], "wind": [], "night": []}, "pose": {"stand": [], "sit": ["feet"], "flop": ["body", "feet", "mouth"], "belly": ["body", "feet", "left", "mouth", "right"], "back": ["face", "feet", "front", "head", "mouth"], "huddle": ["feet", "mouth"], "bundle": ["feet", "mouth"], "cling": ["body", "feet", "left", "mouth", "right"], "hero": ["body", "face", "feet", "left", "right"]}, "gesture": {"yawn": ["mouth", "body"], "scratch": ["head", "arm", "body"], "stomp": ["feet", "body"], "hum": [], "wave": ["arm"], "wink": ["face"]}, "mix": {"clear": {"stand": ["wave", "hum", "yawn", "scratch", "stomp"], "sit": ["wave", "hum", "yawn", "scratch"], "flop": ["wave", "hum"]}, "rain": {"stand": ["wave", "hum", "yawn", "wink", "stomp"], "sit": ["wave", "hum", "yawn", "wink"], "huddle": ["wave", "hum", "wink"]}, "snow": {"stand": ["wave", "hum", "yawn", "wink", "stomp"], "sit": ["wave", "hum", "yawn", "wink"], "bundle": ["wave", "hum", "wink"]}, "wind": {"stand": ["wave", "hum", "scratch", "wink", "stomp"], "cling": ["hum", "wink"], "hero": ["hum"]}, "night": {"stand": ["wave", "hum", "yawn", "scratch", "wink", "stomp"], "sit": ["wave", "hum", "yawn", "scratch", "wink"], "flop": ["wave", "hum", "wink"], "belly": ["hum", "wink"], "back": ["wave", "hum"]}}, "ways": 519, "night": ["sleepy.wake", "sleepy.start", "sleepy.back", "sleepy.hush"]},
+"font": {" ": "6000000000000000000000000000000000000", "!": "4000400400400400400400400000400000000", "\"": "6000500500500000000000000000000000000", "#": "7000480480fc0480480480fc0480480000000", "$": "6200700a80a00a00700280280a80700200000", "%": "8000440a404800801002002404a0440000000", "&": "7000300480480300640940880880740000000", "'": "4000400400400000000000000000000000000", "(": "6100200200400400400400400200200100000", ")": "6400200200100100100100100200200400000", "*": "6000000000000200a80700a80200000000000", "+": "6000000000000200200f80200200000000000", ",": "4000000000000000000000000000400400800", "-": "6000000000000000000f80000000000000000", ".": "4000000000000000000000000000400000000", "/": "6080080100100200200200400400800800000", "0": "6000700880880980a80c80880880700000000", "1": "6000200600200200200200200200700000000", "2": "6000700880080080100200400800f80000000", "3": "6000700880080080300080080880700000000", "4": "6000100300300500500900f80100100000000", "5": "6000f80800800800f00080080880700000000", "6": "6000700880800800f00880880880700000000", "7": "6000f80080080100100200200200200000000", "8": "6000700880880880700880880880700000000", "9": "6000700880880880780080080880700000000", ":": "4000000000000400000000000000400000000", ";": "4000000000000400000000000000400400800", "<": "5000000000100200400800400200100000000", "=": "6000000000000000f80000f80000000000000", ">": "5000000000800400200100200400800000000", "?": "6000700880080080100200200000200000000", "@": "80003804409a0aa0aa0aa0aa0b604003c0000", "A": "80001001002802804407c0440820820000000", "B": "7000f80840840840f80840840840f80000000", "C": "7000380440800800800800800440380000000", "D": "7000f00880840840840840840880f00000000", "E": "7000fc0800800800f80800800800fc0000000", "F": "7000fc0800800800f80800800800800000000", "G": "70003804408008008008c08404403c0000000", "H": "7000840840840840fc0840840840840000000", "I": "4000e00400400400400400400400e00000000", "J": "6000080080080080080080880880700000000", "K": "7000840880900a00c00a00900880840000000", "L": "6000800800800800800800800800f80000000", "M": "8000820820c60c60aa0aa0920920920000000", "N": "7000840c40a40a409409408c08c0840000000", "O": "8000380440820820820820820440380000000", "P": "7000f80840840840f80800800800800000000", "Q": "80003804408208208208208a04403a0000000", "R": "7000f80840840840f80900880880840000000", "S": "7000780840800400300080040840780000000", "T": "8000fe0100100100100100100100100000000", "U": "7000840840840840840840840840780000000", "V": "8000820820440440440280280100100000000", "W": "a000888888888550550550220220220000000", "X": "8000820440440280100280440440820000000", "Y": "8000820440440280280100100100100000000", "Z": "7000fc0040080100200200400800fc0000000", "[": "6700400400400400400400400400400700000", "\\": "6800800400400200200200100100080080000", "]": "6700100100100100100100100100100700000", "^": "6000200500880000000000000000000000000", "_": "6000000000000000000000000000000000f80", "`": "5000400200000000000000000000000000000", "a": "6000000000000700080780880880780000000", "b": "6000800800800f00880880880880f00000000", "c": "6000000000000700880800800880700000000", "d": "6000080080080780880880880880780000000", "e": "6000000000000700880f80800880700000000", "f": "5000300400400f00400400400400400000000", "g": "6000000000000780880880880880780080700", "h": "6000800800800b00c80880880880880000000", "i": "4000400000000c00400400400400e00000000", "j": "4000200000000e00200200200200200200c00", "k": "6000800800800880b00c00a00900880000000", "l": "4000c00400400400400400400400600000000", "m": "8000000000000ec0920920920920920000000", "n": "6000000000000b00c80880880880880000000", "o": "6000000000000700880880880880700000000", "p": "6000000000000f00880880880880f00800800", "q": "6000000000000780880880880880780080080", "r": "5000000000000b00c00800800800800000000", "s": "6000000000000700880600100880700000000", "t": "5000400400400f00400400400400300000000", "u": "6000000000000880880880880980680000000", "v": "6000000000000880880500500200200000000", "w": "8000000000000920920aa0aa0440440000000", "x": "6000000000000880500200200500880000000", "y": "6000000000000880880880500500200200c00", "z": "6000000000000f80100200400800f80000000", "{": "7180200200200200400200200200200180000", "|": "4400400400400400400400400400400400000", "}": "7600100100100100080100100100100600000", "~": "6000000000000400a80100000000000000000", "一": "c000000000000000ffe000000000000000000", "下": "cffe040040040050048044040040040040000", "专": "c0407fc080080ffe1003fc008190060018000", "个": "c0400a0110208c46040040040040040040000", "么": "c08008011011022042084008410421a7e2000", "事": "c040ffe2482487fc044ffe0447fc0401c0000", "互": "cffe1001001fc2042084087f0010010ffe000", "什": "c1101102102106fea10210210210210210000", "件": "c2902904fe510c104105fe410410410410000", "作": "c24024047e4a0d2043e42042043e420420000", "你": "c2802fe482512c10454454492512410430000", "倾": "c23e20853e522dea52a52a56a588414422000", "全": "c0400a0318c063f80400407fc040040ffe000", "分": "c110110208208404bfa088088108208c30000", "到": "cfe210a20a44afaa10a10afea1021e2e0e000", "刻": "c102fea20a44af8a10a22ac4a082342c2e000", "前": "c208110ffe0007d44547d44547d44444cc000", "动": "c01079007e012f922124124929a2ea204c000", "势": "c210fbc214354e24252442ffc084104618000", "午": "c4007fc440840040ffe040040040040040000", "半": "c0404442480407fc040040ffe040040040000", "叫": "c002f2292292292292292292ef32002002000", "周": "c3fe2222fa2222fa2022fa28a4fa40280e000", "和": "c0c071e112112fd211231259295211e100000", "场": "c4fc408410e204fe42a44a692c1202204c000", "夜": "c040ffe22023c444494d48428410468586000", "天": "c7fc040040040ffe0400a00a0110208c06000", "姿": "c44027e0922104288c6080ffe1081f0e0e000", "字": "c040ffe802bfa010020040ffe0400401c0000", "它": "c040ffe802a022082303c02002022021fe000", "定": "c040ffe8020007fc04024027c2405c083e000", "小": "c0400400402482444444428420400401c0000", "就": "c214f92010ffe8908a8fa8228aaaaaa64e000", "展": "c7fe4027fe4887fe4887fe51050a564982000", "属": "c7fe4027fe4205fc5245fc4207fea2aaf6000", "工": "c7fc040040040040040040040040040ffe000", "己": "c7fc0040040040047fc4004004024023fe000", "干": "c7fc040040040040ffe040040040040040000", "彩": "c062f84228920442104fe8380542924108000", "待": "c21047c8102104fec044fe44442440441c000", "息": "c0803f82083f82083f82083f854452a8fa000", "持": "c41047ce104104fe604cfe444424404c1c000", "搭": "c4445fee444384445bae004fe482482cfe000", "摸": "c4485fee484fc4846fcc845fe430448d86000", "故": "c220220fbe244224224fa88a88908a8fc6000", "数": "c950590fde324594954214fd4248394c62000", "整": "c110ffe5547d4388554ffe04027c240ffe000", "斜": "c3044a4814f04244224f0621cae4a04204000", "日": "c7fc4044044044047fc4044044044047fc000", "时": "c004f0497e904904f44924924904f0401c000", "景": "c7fc4047fc4047fc040ffe4047fc248cc6000", "月": "c3fc2042043fc2042043fc20440440481c000", "机": "c278248f48248248648748a4824a24a28e000", "来": "c0407fc040248150ffe0e0150248c46040000", "段": "c19c61441479446678043e422f94408476000", "气": "c4007fc8007f8000ff800800800a00a004000", "活": "c40c2f00108105fe0100104fc4848848fc000", "消": "c4922540108fe4820fe0824fe482882886000", "演": "c8105fe1028fc4100fc0944fc4948fc986000", "点": "c04007e0400407fc4044047fc000524892000", "特": "c210a7cf10a102fe304efe24422420421c000", "生": "c4404407fc4408400407fc040040040ffe000", "用": "c7fc4444447fc4444447fc44444444484c000", "的": "c220420fbe8c2882892f8a88a882882f8c000", "睡": "ce0ca70a10efea54afee54a54afee1007c000", "续": "c41047c810afec424a8848efe010224cc2000", "翻": "c1b6e12adafb6712a92fb6adaf92a92fb6000", "自": "c0400807fc4047fc4044047fc4044047fc000", "节": "c110ffe1100007fc084084084098080080000", "蛋": "cffe04227c240dfe0407fc4447fc044ffa000", "觉": "c484248ffe802bfa2082482480a0122e3e000", "跳": "cf289289aaf6c228228b6caaaa28b4ac8e000", "进": "c8484481fe048c485fe448448488a009fe000", "通": "c8fc4280100fec924fe4924fe492a009fe000", "部": "c11e7d2012454294ff20127d245c4507d0000", "醒": "cfbe52253efa2abeaa8dbe8c8fbe888fbe000", "里": "c7fc4444447fc4444447fc0407fc040ffe000", "钟": "c4106108fee92492492efe410410610410000", "阵": "ce20afea40a90c90afea10a10efe810810000", "随": "ce10b7ea90a3cc64bbcaa4abcea494093e000", "页": "cffe0407fc4044444444444440a0318c06000", "饭": "c40e6f0a800804fe4c24a2494488694562000", "：": "c000000300300000000000000300300000000"}}</script>
 
 <script>
 // Text is always [English, Chinese]. Strings under `px` are drawn in the device's pixel font;
 // run tools/build_gallery.py after changing one, so that the page has the characters it needs.
 const T = {
-  title: { px: ["Clawd Cubic", "Clawd 小屋"] },
-  lead: ["A pixel companion for the HoloCubic desk display. Clawd stands on the clock and acts out the time, the weather, the festivals and what Claude Code is doing on your computer.",
-    "住在 HoloCubic 桌面小屏里的像素伙伴。Clawd 站在时钟上，跟着时间、天气、节日和电脑上 Claude Code 的状态演小剧场。"],
+  title: { px: ["Clawck", "Clawck"] },
+  lead: ["A pixel companion for the HoloCubic desk display. Clawd stands on the clock and acts out the time, the weather, the festivals and what the coding agents on your computer are doing.",
+    "住在 HoloCubic 桌面小屏里的像素伙伴。Clawd 站在时钟上，跟着时间、天气、节日和电脑上 agent 的状态演小剧场。"],
+  nav: [["Director", "导演"], ["Mix", "自己搭"], ["Wake it", "叫醒它"], ["Eggs", "彩蛋"], ["All films", "全部动作"]],
   lang: ["中文", "English"], pause: ["Pause films", "暂停动图"], play: ["Play films", "播放动图"],
   now: ["Right now", "现在"], then: ["At this time of day", "到这个时候"], back: ["Back to now", "回到现在"], time: ["Time of day", "一天中的时间"],
   year: ["Festivals, soonest first", "节日，近的在前"], nowIn: ["Right now, festival week: ", "现在，节日周："], today: ["Today", "就是今天"], week: ["This week", "就在这一周"], days: [n => n > 1 ? `In ${n} days` : "Tomorrow", n => `还有 ${n} 天`],
   yours: ["You set the day", "日期由你来填"], birthday: { px: ["Birthday", "生日"] }, date: { px: ["", "月日"] },
+  skies: ["Weather", "天气"], reel: ["Stories that could come next", "接下来可能演的故事"], another: ["Draw a story", "抽一段"], drawing: ["Drawing…", "抽签中…"], job: ["Give the agent a job", "让 agent 干活"], pat: ["Pet Clawd", "摸摸它"],
+  onlyHere: [l => `Only in weather like this: ${l.join(", ")}.`, l => `天气专属：${l.join("、")}。`],
+  closed: [(n, h) => `${n} has had its turn, so its window closes. It takes ${h > 1 ? h + " hours" : "half an hour"} to open all the way again.`, (n, h) => `${n} 刚演过，窗口先关上，${h > 1 ? h + " 小时" : "半小时"}后才会全开。`],
+  works: ["The agent has something to do, so the story stops right there. Nobody plays the rest of it later.", "agent 来活了，故事当场停下，后面的也不补演。"],
+  stops: ["One pat, and the story is off.", "你一摸，故事就不演了。"],
+  level: ["How far the agent has come", "agent 干到哪一步了"], agree: ["Give your OK", "点头同意"], enough: ["Never mind, stop", "算了，别干了"], finished: ["All done!", "完工！"],
+  needs: [what => `The agent wants to ${what} and needs your OK. Tap the glass, or let it wait.`, what => `agent 想${what}，等你点头。戳一下玻璃也算，不理它也行。`],
+  waits: { "mood.watch": ["Still no answer from you, so out comes the pocket watch.", "你还没回话，它把怀表都掏出来了。"], "mood.asleep": ["You kept it waiting so long that it fell asleep. It wakes up as soon as you answer.", "等太久，睡着了。你一点头它就醒。"] },
+  awake: ["There is your answer! Back to work.", "等到你点头了，赶紧接着干。"], flag: ["The last brick is down and the flag is up. The director takes over again.", "砖铺完，旗子升起来了。接下来又归导演管。"], quit: ["You called it off, so Clawd takes its bricks and goes.", "你喊停了，Clawd 收起砖头就走。"],
+  terms: [["Weather", "天气"], ["Pose", "姿势"], ["Gesture", "小动作"]], lucky: ["Surprise me", "随便来一组"],
+  otherHand: { clear: ["Its right hand holds a drink, so it uses the left.", "右手拿着饮料，换左手来。"], rain: ["Its right hand holds the umbrella, so it uses the left.", "右手撑着伞，换左手来。"] },
+  onwards: ["Next: ", "接着看："],
+  work: ["Here is some work", "来活了"], done: ["That was all", "活干完了"],
+  tries: [(n, of, hint) => n < of ? `Reactions you have seen: ${n} of ${of}. ${hint}` : "You have seen all its reactions. It would like to sleep now.", (n, of, hint) => n < of ? `见过 ${n}/${of} 种反应。${hint}` : "它的反应你都见过了，让它睡吧。"],
+  peek: ["Lift the curtain", "拉开幕布"],
   index: ["Films", "动图目录"], prev: ["Previous", "上一个"], next: ["Next", "下一个"], close: ["Close", "关闭"],
-  foot: [["Every film is recorded from the app’s real code, so the clock in it shows the time of the recording. On-screen text is in Chinese.", "An unofficial fan project. Pixel font: Fusion Pixel, SIL OFL 1.1."],
-    ["动图都由应用的真实代码录制，所以画面里的时钟是录制时设定的时间。", "非官方粉丝作品。像素字体：Fusion Pixel，SIL OFL 1.1。"]],
+  foot: [["Every film is recorded from the app’s real code, so the clock in it shows the time of the recording. The text on it can be set to Chinese as well.", "An unofficial fan project. Pixel font: Fusion Pixel, SIL OFL 1.1."],
+    ["动图都由应用的真实代码录制，所以画面里的时钟是录制时设定的时间。画面上的文字也可以设成中文。", "非官方粉丝作品。像素字体：Fusion Pixel，SIL OFL 1.1。"]],
 };
-// Titles and notes for the sections of actions.md, by English heading, in the order shown here; gap: the index leaves a space before it; rows: its layouts, see ROWS. A section that is missing here still appears, at the end.
+// The shows above the films
+const SHOWS = [
+  { id: "director", px: ["Next on stage", "下一段演什么"], note: ["Clawd has a director. When nothing else is going on, it draws a story every few minutes. The wider a window, the better its chances.", "Clawd 有一位导演。没有别的事时，导演每隔几分钟抽一段故事。窗口越宽，越容易抽中。"] },
+  { id: "mix", px: ["Mix your own", "自己搭一个"], note: [n => `Weather, a pose and a gesture go on top of each other. That makes ${n} combinations. The ones crossed out would need a hand that Clawd doesn’t have free.`, n => `天气、姿势、小动作一层层叠起来，一共有 ${n} 种搭配。划掉的那些，Clawd 的身体忙不过来。`] },
+  { id: "wake", px: ["Wake it up", "半夜叫醒它"], note: ["It is nearly half past eleven and Clawd is in bed. There is only one button, but what happens depends on when you press it.", "夜里十一点半，Clawd 已经睡了。按钮只有一个，什么时候按，反应不一样。"] },
+  { id: "eggs", px: ["Easter eggs", "彩蛋"], note: ["You only see these if you look at the right moment. Or you peek behind the curtain.", "这几段要碰巧才看得到。等不及的话，掀开幕布偷看一眼。"] },
+  { id: "all", px: ["All films", "全部动作"], note: [n => `${n} films, sorted by who gets Clawd moving.`, n => `一共 ${n} 段，按“谁让 Clawd 动起来”来分。`] },
+];
+// Who gets him moving, in the order shown here. act: what he does on the button, see ACTS
+const WHO = [
+  { id: "agent", act: "agent", px: ["Your agent", "agent"], line: ["Something happens in a session", "会话里有动静"] },
+  { id: "self", act: "stories", px: ["Clawd", "Clawd 自己"], line: ["Nothing else to do", "闲着没事"] },
+  { id: "clock", act: "times", px: ["The clock", "时钟"], line: ["It is time", "时间到了"] },
+  { id: "sky", act: "weather", px: ["The sky", "天气"], line: ["Weather and festivals", "外面变天，或者过节"] },
+  { id: "you", act: "touch", px: ["You", "你"], line: ["A pat, or a tilt", "摸一摸，歪一歪"] },
+];
+// Titles and notes for the sections of actions.md, by English heading, in the order shown here; by: who gets him moving, see WHO; rows: its layouts, see ROWS. A section that is missing here still appears, at the end of what he does himself.
 const SECTIONS = {
-  "Scenes": { id: "weather", px: ["Weather", "天气"], note: ["Each sky brings its own digits, outfit and way of passing the time. Without a forecast, Clawd ends up in a half-loaded game world.", "每种天气都有自己的数字颜色、装扮和待机动作。查不到天气时，Clawd 会掉进一个没加载完的游戏世界。"] },
-  "Festival weeks": { id: "festivals", px: ["Festivals", "节日"], note: ["Every festival lasts a week, with decorations beside the clock and now and then a visitor in the sky. On the day itself Clawd usually dresses up and the visitor comes more often. That is the day you see here.", "每个节日过一周：时钟两边摆上装饰，天上偶尔有东西经过。到了当天，Clawd 多半会打扮起来，天上也更热闹。这里录的都是当天。"] },
-  "Events: messages from Claude Code": { id: "claude", gap: true, px: ["While Claude works", "Claude 干活时"], note: ["One look at the desk tells you whether Claude is reading, running commands, waiting for you or done.", "看一眼桌面就知道 Claude 在读文件、跑命令、等你确认，还是已经做完了。"],
+  "Events: messages from your agent": { by: "agent", id: "agent", px: ["While the agent works", "agent 干活时"], note: ["One look at the desk tells you whether your agent is reading, running commands, waiting for you or done.", "看一眼桌面就知道 agent 在读文件、跑命令、等你确认，还是已经做完了。"],
     rows: [["loop", "mood.thinking tool.*", ["Think, act, think again", "想一步，做一步"]], ["list", "mood.bulb mood.spark", ["Other ways to think", "换个法子想"]], ["list", "mood.compact", ["Memory full", "记忆满了"]], ["list", "mood.hourglass mood.coffee", ["Waiting for the background", "等后台"]], ["axis", "mood.waiting mood.watch mood.asleep", ["Waiting for you", "等你回话"]], ["axis", "mood.nod mood.done mood.beat", ["Done", "做完了"]], ["list", "mood.cancelled mood.error", ["Cut short", "没做完"]]] },
-  "Events: how the work is going": { id: "progress", px: ["How it is going", "工作进展"], note: ["Bricks for the steps of the plan, coffee mugs for the time, small Clawds for the sub-agents: progress you can see from across the room.", "砖墙是计划的进度，咖啡杯是用掉的时间，小 Clawd 是派出去的分身，离得远也看得出进展。"],
+  "Events: how the work is going": { by: "agent", id: "progress", px: ["How it is going", "工作进展"], note: ["Bricks for the steps of the plan, coffee mugs for the time, small Clawds for the sub-agents: progress you can see from across the room.", "砖墙是计划的进度，咖啡杯是用掉的时间，小 Clawd 是派出去的分身，离得远也看得出进展。"],
     rows: [["duo", "work.wall work.crew"], ["axis", "work.cups work.tired work.band", ["As the minutes add up", "时间一长"]]] },
-  "Random: general stories": { id: "stories", gap: true, px: ["Stories", "小故事"], note: ["When nothing else is going on, a story of 7 to 10 seconds plays every few minutes, whatever the weather.", "没有别的事时，每隔几分钟演一段 7～10 秒的小故事，什么天气都可能演到。"],
+  "Events: work at night": { by: "agent", id: "night", px: ["Work at night", "夜里来活"], note: ["Clawd gets up for it, nightcap and all, and hangs about for ten minutes afterwards in case there is more.", "戴着睡帽爬起来干活，做完再等十分钟，没有新活才躺下。"],
+    rows: [["axis", "sleepy.wake sleepy.work sleepy.hush sleepy.doze sleepy.sit sleepy.down"]] },
+  "Random: general stories": { by: "self", id: "stories", px: ["Stories", "小故事"], note: ["When nothing else is going on, a story of 7 to 10 seconds plays every few minutes, whatever the weather.", "没有别的事时，每隔几分钟演一段 7～10 秒的小故事，什么天气都可能演到。"],
     rows: [["feature"]] },
-  "Random: stories for one sky": { id: "sky-stories", px: ["Stories for one sky", "天气专属故事"], note: ["You only see these when the weather outside is right.", "外面是这种天气时才看得到。"],
+  "Random: stories for one sky": { by: "self", id: "sky-stories", px: ["Stories for one sky", "天气专属故事"], note: ["You only see these when the weather outside is right.", "外面是这种天气时才看得到。"],
     rows: [["duo", "snowman kite"]] },
-  "Clock: certain times of day": { id: "times", gap: true, px: ["At set times", "到点就演"], note: ["Clawd keeps to a schedule, from getting up at seven to putting on its nightcap at ten to eleven.", "Clawd 有自己的作息：早上七点起床，晚上十点五十戴上睡帽。"],
-    rows: [["day"]] },
-  "Clock: settling in": { id: "lunch-bedtime", px: ["Lunch and bedtime", "午饭和睡前"], note: ["Lunch takes twenty minutes and going to bed takes ten, with something small happening every now and then.", "午饭要吃二十分钟，睡前要坐十分钟，中间不时有点小动静。"],
-    rows: [["small", "lunch.*", ["Lunch, 12:00 to 12:20", "午饭，12:00～12:20"]], ["small", "bedtime.*", ["Bedtime, 22:50 to 23:00", "睡前，22:50～23:00"]]] },
-  "Random: gestures": { id: "gestures", gap: true, px: ["Gestures", "小动作"], note: ["Every minute or two, on top of whatever pose and outfit Clawd is in.", "每一两分钟一次，叠加在当时的姿势和装扮上。"],
+  "Random: gestures": { by: "self", id: "gestures", px: ["Gestures", "小动作"], note: ["Every minute or two, on top of whatever pose and outfit Clawd is in.", "每一两分钟一次，叠加在当时的姿势和装扮上。"],
     rows: [["list"]] },
-  "Idle: poses and sleep": { id: "poses", px: ["Poses and sleep", "姿势和睡觉"], note: ["Clawd changes its pose every few minutes and sleeps from 23:00 to 7:00.", "每几分钟换一个姿势，23 点到早上 7 点睡觉。"] },
-  "Clock: the hop at the minute": { id: "minute", px: ["When the minute turns", "数字翻页时"], note: ["Clawd is standing on the digits when they flip, so it has to jump. Now and then it forgets.", "数字翻页时 Clawd 正站在上面，得跳开。偶尔会忘。"] },
-  "Touch": { id: "touch", px: ["Touch", "摸摸和倾斜"], note: ["The buttons and the tilt sensor reach Clawd too.", "按键和倾斜，Clawd 都有反应。"],
+  "Idle: poses and sleep": { by: "self", id: "poses", px: ["Poses and sleep", "姿势和睡觉"], note: ["Clawd changes its pose every few minutes and sleeps from 23:00 to 7:00.", "每几分钟换一个姿势，23 点到早上 7 点睡觉。"] },
+  "Clock: certain times of day": { by: "clock", id: "times", px: ["At set times", "到点就演"], note: ["Clawd keeps to a schedule, from getting up at seven to putting on its nightcap at ten to eleven.", "Clawd 有自己的作息：早上七点起床，晚上十点五十戴上睡帽。"],
+    rows: [["day"]] },
+  "Clock: settling in": { by: "clock", id: "lunch-bedtime", px: ["Lunch and bedtime", "午饭和睡前"], note: ["Lunch takes twenty minutes and going to bed takes ten, with something small happening every now and then.", "午饭要吃二十分钟，睡前要坐十分钟，中间不时有点小动静。"],
+    rows: [["small", "lunch.*", ["Lunch, 12:00 to 12:20", "午饭，12:00～12:20"]], ["small", "bedtime.*", ["Bedtime, 22:50 to 23:00", "睡前，22:50～23:00"]]] },
+  "Clock: the hop at the minute": { by: "clock", id: "minute", px: ["When the minute turns", "数字翻页时"], note: ["Clawd is standing on the digits when they flip, so it has to jump. Now and then it forgets.", "数字翻页时 Clawd 正站在上面，得跳开。偶尔会忘。"] },
+  "Scenes": { by: "sky", id: "weather", px: ["Weather", "天气"], note: ["Each sky brings its own digits, outfit and way of passing the time. Without a forecast, Clawd ends up in a half-loaded game world.", "每种天气都有自己的数字颜色、装扮和待机动作。查不到天气时，Clawd 会掉进一个没加载完的游戏世界。"] },
+  "Festival weeks": { by: "sky", id: "festivals", px: ["Festivals", "节日"], note: ["Every festival lasts a week, with decorations beside the clock and now and then a visitor in the sky. On the day itself Clawd usually dresses up and the visitor comes more often. That is the day you see here.", "每个节日过一周：时钟两边摆上装饰，天上偶尔有东西经过。到了当天，Clawd 多半会打扮起来，天上也更热闹。这里录的都是当天。"] },
+  "Touch": { by: "you", id: "touch", px: ["Touch", "摸摸和倾斜"], note: ["The buttons and the tilt sensor reach Clawd too.", "按键和倾斜，Clawd 都有反应。"],
     rows: [["duo"]] },
 };
+// Short names for what the mixer has on offer
+const NAMES = {
+  stand: ["standing", "站着"], sit: ["sitting", "坐着"], flop: ["lying on its belly", "趴着"], belly: ["on its back", "四脚朝天"], back: ["back to you", "背对你"], huddle: ["under the umbrella", "蹲在伞下"], bundle: ["huddled up", "缩成一团"], cling: ["holding on", "抱紧时钟"], hero: ["in a cape", "披着披风"],
+  wave: ["wave", "挥手"], hum: ["hum", "哼歌"], yawn: ["yawn", "打哈欠"], scratch: ["scratch its head", "挠头"], wink: ["wink", "眨眼"], stomp: ["stomp", "跺脚"],
+};
+// What there is to try with him at night, in the order it is suggested
+const REACTIONS = {
+  "sleepy.wake": ["Wake it while it is fast asleep.", "先趁它睡熟时叫一声。"], "sleepy.hush": ["Let it finish the work.", "让它把活干完试试。"],
+  "sleepy.start": ["Call it again while it dozes on its feet.", "趁它站着打瞌睡，再叫一次。"], "sleepy.back": ["Wake it, and say at once that there is nothing left to do.", "刚把它叫醒，马上又说活干完了。"],
+};
+// The course of such a night: what each step is called, and the scenes in it
+const COURSE = [[["asleep", "睡着"], "mood.sleeping", "sleepy.back"], [["woken", "惊醒"], "sleepy.wake", "sleepy.start"], [["working", "干活"], "sleepy.work"], [["shh", "嘘"], "sleepy.hush"], [["dozing", "站着睡"], "sleepy.doze"], [["sitting", "坐着睡"], "sleepy.sit"], [["lying down", "躺下"], "sleepy.down"]];
+// The easter eggs, each with a hint
+const EGGS = { twin: ["11:11", "11:11"], platform: ["9:45, or nine and three quarters", "9:45，也就是 9¾ 点"], late: ["The minute turns, and it is busy humming", "数字要翻页，它还在哼歌"], float: ["The minute turns by moonlight", "月光下，数字翻页"], coder: ["October 24", "10 月 24 日"], lost: ["Nobody has set a city", "忘了填城市"] };
+// Why a gesture does not go with the rest: by outfit or pose and the part of him that is busy, or by the part alone; "wind.": the gesture leaves out that sky
+const WHY = {
+  "clear.face": ["The sunglasses hide its eyes.", "墨镜挡着眼睛呢。"], "rain.head": ["The umbrella is in the way.", "头顶有伞，够不着。"], "snow.head": ["There is snow on its head.", "头上还堆着雪。"], "wind.": ["Not with this wind in its face.", "风这么大，不敢张嘴。"],
+  "back.face": ["It has its back to you.", "正背对着你，看不见。"], "back.head": ["It has its back to you.", "正背对着你，看不见。"], "back.mouth": ["It has its back to you.", "正背对着你，看不见。"], "hero.face": ["It is squinting into the wind.", "正眯着眼顶风。"],
+  feet: ["It would have to stand up for that.", "得先站起来才行。"], mouth: ["Its mouth is hidden.", "嘴被挡住了。"], body: ["Not while it is lying down.", "躺着趴着都不行。"], arm: ["Both hands are busy.", "两只手都没空。"], face: ["Its eyes are hidden.", "眼睛被挡住了。"], head: ["Something is on its head.", "头顶没地方了。"],
+};
+// What the agent may have to do in a job, and what that is called. icon: 9 by 8 pixels, and its colours
+const TOOLS = {
+  "mood.thinking": { does: ["think", "想一想"], icon: ["011111110 111111111 112121211 112121211 111111111 011111110 001100000 001000000", "#fff", "#5a6b85"] },
+  "tool.read": { does: ["read files", "读文件"], icon: ["011101110 111111111 122212221 111111111 122212221 111111111 333313333 000030000", "#fff", "#95a3b8", "#5f8ee8"] },
+  "tool.web": { does: ["look things up", "上网查"], icon: ["000111100 001111110 011100110 011000010 111000000 111100000 222222222 222222222", "#4fdcff", "#5f8ee8"] },
+  "tool.pen": { does: ["edit code", "改代码"], icon: ["000000330 000001333 000011130 000111100 001111000 011110000 021100000 022000000", "#ffd23f", "#dfe7f1", "#ff7e9c"] },
+  "tool.term": { does: ["run a command", "跑命令"], icon: ["111111111 122222221 123222221 122322221 123222221 122233321 122222221 111111111", "#8498ba", "#10151d", "#5bf0a4"] },
+};
+const RISKY = ["tool.pen", "tool.term"];                                  // what may take your OK
 const MOMENTS = [[420, "7:00", ["Gets up", "起床"]], [540, "9:00", ["Strikes the hour", "整点敲钟"]], [671, "11:11", ["Counts the digits", "数数字"]], [720, "12:00", ["Lunch", "午饭"]],
   [1080, "18:00", ["Off work", "下班"]], [1370, "22:50", ["Bedtime", "准备睡觉"]], [1380, "23:00", ["Asleep", "睡着了"]]];
 
@@ -613,12 +881,12 @@ const keep = (k, v) => { try { return v === undefined ? localStorage.getItem(k) 
 let L = Number(keep("lang") ?? (/^zh/i.test(navigator.language) ? 1 : 0));
 let still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-const order = Object.keys(SECTIONS), rank = s => (order.indexOf(s.key) + 1 || 99);
-const sections = DATA.sections.map((s, i) => ({ id: "s" + i, px: s.title, ...SECTIONS[s.key], ...s })).sort((a, b) => rank(a) - rank(b));
+const order = Object.keys(SECTIONS), rank = s => WHO.findIndex(w => w.id === (SECTIONS[s.key]?.by ?? "self")) * 100 + (order.indexOf(s.key) + 1 || 99);
+const sections = DATA.sections.map((s, i) => ({ id: "s" + i, by: "self", px: s.title, ...SECTIONS[s.key], ...s })).sort((a, b) => rank(a) - rank(b));
 const films = sections.flatMap(s => s.items.map(f => ({ ...f, col: s.col }))), byName = Object.fromEntries(films.map(f => [f.name, f]));
 const MEDIA = JSON.parse($("media")?.textContent ?? "{}");                 // only in the single file that build_gallery.py --single writes
-const src = f => MEDIA[f.film] ? "data:image/gif;base64," + MEDIA[f.film] : `media/${f.film}.gif`;
-const setHash = url => { try { history.replaceState(null, "", url); } catch {} };   // some previews don't allow it
+const url = film => MEDIA[film] ? "data:image/gif;base64," + MEDIA[film] : `media/${film}.gif`, src = f => url(f.film);
+const setHash = to => { try { history.replaceState(null, "", to); } catch {} };   // some previews don't allow it
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
 
 // ------------------------------------------------------------ pixels
@@ -663,12 +931,12 @@ function clock(m) {
 function freeze(img) {
   img.parentNode.querySelector("canvas")?.remove();
   if (!still || !img.naturalWidth) return;
-  const c = el("canvas", { width: 320, height: 240 }); c.getContext("2d").drawImage(img, 0, 0); img.after(c);
+  const c = el("canvas", { width: 320, height: 240 }); const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 320, 240); img.after(c);
 }
 const watch = img => { img.addEventListener("load", () => freeze(img)); return img; };
 function setStill(on) {
   still = on; root.classList.toggle("still", on); $("pause").textContent = T[on ? "play" : "pause"][L];
-  document.querySelectorAll("#live,#main img").forEach(freeze);
+  document.querySelectorAll("#live,.show img").forEach(freeze);
 }
 
 // ------------------------------------------------------------ the year: the festivals, each at its next date
@@ -720,7 +988,7 @@ function paint() {
   const g = c.getContext("2d"), img = g.createImageData(w, h), d = img.data;
   const one = (parseFloat(getComputedStyle(document.querySelector(".cube")).scale) || 1) / DOT, cx = (stage.left + stage.width / 2) / DOT, mid = (top + stage.height / 2) / DOT, cy = mid + 152 * one;      // one: a pixel of the cube at full size, cy: the middle of the foot
   const away = (x, y) => Math.hypot((x - cx) / 450, (y - cy) / (y < cy ? 125 : 135)) / one / reach;      // 0 under the foot, 1 where the light ends
-  const words = [$("title").parentNode, $("pause"), $("lang"), $("read")].map(e => e.getBoundingClientRect());
+  const words = [$("title").parentNode, $("nav"), $("pause"), $("lang"), $("read")].map(e => e.getBoundingClientRect());
   const quiet = (x, y) => words.some(r => x * DOT > r.left - 16 && x * DOT < r.right + 8 && y * DOT > r.top + scrollY - 16 && y * DOT < r.bottom + scrollY + 12);      // no stars among the words
   const put = (x, y, r, gr, b, a) => { const o = (y * w + x) * 4; d[o] = r; d[o + 1] = gr; d[o + 2] = b; d[o + 3] = a; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -794,6 +1062,321 @@ if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
   $("stage").addEventListener("pointerleave", () => { cube.setProperty("--tx", "0deg"); cube.setProperty("--ty", "0deg"); });
 }
 
+// ------------------------------------------------------------ the shows
+const RULES = DATA.rules, demo = (sky, name) => `demo_${sky}_${name}`, skyFilm = sky => byName[sky], wait = ms => new Promise(r => setTimeout(r, ms));
+const pickOne = list => list[Math.random() * list.length | 0];
+const seen = {};                                                          // which show is on the screen: what runs by itself waits for that
+const watching = new IntersectionObserver(l => l.forEach(e => seen[e.target.id] = e.isIntersecting), { threshold: .35 });
+const quietly = id => still || document.hidden || $("big").open || !seen[id];
+// A film from its first picture on. Browsers keep all pictures with the same address in step, so each run gets an address of its own.
+const bytes = {};
+async function fresh(film) {
+  try {
+    if (location.protocol === "file:" && !MEDIA[film]) throw film;         // opened as a file, where fetch may not read
+    if (!bytes[film]) { const r = await fetch(url(film)); if (!r.ok) throw r; bytes[film] = await r.blob(); }
+    return URL.createObjectURL(bytes[film]);
+  } catch { return MEDIA[film] ? url(film) : `${url(film)}?${performance.now()}`; }
+}
+async function roll(img, film, now = () => true) {
+  const next = new Image(); next.src = await fresh(film); await next.decode().catch(() => {});
+  if (!now()) return false;
+  const old = img.src; img.parentNode.querySelector("canvas")?.remove(); img.src = next.src;
+  if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+  return true;
+}
+
+// ------------------------------------------------------------ the director, by the rule of package/director.lua
+// now: seconds that have passed for him, from draw to draw; last: when each story began; turn: counts up with every change of plan, so that whatever is still under way knows it is over
+const stage = { sky: RULES.skies[0], now: 0, last: {}, turn: 0, timer: 0, said: null };
+const chance = name => {
+  const s = RULES.stories[name], ago = name in stage.last ? (stage.now - stage.last[name]) / s.rest : 9;
+  return (s.chance[stage.sky] ?? 0) * Math.max(0, Math.min(1, (ago - .25) / .75));
+};
+const windows = Object.keys(RULES.stories).map(name => {
+  const b = el("button", { onclick: () => draw(name) }, watch(el("img", { alt: "", width: 160, height: 120 })));
+  b.dataset.name = name; b.setAttribute("aria-label", name); $("reel").append(b); return b;
+});
+const windowOf = name => windows.find(b => b.dataset.name === name);
+function open_() { for (const b of windows) b.style.setProperty("--c", chance(b.dataset.name)); }      // as wide as its chance
+function dress() {                                                        // the windows for this sky
+  for (const b of windows) {
+    const here = stage.sky in RULES.stories[b.dataset.name].chance; b.classList.toggle("gone", !here); b.disabled = !here;
+    b.title = here ? `${b.dataset.name}${[": ", "："][L]}${byName[b.dataset.name].text[L]}` : "";
+    const film = url(demo(stage.sky, b.dataset.name)), img = b.firstChild; if (here && img.getAttribute("src") !== film) img.src = film;
+  }
+  open_();
+}
+function say(name, small, why) { stage.said = [name, small, why]; tell(); }      // what is on, and what the director has to say about it
+function tell() {                                                         // the text for rain only says that it is the same as drizzle
+  const [name, small, why] = stage.said, f = byName[name === "rain" ? "drizzle" : name]; $("said").dataset.sky = stage.sky;
+  $("said").replaceChildren(el("h3", { innerHTML: pixels(name) }), el("p", { textContent: f.text[L] }), ...small ? [el("small", { textContent: when(f) })] : [], ...why ? [el("p", { className: "why", textContent: why() })] : []);
+  $("scene").alt = f.text[L];
+}
+function spin(to, now) {                                                  // the needle goes round twice and stops at `to`, in pixels
+  const reel = $("reel"), wide = reel.clientWidth, way = 2 * wide + Math.min(to, wide - 1), start = performance.now();
+  return new Promise(done => {
+    const step = t => {
+      if (!now()) return done();                                          // called off: leave everything as it is now
+      const q = Math.max(0, Math.min(1, (t - start) / 2300)), x = way * (1 - (1 - q) ** 3) % wide;      // the first frame may be older than start
+      $("needle").style.left = x + "px"; const on = windows.findLast(b => !b.disabled && b.offsetLeft <= x) ?? windows.find(b => !b.disabled); windows.forEach(b => b.classList.toggle("lit", b === on)); $("draw").textContent = on.dataset.name;
+      if (q < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+}
+// All windows end to end, and a point on them by chance: whose window it is in, and how far along, 0..1
+function lot() {
+  const list = windows.map(b => b.dataset.name).filter(chance); let r = Math.random() * list.reduce((n, s) => n + chance(s), 0);
+  for (const s of list) { if (r < chance(s)) return [s, r / chance(s)]; r -= chance(s); }
+  return [list.at(-1), .5];
+}
+function settled(off = false) {                                            // nothing is being drawn. off: there is something more important going on
+  $("reel").classList.remove("turning"); $("reel").classList.toggle("off", off); $("desk").classList.remove("waiting");
+  windows.forEach(b => b.classList.remove("lit", "won")); $("draw").classList.remove("busy", "won"); $("draw").textContent = T.another[L];
+}
+async function draw(name) {                                               // name: somebody clicked its window; without one, chance decides
+  clearTimeout(stage.timer); const turn = ++stage.turn, now = () => turn === stage.turn;
+  settled(); stage.now += 120 + Math.random() * 180; open_();      // two to five minutes later
+  if (!name) {
+    if (!still) {                                                         // until the windows have settled
+      $("reel").classList.add("turning"); $("desk").classList.add("waiting"); $("draw").classList.add("busy"); $("draw").textContent = T.drawing[L];
+      await wait(650); if (!now()) return;
+    }
+    const [one, along] = lot(); name = one;
+    const b = windowOf(name); if (!still) await spin(b.offsetLeft + along * b.offsetWidth, now);
+    if (!now()) return;
+    if (!still) { b.classList.add("won"); $("draw").classList.replace("busy", "won"); await wait(640); if (!now()) return; }
+  }
+  const b = windowOf(name), film = demo(stage.sky, name);
+  if (!await roll($("scene"), film, now)) return;
+  $("desk").classList.remove("waiting");
+  if (!still) {                                                           // it comes out of its window and onto the stage
+    const from = b.firstChild.getBoundingClientRect(), cut = b.getBoundingClientRect(), to = $("scene").parentNode, at = to.getBoundingClientRect(), k = from.width / at.width, px = v => Math.max(0, v / k) + "px";
+    to.animate([{ transform: `translate(${from.left - at.left}px,${from.top - at.top}px) scale(${k})`, clipPath: `inset(0 ${px(from.right - cut.right)} 0 ${px(cut.left - from.left)})` }, { transform: "none", clipPath: "inset(0)" }], { duration: 520, easing: "cubic-bezier(.3,.8,.3,1)" });
+  }
+  const s = RULES.stories[name]; stage.last[name] = stage.now; say(name, false, () => T.closed[L](name, s.rest / 3600));
+  await wait(still ? 0 : 900); if (!now()) return;
+  settled(); open_();
+  stage.timer = setTimeout(carryOn, s.dur * 1000 - 400);
+}
+function carryOn() { if (quietly("s-director")) stage.timer = setTimeout(carryOn, 700); else draw(); }
+async function pet() {                                                    // the end of any story
+  if (job) return still || hearts($("runner").firstElementChild);          // but not of a job
+  clearTimeout(stage.timer); const turn = ++stage.turn, now = () => turn === stage.turn;
+  settled(true); open_();
+  if (!await roll($("scene"), demo(stage.sky, "pet"), now)) return;
+  say("pet", false, () => T.stops[L]); await wait(4600); if (now()) carryOn();
+}
+function setSky(sky) {
+  stage.sky = sky; if (job) { dress(); marks(); return put(job.film); }      // the work goes on, whatever the weather
+  stage.turn++; clearTimeout(stage.timer); settled(); dress(); marks();
+  const own = windows.map(b => b.dataset.name).filter(n => sky in RULES.stories[n].chance && RULES.skies.some(k => !(k in RULES.stories[n].chance))), turn = stage.turn;
+  roll($("scene"), skyFilm(sky).film, () => turn === stage.turn); say(sky, false, () => T.onlyHere[L](own));
+  stage.timer = setTimeout(carryOn, 3200);
+}
+const marks = () => [...$("skies").children].forEach((b, i) => b.setAttribute("aria-pressed", RULES.skies[i] === stage.sky));
+function showDirector() {
+  $("skies").setAttribute("aria-label", T.skies[L]); $("reel").setAttribute("aria-label", T.reel[L]);
+  $("skies").replaceChildren(...RULES.skies.map(sky => el("button", { textContent: skyName(sky), onclick: () => setSky(sky) })));
+  if (!$("draw").matches(".busy,.won")) $("draw").textContent = T.another[L];
+  $("job").textContent = T.job[L]; $("stop").textContent = T.enough[L]; $("pet").textContent = T.pat[L]; $("level").setAttribute("aria-label", T.level[L]);
+  marks(); if (stage.said) { dress(); tell(); } if (job) signs();
+}
+$("draw").onclick = () => { if (job) { stage.turn++; leave(draw); } else if (!$("draw").matches(".busy,.won")) draw(); };
+$("job").onclick = () => { if (job) job.yes?.(); else work(); };              // one button from beginning to end: whoever gave the job there is asked there
+$("glass").onclick = () => job?.yes?.();
+$("stop").onclick = () => { if (job && !job.over) quit(); };
+$("pet").onclick = () => pet();
+const skyName = sky => skyFilm(sky).when[L];
+
+// ------------------------------------------------------------ a job for the agent: a level for Clawd to walk through
+// He jumps at a block, out comes what the agent does next, and he carries that to the next one and lays bricks on the way: that is how far the job has come. One of the blocks takes your OK. At the end there is a flag.
+// at: the block he has come to, open: how many are open, gate: the one that takes your OK, asks: he stands under it, yes: what to call when you agree, over: finished or called off, film: what is on
+let job = null;
+const LANE = 3600;                                                        // from one block to the next, in ms
+const SIGNS = { "?": ["01110 10001 00001 00110 00100 00000 00100", 5], "!": ["111 111 111 111 000 111 111", 6] };
+const crate = (sign, icon) => `<svg viewBox="0 0 15 15" shape-rendering="crispEdges" aria-hidden="true">${icon ? box(1, 0, 13, 15, "#3a475c") + box(0, 1, 15, 13, "#3a475c") + box(1, 1, 13, 13, "#10151d") + art(icon[0], 3, 4, 1, ...icon.slice(1))
+  : box(1, 0, 13, 15, "#ff9a2e") + box(0, 1, 15, 12, "#ff9a2e") + box(1, 0, 13, 13, "#ffd23f") + box(0, 1, 14, 11, "#ffd23f") + art(SIGNS[sign][0], SIGNS[sign][1], 3, 1, "#8a4a12")}</svg>`;
+const POSES = {                                                           // how he looks in the level, by what is on
+  "mood.knock": { cls: "taps", ar: -10 }, "mood.watch": { al: 8, ar: 8 }, "mood.done": { cls: "hops", eyes: "happy", al: -14, ar: -14 }, "mood.cancelled": { cls: "walks", eyes: "shut", al: 8, ar: 8 }, "sleepy.start": { al: -16, ar: -16 },
+  "mood.asleep": () => ({ eyes: "shut", al: 14, ar: 14, off: [0, 1, 2].map(k => later(art(ZED, 98, -8, 4, "#a8bce0"), "float", 4.2, k * 1.4, "--x:26px")).join("") }),
+};
+function pose(name) {
+  const p = POSES[name], tool = TOOLS[name]?.icon;                       // a tool he holds up
+  $("runner").innerHTML = him(typeof p === "function" ? p() : p ?? { cls: "walks", ar: -8, on: art(tool[0], 100, -12, 4, ...tool.slice(1)) });
+}
+function signs() {                                                        // the blocks and the buttons, as they are now
+  const at = job.over === "won" ? 4 : job.at, name = job.steps[at];
+  [...$("level").querySelectorAll(".block")].forEach((b, i) => {
+    const open = i < job.open, does = TOOLS[job.steps[i]], asks = job.asks && i === job.at; b.className = "block" + (asks ? " ask" : open && i === job.at && !job.over ? " on" : "");
+    b.firstElementChild.outerHTML = open ? crate("", does.icon) : crate(asks ? "!" : "?"); b.lastElementChild.textContent = open || asks ? does.does[L].replace(/^./, c => c.toUpperCase()) : "";
+  });
+  $("level").setAttribute("aria-valuenow", at); $("level").setAttribute("aria-valuetext", TOOLS[name]?.does[L] ?? T.finished[L]);
+  const b = $("job"); b.classList.toggle("ask", job.asks); b.classList.toggle("busy", !job.asks && !job.over); b.classList.toggle("won", job.over === "won"); $("glass").classList.toggle("ask", job.asks);
+  b.textContent = job.over ? T[job.over === "won" ? "finished" : "job"][L] : job.asks ? T.agree[L] : TOOLS[name].does[L].replace(/^./, c => c.toUpperCase()) + "…";
+  b.disabled = job.over === "quit"; $("stop").hidden = !!job.over; $("draw").disabled = !job.over;
+}
+async function put(film) {                                                // on the stage, under the sky there is by then
+  if (!film) return; job.film = film; const mine = job, run = ++job.run; await roll($("scene"), demo(stage.sky, film), () => job === mine && run === mine.run);
+}
+function bump() {                                                         // he jumps, and the block gives
+  if (still) return;
+  const b = $("level").querySelectorAll(".block")[job.at], up = Math.max(8, $("runner").getBoundingClientRect().top - b.getBoundingClientRect().bottom);
+  $("runner").animate([{ transform: "none", easing: "cubic-bezier(.2,.7,.4,1)" }, { transform: `translateY(${-up}px)`, offset: .45, easing: "cubic-bezier(.6,0,.8,.3)" }, { transform: "none" }], 400);
+  b.animate([{ transform: "none" }, { transform: "translateY(-8px)" }, { transform: "none" }], { duration: 200, delay: 170 });
+}
+async function ask(now) {                                                 // what he does until you agree, by the rule of package/progress.lua, where he takes out the watch after a minute and sleeps after five. false: called off
+  let yes = false; const answer = new Promise(done => job.yes = () => { yes = true; job.yes = null; done(); });
+  job.asks = true;
+  for (const [film, secs] of [["mood.knock", 7], ["mood.watch", 8], ["mood.asleep"]]) {
+    await put(film); if (!now()) return false; if (yes) break;
+    pose(film); signs(); const what = TOOLS[job.steps[job.at]].does; say(film, false, () => T.waits[film]?.[L] ?? T.needs[L](what[L]));
+    await (secs ? Promise.race([answer, wait(secs * 1000)]) : answer); if (!now()) return false; if (yes) break;
+  }
+  const slept = job.film === "mood.asleep"; job.asks = false; job.open = job.at + 1; signs();
+  if (slept) {                                                            // he comes to over his sign
+    await put("sleepy.sign"); if (!now()) return false;
+    pose("sleepy.start"); say("sleepy.start", false, () => T.awake[L]); await wait(2600);
+  }
+  return now();
+}
+async function work() {
+  clearTimeout(stage.timer); const turn = ++stage.turn, now = () => turn === stage.turn;
+  settled(); open_();
+  const tools = Object.keys(TOOLS).slice(1).sort(() => Math.random() - .5).slice(0, 3), steps = ["mood.thinking", ...tools];
+  job = { steps, at: 0, open: 0, gate: steps.indexOf(pickOne(tools.filter(t => RISKY.includes(t)))), asks: false, yes: null, over: "", film: "", run: 0 };
+  const level = $("level"); level.className = "level way"; level.style.setProperty("--at", 0);
+  level.replaceChildren(el("i", { className: "laid" }), ...steps.map((_, i) => { const b = el("button", { tabIndex: -1, onclick: () => { if (job?.asks && i === job.at) job.yes?.(); else if (!still) b.animate([{ rotate: "0deg" }, { rotate: "-9deg" }, { rotate: "9deg" }, { rotate: "0deg" }], 220); }, innerHTML: crate("?") }, el("span")); b.className = "block"; b.style.setProperty("--n", i); return b; }),
+    el("i", { className: "pole", innerHTML: `<svg viewBox="0 0 14 10" shape-rendering="crispEdges" aria-hidden="true">${box(7, 0, 7, 7, "#ffd23f") + box(0, 2, 7, 7, "#ffd23f") + box(0, 9, 7, 1, "#ff9a2e")}</svg>` }), el("div", { className: "runner clawd", id: "runner", onclick: () => pet() }));
+  pose("mood.thinking"); $("reel").classList.add("shut"); $("reel").inert = true; level.hidden = false; level.scrollIntoView({ block: "nearest" });
+  signs(); await wait(still ? 0 : 500); if (!now()) return;
+  for (let i = 0; i < steps.length; i++) {
+    job.at = i; if (i === job.gate && !await ask(now)) return;
+    await put(steps[i]); if (!now()) return;
+    job.open = i + 1; pose(steps[i]); signs(); bump(); say(steps[i], i > 0, i ? null : () => T.works[L]);
+    if (steps[i + 1]) fresh(demo(stage.sky, steps[i + 1])).then(URL.revokeObjectURL);      // so that the next one is here in time
+    level.style.setProperty("--at", i + 1); await wait(LANE); if (!now()) return;
+  }
+  await put("mood.done"); if (!now()) return;
+  job.over = "won"; job.at = 4; pose("mood.done"); level.classList.add("won"); signs(); confetti(); say("mood.done", false, () => T.flag[L]);
+  await wait(5200); if (now()) leave();
+}
+async function quit() {                                                   // he goes back where he came from, and the bricks go with him
+  const turn = ++stage.turn, now = () => turn === stage.turn;
+  job.over = "quit"; job.asks = false; job.yes = null; signs(); $("level").classList.add("quit"); $("level").style.setProperty("--at", -1.4);
+  await put("mood.cancelled"); if (!now()) return;
+  pose("mood.cancelled"); say("mood.cancelled", false, () => T.quit[L]); await wait(5000); if (now()) leave();
+}
+function leave(next = carryOn) {                                          // the windows open again
+  job = null; $("level").hidden = true; $("reel").classList.remove("shut"); $("reel").inert = false; $("draw").disabled = $("job").disabled = false; $("job").className = "act-now"; $("job").textContent = T.job[L]; $("stop").hidden = true; settled(); next();
+}
+function confetti() {
+  if (still) return;
+  const x = $("runner").offsetLeft + $("runner").offsetWidth / 2;
+  for (let i = 0; i < 26; i++) {
+    const c = el("i", { className: "confetti" }), out = (Math.random() - .5) * 260, up = 40 + Math.random() * 70; $("level").append(c);
+    c.style.cssText = `left:${x}px;bottom:50px;background:${["#ffd23f", "#ff5548", "#5bf0a4", "#4fdcff", "#ff7e9c", "#fff"][i % 6]}`;
+    c.animate([{ transform: "none", easing: "cubic-bezier(.2,.7,.5,1)" }, { transform: `translate(${out * .6}px,${-up}px)`, offset: .4, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translate(${out}px,34px)`, opacity: 1, offset: .95 }, { transform: `translate(${out}px,34px)`, opacity: 0 }], { duration: 1300 + Math.random() * 900, delay: 250, fill: "both" }).onfinish = () => c.remove();
+  }
+}
+
+// ------------------------------------------------------------ the mixer: a sky + a pose + a gesture
+const mix = { sky: "rain", pose: "sit", gesture: "wave", timer: 0, turn: 0, no: null };      // no: a gesture that was asked for and does not go with the rest
+const goes = () => RULES.mix[mix.sky][mix.pose];                          // the gestures that go with the sky and the pose
+function trouble(g) {                                                     // what is in the way of a gesture, from the parts it uses
+  const outfit = RULES.outfit[mix.sky], pose = RULES.pose[mix.pose], busy = p => outfit.includes(p) || pose.includes(p);
+  for (const p of RULES.gesture[g]) {
+    if (outfit.includes(p) && WHY[`${mix.sky}.${p}`]) return WHY[`${mix.sky}.${p}`];
+    if (busy(p) || p === "arm" && busy("left") && busy("right")) return WHY[`${mix.pose}.${p}`] ?? WHY[p] ?? WHY.body;
+  }
+  return WHY[mix.sky + "."] ?? WHY.body;
+}
+function terms() {                                                        // the three lists and the films above them
+  const lists = { sky: RULES.skies, pose: Object.keys(RULES.mix[mix.sky]), gesture: Object.keys(RULES.gesture) };
+  const picture = { sky: skyFilm(mix.sky).film, pose: mix.pose === "stand" ? skyFilm(mix.sky).film : demo(mix.sky, mix.pose), gesture: demo(mix.sky, "stand+" + mix.gesture) };
+  Object.entries(lists).forEach(([k, list]) => {
+    const box = $("t-" + k), img = box.querySelector("img"); if (img.getAttribute("src") !== url(picture[k])) img.src = url(picture[k]);
+    box.querySelector("ul").replaceChildren(...list.map(v => {
+      const fits = k !== "gesture" || goes().includes(v), b = el("button", { textContent: k === "sky" ? skyName(v) : NAMES[v]?.[L] ?? v, onclick: () => { stopMixing(); choose(k, v); [...$("t-" + k).querySelectorAll("li button")][list.indexOf(v)]?.focus({ preventScroll: true }); } });
+      b.setAttribute("aria-pressed", mix[k] === v); if (!fits) { b.setAttribute("aria-disabled", true); b.title = trouble(v)[L]; } return el("li", {}, b);
+    }));
+  });
+}
+function result() {
+  const f = byName[mix.gesture], right = [RULES.outfit[mix.sky], RULES.pose[mix.pose]].some(l => l.includes("right")), other = RULES.gesture[mix.gesture].includes("arm") && right && T.otherHand[mix.sky];
+  const no = mix.no && (NAMES[mix.no]?.[L] ?? mix.no).replace(/^./, c => c.toUpperCase()) + ["? ", "？"][L] + trouble(mix.no)[L];
+  $("mixed").alt = f.text[L]; $("outcome").replaceChildren(...no ? [el("p", { className: "why", textContent: no })] : [el("p", { textContent: f.text[L] }), ...other ? [el("p", { className: "why", textContent: other[L] })] : []]);
+}
+function choose(k, v) {
+  if (k === "gesture" && !goes().includes(v)) { mix.no = v; $("mixed").parentNode.animate([0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 280); return result(); }
+  mix[k] = v; mix.no = null;
+  if (!RULES.mix[mix.sky][mix.pose]) mix.pose = "stand";
+  if (!goes().includes(mix.gesture)) mix.gesture = pickOne(goes());
+  terms(); result(); const turn = ++mix.turn; roll($("mixed"), demo(mix.sky, `${mix.pose}+${mix.gesture}`), () => turn === mix.turn);
+}
+function lucky() {
+  const was = { ...mix };
+  do { mix.sky = pickOne(RULES.skies); mix.pose = pickOne(Object.keys(RULES.mix[mix.sky])); mix.gesture = pickOne(goes()); } while (mix.gesture === was.gesture || mix.sky === was.sky && mix.pose === was.pose);
+  choose("gesture", mix.gesture);
+}
+const stopMixing = () => clearInterval(mix.timer);                        // it goes through a few by itself until somebody takes over
+function showMixer() {
+  const kinds = ["sky", "pose", "gesture"], sign = (c, more = "") => el("div", { className: "sign " + more, innerHTML: pixels(c) });
+  if (!$("mixed")) $("sum").append(...kinds.flatMap((k, i) => [el("div", { className: "term", id: "t-" + k }, el("div", { className: "film" }, watch(el("img", { alt: "", width: 160, height: 120 }))), el("b"), el("ul")), sign(i < 2 ? "+" : "=", i < 2 ? "" : "is")]),
+    el("div", { className: "result" }, el("div", { className: "film" }, el("img", { id: "mixed", alt: "", width: 160, height: 120 })), el("div", { className: "text", id: "outcome" })), el("div", { className: "pull" }, el("button", { className: "act-now main", id: "lucky", onclick: () => { stopMixing(); lucky(); } })));
+  $("sum").querySelectorAll(".sign").forEach(e => e.dataset.sky = "clear"); $("lucky").textContent = T.lucky[L];
+  kinds.forEach((k, i) => { $("t-" + k).querySelector("b").textContent = T.terms[i][L]; $("t-" + k).querySelector("ul").setAttribute("aria-label", T.terms[i][L]); });
+  terms(); result();
+}
+// ------------------------------------------------------------ woken at night, by the rules of package/sleepy.lua: how he takes it depends on what he was doing
+// The scenes that come to an end by themselves: after how many seconds, and what follows. In the app he dozes for three minutes and sits for seven.
+const AFTER = { "sleepy.wake": [7.3, "sleepy.work"], "sleepy.start": [4.8, "sleepy.work"], "sleepy.hush": [5.3, "sleepy.doze"], "sleepy.back": [5.2, "mood.sleeping"], "sleepy.doze": [9.6, "sleepy.sit"], "sleepy.sit": [9.8, "sleepy.down"], "sleepy.down": [8, "mood.sleeping"] };
+const RISE = 1500;                                                        // so long he only opens one eye, and may sleep on
+const bed = { now: "mood.sleeping", since: 0, turn: 0, timer: 0, seen: new Set(), alone: true };      // alone: nobody has pressed the button yet, so it presses itself
+const atWork = () => ["sleepy.wake", "sleepy.start", "sleepy.work"].includes(bed.now);
+async function lie(name) {
+  clearTimeout(bed.timer); const turn = ++bed.turn; bed.now = name; bed.since = performance.now(); mumble();
+  if (!await roll($("bed"), DATA.rules.night.includes(name) ? demo("night", name) : byName[name].film, () => turn === bed.turn)) return;
+  bed.since = performance.now();
+  const [secs, then] = AFTER[name] ?? (bed.alone ? [name === "sleepy.work" ? 5 : 3.5] : []);
+  const on = () => { if (quietly("s-wake")) bed.timer = setTimeout(on, 700); else if (then) lie(then); else poke(); };
+  if (secs) bed.timer = setTimeout(on, secs * 1000);
+}
+function poke() {
+  const early = bed.now === "sleepy.wake" && performance.now() - bed.since < RISE;
+  const next = atWork() ? early ? "sleepy.back" : "sleepy.hush" : bed.now === "mood.sleeping" ? "sleepy.wake" : bed.now === "sleepy.hush" ? "sleepy.work" : "sleepy.start";
+  if (!bed.alone && REACTIONS[next]) bed.seen.add(next);
+  lie(next);
+}
+function mumble() {
+  const f = byName[bed.now], all = Object.keys(REACTIONS), hint = all.find(k => !bed.seen.has(k));
+  $("bed").alt = f.text[L]; $("mumbles").replaceChildren(el("h3", { innerHTML: pixels(f.name) }), el("p", { textContent: f.text[L] }));
+  $("tries").textContent = T.tries[L](bed.seen.size, all.length, REACTIONS[hint]?.[L]); $("poke").textContent = T[atWork() ? "done" : "work"][L];
+  $("course").replaceChildren(...COURSE.map(([name, ...scenes]) => { const li = el("li", { textContent: name[L] }); if (scenes.includes(bed.now)) li.setAttribute("aria-current", "step"); return li; }));
+}
+$("poke").onclick = () => { bed.alone = false; poke(); };
+
+// ------------------------------------------------------------ the easter eggs: a hint, a curtain, and what is behind it
+const lifted = new Set();
+function showEggs() {
+  $("eggs").replaceChildren(...Object.entries(EGGS).map(([name, hint]) => {
+    const f = byName[name], img = watch(el("img", { alt: "", width: 160, height: 120 })), text = el("div"), li = el("li");
+    const tell = () => { const open = lifted.has(name); li.classList.toggle("open", open); b.setAttribute("aria-label", open ? name : `${T.peek[L]}: ${hint[L]}`); text.replaceChildren(el("p", { textContent: open ? f.text[L] : hint[L] }), ...open ? [el("small", { textContent: hint[L] })] : []); };
+    const b = el("button", { onclick: async () => { if (lifted.has(name)) return show(f); await roll(img, f.film); lifted.add(name); tell(); } }, el("div", { className: "film" }, img, el("span", { className: "curtain", innerHTML: pixels("?", "") })));
+    if (lifted.has(name)) img.src = src(f);
+    text.setAttribute("aria-live", "polite"); tell(); li.append(b, text); return li;
+  }));
+}
+
+function begin() {                                                        // once, when the page is there
+  document.querySelectorAll(".show").forEach(e => watching.observe(e));
+  const first = new IntersectionObserver(l => l.forEach(e => {            // no films before anybody gets near
+    if (!e.isIntersecting) return; first.unobserve(e.target);
+    if (e.target.id === "s-director") setSky(stage.sky); else if (e.target.id === "s-wake") lie(bed.now); else { choose("gesture", mix.gesture); mix.timer = setInterval(() => { if (!quietly("s-mix")) lucky(); }, 5200); }
+  }), { rootMargin: "300px" });
+  for (const id of ["s-director", "s-mix", "s-wake"]) first.observe($(id));
+}
+
 // ------------------------------------------------------------ Clawd on the titles
 // Strings of pixels as in the Lua files: 0 is nothing, 1 the first colour. u: how big a pixel is.
 const art = (str, x, y, u, ...colours) => colours.map((c, k) => `<path fill="${c}" d="${str.split(" ").flatMap((row, j) => [...row.matchAll(new RegExp(`${k + 1}+`, "g"))].map(m => `M${x + m.index * u} ${y + j * u}h${m[0].length * u}v${u}h-${m[0].length * u}z`)).join("")}"/>`).join("");
@@ -802,17 +1385,25 @@ const HEART = "01010 11111 01110 00100", ZED = "1111 0010 0100 1111", RICE = ["0
 const later = (what, name, dur, delay, more = "") => `<g style="animation:${name} ${dur}s ${/float|orbit/.test(name) ? "steps(14)" : "steps(1)"} ${-delay}s infinite;${more}">${what}</g>`;
 const note = (x, y, c) => box(x, y + 14, 8, 6, c) + box(x + 6, y, 4, 16, c) + box(x + 6, y, 10, 4, c);
 // What he does on each title. on: over his body and moving with it, off: beside him, eyes: "shut" or "happy" or none, al, ar: how far his arms are lowered, cls: for the styles
+const GLASSES = box(0, 14, 88, 4, "#000") + box(10, 14, 28, 16, "#000") + box(50, 14, 28, 16, "#000") + box(14, 18, 8, 4, "#fff") + box(54, 18, 8, 4, "#fff");
+const NIGHTCAP = box(18, -6, 54, 8, "#fff") + box(22, -14, 46, 8, "#5f8ee8") + box(30, -22, 38, 8, "#5f8ee8") + box(44, -28, 34, 8, "#5f8ee8") + box(70, -26, 14, 10, "#5f8ee8") + box(78, -20, 10, 10, "#fff");
 const ACTS = {
-  weather: () => ({ eyes: "none", on: box(0, 14, 88, 4, "#000") + box(10, 14, 28, 16, "#000") + box(50, 14, 28, 16, "#000") + box(14, 18, 8, 4, "#fff") + box(54, 18, 8, 4, "#fff") }),
+  director: () => ({ ar: -4, on: box(6, -6, 72, 8, "#8a5ce6") + box(14, -12, 54, 6, "#8a5ce6") + box(38, -16, 6, 4, "#8a5ce6"),      // a beret, and a megaphone
+    off: box(102, 22, 8, 14, "#fff") + box(110, 18, 8, 22, "#fff") + box(118, 12, 6, 34, "#d3deec") + later(box(130, 27, 10, 4, "#ffd23f") + box(129, 14, 8, 4, "#ffd23f") + box(129, 40, 8, 4, "#ffd23f"), "flip", 1.2, 0) }),
+  mix: () => ({ eyes: "none", on: GLASSES + NIGHTCAP + box(-2, 40, 92, 10, "#ff5548") + box(62, 50, 12, 14, "#ff5548") }),      // everything at once
+  wake: () => ({ al: -10, ar: -10, on: NIGHTCAP, off: later(box(-32, -8, 8, 20, "#ffd23f") + box(-32, 16, 8, 8, "#ffd23f"), "flip", 1.4, 0) }),
+  eggs: () => ({ cls: "hops", off: box(102, -26, 32, 32, "#ffd23f") + box(102, 2, 32, 4, "#ff9a29") + art("0110 1001 0010 0010 0000 0010", 110, -22, 4, "#8a4a12") }),
+  all: () => ({ cls: "claps", ar: -4, off: box(98, 14, 40, 26, "#5a6b85") + `<g class="arm r">${box(98, 4, 40, 8, "#fff") + box(104, 4, 8, 8, "#5a6b85") + box(120, 4, 8, 8, "#5a6b85")}</g>` }),
+  weather: () => ({ eyes: "none", on: GLASSES }),
   festivals: () => { const n = year.map(o => o.f.name).find(n => DATA.hats[n]); return { on: (DATA.hats[n] ?? []).map(([c, d]) => `<path fill="${c}" d="${d}"/>`).join("") }; },
-  claude: () => ({ cls: "types", al: 14, ar: 14, off: box(6, 28, 76, 40, "#d3deec") + box(10, 32, 68, 32, "#8498ba") + box(38, 42, 12, 12, "#fff") + box(-6, 68, 100, 4, "#fff") }),
+  agent: () => ({ cls: "types", al: 14, ar: 14, off: box(6, 28, 76, 40, "#d3deec") + box(10, 32, 68, 32, "#8498ba") + box(38, 42, 12, 12, "#fff") + box(-6, 68, 100, 4, "#fff") }),
   progress: () => ({ on: box(0, 6, 88, 6, "#5f8ee8") + box(38, 6, 12, 6, "#fff") + box(88, 4, 6, 8, "#5f8ee8") + later(box(94, 6, 10, 4, "#5f8ee8") + box(92, 12, 4, 8, "#5f8ee8"), "breathe", .8, 0) }),
   stories: () => ({ cls: "gum", off: `<g class="bubble">${art("0011100 0122110 1211111 1111111 1111111 0111110 0011100", 0, 0, 6, "#ff7e9c", "#fff")}</g>` }),
   "sky-stories": () => ({ off: later(later(box(-3, -3, 6, 6, "#ffd23f") + box(-1, -7, 2, 14, "#ffd23f") + box(-7, -1, 14, 2, "#ffd23f"), "flip", .9, 0), "orbit", 7, 0) }),
   times: () => ({ cls: "taps", off: [["#5bf0a4", -10], ["#ffd23f", 12], ["#4fdcff", -4]].map(([c, x], k) => later(note(96, -6, c), "float", 3.6, k * 1.2, `--x:${x}px`)).join("") }),
   "lunch-bedtime": () => ({ cls: "eats", ar: -8, off: RICE.map((r, k) => `<g class="act rice" style="animation-delay:${k * 2 - 6}s">${art(r, 84, 0, 4, "#fff", "#343b52")}</g>`).join("") }),
   gestures: () => ({ cls: "yawns", on: `<g class="act mouth">${box(36, 34, 16, 14, "#000")}</g>` }),
-  poses: () => ({ eyes: "shut", al: 14, ar: 14, on: box(18, -6, 54, 8, "#fff") + box(22, -14, 46, 8, "#5f8ee8") + box(30, -22, 38, 8, "#5f8ee8") + box(44, -28, 34, 8, "#5f8ee8") + box(70, -26, 14, 10, "#5f8ee8") + box(78, -20, 10, 10, "#fff"),
+  poses: () => ({ eyes: "shut", al: 14, ar: 14, on: NIGHTCAP,
     off: [0, 1, 2].map(k => later(art(ZED, 98, -8, 4, "#a8bce0"), "float", 4.2, k * 1.4, "--x:26px")).join("") }),
   minute: () => ({ cls: "hops" }),
   touch: () => ({ eyes: "happy", off: [[-14, -12], [38, 0], [90, 12]].map(([x, d], k) => later(art(HEART, x, -22, 4, "#ff7e9c"), "float", 2.7, k * .9, `--x:${d}px`)).join("") }),
@@ -821,16 +1412,18 @@ function him({ on = "", off = "", eyes = "", al = 0, ar = 0, cls = "" } = {}) {
   const arm = (x, y, side) => `<g class="arm ${side}">${box(x, 24 + y, 18, 16, "#f78263") + box(x, 38 + y, 18, 2, "#ce5942")}</g>`;
   const shut = box(12, 24, 16, 4, "#000") + box(60, 24, 16, 4, "#000"), happy = [12, 60].map(x => box(x, 22, 4, 4, "#000") + box(x + 4, 18, 8, 4, "#000") + box(x + 12, 22, 4, 4, "#000")).join("");
   const look = eyes === "none" ? "" : eyes === "shut" ? shut : eyes === "happy" ? happy : `<g class="open">${box(16, 16, 8, 16, "#000") + box(64, 16, 8, 16, "#000")}</g><g class="shut">${shut}</g>`;
-  return `<svg viewBox="-16 0 120 72" shape-rendering="crispEdges" class="${cls}"><g class="him">${[8, 24, 56, 72].map(x => box(x, 54, 8, 18, "#ce5942")).join("")}
+  return `<svg viewBox="-16 0 120 72" shape-rendering="crispEdges" class="${cls}"><g class="him">${[8, 24, 56, 72].map(x => `<g class="leg">${box(x, 54, 8, 18, "#ce5942")}</g>`).join("")}
     <g class="up">${arm(-16, al, "l") + arm(86, ar, "r") + box(0, 0, 88, 56, "#f78263") + box(0, 0, 88, 4, "#ffb294") + box(0, 52, 88, 4, "#ce5942") + look + on}</g></g>${off}</svg>`;
 }
 
+let group = WHO[0].id;                                                    // whose films are shown
+const shown = () => sections.filter(s => s.by === group), stops = () => [...SHOWS, ...shown()];      // stops: every title he can stand on
 const walker = $("walker");
 let here = null, spot = "track", flight = null, waiting = 0, asked = null;       // here: the section you are reading, spot: where he stands, "track" or the id of a section
 // The section you are reading: the last whose title is above a line a third of the way down. On the last screen the line moves to the bottom, or the last sections would never be reached.
 function reading() {
   const left = root.scrollHeight - innerHeight - scrollY, line = innerHeight * (.36 + .6 * Math.max(0, 1 - left / (innerHeight * .6)));
-  return sections.findLast(s => $("s-" + s.id).querySelector("h2").getBoundingClientRect().top < line) ?? sections[0];
+  return stops().findLast(s => $("s-" + s.id).querySelector("h2").getBoundingClientRect().top < line) ?? SHOWS[0];
 }
 // Where on a title he can stand: the most letters under his feet, as far right as possible. In pixels of the font.
 function footing(text, wide) {
@@ -839,7 +1432,7 @@ function footing(text, wide) {
   for (let x = 0; x + wide <= tops.length; x++) {
     const feet = [24, 40, 72, 88].flatMap(f => { const a = Math.round(x + f / 120 * wide); return [tops[a] ?? -1, tops[a + 1] ?? -1]; }).filter(t => t >= 0);
     if (!feet.length) continue;
-    const y = Math.min(...tops.slice(Math.round(x + wide * .2), Math.round(x + wide * .8)).filter(t => t >= 0)), score = feet.filter(t => t === y).length;
+    const y = Math.min(...tops.slice(Math.round(x + wide * .2), Math.round(x + wide * .8)).filter(t => t >= 0)), score = feet.filter(t => t === y).length - 2 * Math.max(0, y - 4);      // not down between tall letters
     if (score >= best.score) best = { score, x, y };
   }
   return best;
@@ -847,7 +1440,7 @@ function footing(text, wide) {
 // His place in the document, and how big he is there
 function place(at) {
   if (at === "track") { const r = $("track").querySelector("svg").getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, s: r.width / walker.offsetWidth }; }
-  const svg = $("s-" + at).querySelector("h2 svg"), r = svg.getBoundingClientRect(), k = r.height / 12, f = footing(sections.find(s => s.id === at).px[L], walker.offsetWidth / k);
+  const svg = $("s-" + at).querySelector("h2 svg"), r = svg.getBoundingClientRect(), k = r.height / 12, f = footing(stops().find(s => s.id === at).px[L], walker.offsetWidth / k);
   return { x: r.left + scrollX + f.x * k, y: r.top + scrollY + f.y * k - walker.offsetHeight, s: 1 };
 }
 const moved = ({ x, y, s }) => `translate(${x}px,${y}px) scale(${s})`;
@@ -893,13 +1486,13 @@ function follow() {
 }
 addEventListener("scroll", follow, { passive: true });
 new ResizeObserver(() => { if (!flight) settle(); follow(); }).observe(document.body);
-walker.addEventListener("click", e => {                                    // petting works here too
-  if (still || flight || !e.target.closest(".him")) return;
-  const svg = walker.firstElementChild, h = document.createElementNS("http://www.w3.org/2000/svg", "g");
+walker.addEventListener("click", e => { if (!still && !flight && e.target.closest(".him")) hearts(walker.firstElementChild); });      // petting works here too
+function hearts(svg) {
+  const h = document.createElementNS("http://www.w3.org/2000/svg", "g");
   h.innerHTML = [-14, 38, 90].map(x => art(HEART, x, -30, 4, "#ff7e9c")).join(""); svg.append(h);
   svg.animate([0, -14, 0, -9, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 520 });
   h.animate([{ transform: "translateY(10px)", opacity: 1 }, { transform: "translateY(-34px)", opacity: 0 }], { duration: 800, easing: "steps(10)" }).onfinish = () => h.remove();
-});
+}
 
 // ------------------------------------------------------------ one film, large
 let open = 0;
@@ -916,7 +1509,7 @@ $("prev").onclick = () => step(-1); $("next").onclick = () => step(1); $("close"
 $("big").addEventListener("keydown", e => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
 $("big").addEventListener("click", e => { if (e.target === $("big")) $("big").close(); });
 $("big").addEventListener("close", () => { $("bigfilm").removeAttribute("src"); setHash(location.pathname + location.search); });
-const fromHash = () => { const f = byName[decodeURIComponent(location.hash.slice(1))]; if (f) show(f); };
+const fromHash = () => { const f = byName[decodeURIComponent(location.hash.slice(1))]; if (f) show(f); else if (/^#s-/.test(location.hash)) toSection(location.hash); };
 addEventListener("hashchange", fromHash);
 
 // ------------------------------------------------------------ the films of a section, laid out by what they have to tell
@@ -967,6 +1560,32 @@ function layout(s) {
   return out;
 }
 
+// ------------------------------------------------------------ all films: whose, and the sections with them
+function showGroup(id) {
+  group = id; const at = WHO.findIndex(w => w.id === id), after = WHO[(at + 1) % WHO.length];
+  $("who").replaceChildren(...WHO.map(w => {
+    const n = sections.filter(s => s.by === w.id).reduce((n, s) => n + s.items.length, 0);
+    const b = el("button", { id: "w-" + w.id, onclick: () => { showGroup(w.id); $("w-" + w.id).focus({ preventScroll: true }); }, innerHTML: `<span class="clawd" aria-hidden="true">${him(ACTS[w.act]())}</span><i></i>${pixels(w.px[L])}` }, el("span", { textContent: w.line[L] }), el("span", { textContent: `${n}${[" films", " 段"][L]}` }));
+    b.dataset.sky = "clear"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", w.id === id); b.setAttribute("aria-controls", "body"); b.tabIndex = w.id === id ? 0 : -1; return b;
+  }));
+  $("body").setAttribute("aria-labelledby", "w-" + id);
+  $("index").replaceChildren(el("ul", {}, ...shown().map(s => el("li", {}, el("a", { href: "#s-" + s.id }, s.px[L], el("span", { textContent: s.items.length }))))));
+  $("main").replaceChildren(...shown().map(s => {
+    const h = el("h2", { innerHTML: pixels(s.px[L]) }); h.dataset.sky = "clear";
+    return el("section", { id: "s-" + s.id }, h, el("p", { textContent: s.note?.[L] ?? "" }), ...layout(s));
+  }), el("button", { className: "act-now more", textContent: T.onwards[L] + after.px[L], onclick: () => { showGroup(after.id); $("w-" + after.id).focus({ preventScroll: true }); $("who").scrollIntoView(); } }));
+  if (!stops().some(s => s.id === spot) && spot !== "track") spot = "all";      // the title he stood on is gone
+  here = null; follow(); settle();
+}
+$("who").addEventListener("keydown", e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+  const w = WHO[(WHO.findIndex(w => w.id === group) + d + WHO.length) % WHO.length]; e.preventDefault(); showGroup(w.id); $("w-" + w.id).focus({ preventScroll: true });
+});
+function toSection(hash) {                                                // open whose it is, and go there
+  const s = sections.find(s => "#s-" + s.id === hash); if (s && s.by !== group) showGroup(s.by);
+  document.getElementById(hash.slice(1))?.scrollIntoView();
+}
+
 // ------------------------------------------------------------ the page in one language
 function render() {
   root.lang = L ? "zh-CN" : "en"; document.title = T.title.px[L];
@@ -975,11 +1594,9 @@ function render() {
   $("time").setAttribute("aria-label", T.time[L]); $("index").setAttribute("aria-label", T.index[L]); $("year").setAttribute("aria-label", T.year[L]);
   showYear();
   $("moments").replaceChildren(...MOMENTS.map(([m, t, name]) => el("button", { onclick: () => { live = false; fest = null; minute = m; showDay(); } }, el("b", { textContent: t }), name[L])));
-  $("index").replaceChildren(el("ul", {}, ...sections.map(s => el("li", { className: s.gap ? "gap" : "" }, el("a", { href: "#s-" + s.id }, s.px[L], el("span", { textContent: s.items.length }))))));
-  $("main").replaceChildren(...sections.map(s => {
-    const h = el("h2", { innerHTML: pixels(s.px[L]) }); h.dataset.sky = "clear";
-    return el("section", { id: "s-" + s.id }, h, el("p", { textContent: s.note?.[L] ?? "" }), ...layout(s));
-  }));
+  $("nav").replaceChildren(...SHOWS.map((s, i) => el("a", { href: "#s-" + s.id, textContent: T.nav[i][L] })));
+  for (const s of SHOWS) { const [h, p] = $("s-" + s.id).children; h.innerHTML = pixels(s.px[L]); p.textContent = typeof s.note[L] === "string" ? s.note[L] : s.note[L]({ mix: RULES.ways, all: films.length }[s.id]); }
+  showDirector(); showMixer(); mumble(); showEggs(); showGroup(group);
   $("foot").replaceChildren(...T.foot[L].map(t => el("p", { textContent: t })));
   setStill(still); showDay(); here = null; follow(); settle();
 }
@@ -992,8 +1609,7 @@ $("lang").onclick = () => {                                              // the 
 $("pause").onclick = () => setStill(!still);
 const pages = location.hostname.match(/^(.+)\.github\.io$/);               // on GitHub Pages, link back to the repository
 if (pages) { $("repo").href = `https://github.com/${pages[1]}/${location.pathname.split("/")[1]}`; $("repo").hidden = false; }
-render(); fromHash();
-if (/^#s-/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+render(); fromHash(); begin();
 </script>
 </body>
 </html>

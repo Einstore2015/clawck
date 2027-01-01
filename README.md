@@ -60,7 +60,7 @@ sim/gallery.sh              # Record all actions and refresh the catalogs and ga
 ```bash
 sim/new.sh gesture hiccup --write  # Insert a starter gesture
 tools/build_gallery.py             # Refresh the catalogs and gallery without filming
-tools/build_gallery.py --single    # Embed all GIFs in dist/clawd-cubic-gallery.html
+tools/build_gallery.py --single    # Embed all GIFs in dist/clawck-gallery.html
 ```
 
 For device access, copy `.env.example` to `.env` and set `CUBIC_HOST`.

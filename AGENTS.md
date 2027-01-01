@@ -51,5 +51,6 @@ Clawd Cubic is a Lua app for a small device. Clawd and everything around him are
 - `tools/check_names.py` finds names that are not known where they are used, also in code that never ran. `sim/films.sh` and `sim/test.sh` run it.
 - `sim/films.sh name:sky` films an action to `sim/shots/`. Look at it before you call it done.
 - `tools/build_gallery.py` refreshes the catalogs and the gallery after a change to the comments, `sim/gallery.sh` films everything as well. In a pull request leave both to whoever merges it.
+- The demos at the top of the gallery take their rules from the engine: `sim/rules.lua` asks it for the chances of the stories and for what goes with what. Which skies, gestures and scenes they show is set by `DEMO_*` in `tools/build_gallery.py`, and `sim/gallery.sh` films them. In `docs/gallery.html`, `NAMES` has the short name of each pose, `EGGS` the easter eggs with their hints, and `REACTIONS` and `AFTER` follow `sleepy.lua`: change them together. `TOOLS`, `POSES` and `ask()` are the level for a job of the agent, with the scenes in `DEMO_JOB`; how he waits for an OK follows `progress.lua`.
 - When only the code should change and not the picture, compare film hashes from before and after, see section 11 of `docs/animation.md`.
 - `tools/deploy.sh` uploads to the real device and restarts the app. Only run it when the user asks.

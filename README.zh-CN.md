@@ -60,7 +60,7 @@ sim/gallery.sh              # 重新录制全部动作，更新目录和画廊
 ```bash
 sim/new.sh gesture hiccup --write  # 插入小动作示例
 tools/build_gallery.py             # 只更新目录和画廊，不录制
-tools/build_gallery.py --single    # 将全部动图嵌入 dist/clawd-cubic-gallery.html
+tools/build_gallery.py --single    # 将全部动图嵌入 dist/clawck-gallery.html
 ```
 
 连接设备前，复制 `.env.example` 为 `.env`，填好 `CUBIC_HOST`。
