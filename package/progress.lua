@@ -63,8 +63,8 @@ return function(K)
   end
   --- @section progress
   --- @action work.wall
-  --- @en A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | Claude has a plan
-  --- @zh 时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。 | Claude 有计划
+  --- @en A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | The agent has a plan
+  --- @zh 时钟左边砌墙，计划每完成一步多一块砖。下一块会闪，全部完成就插上旗子。 | agent 有计划
   --- @film partly
   local function draw_wall(t, sink)
     local plan = wall.plan
@@ -250,8 +250,8 @@ return function(K)
         for k = 0, 5 do local p = (a * 0.35 + k * 0.29) % 1; if p < 0.85 then R(150 + k * 22 + sin(a + k * 2) * 4, 56 - p * 10 + k % 2 * 4, 2, 2, ({ C.CYAN, C.PINK, C.MINT })[k % 3 + 1]) end end
       end },
     --- @action mood.compact
-    --- @en Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | Claude is compacting its memory
-    --- @zh 纸页从脑袋里飞进箱子，跳上去踩扁，拉上拉链，剩下一个小方块，再放回脑袋里。 | Claude 在整理记忆（压缩上下文）
+    --- @en Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | The agent is compacting its memory
+    --- @zh 纸页从脑袋里飞进箱子，跳上去踩扁，拉上拉链，剩下一个小方块，再放回脑袋里。 | agent 在整理记忆（压缩上下文）
     --- @film partly:9
     compact = { own = true, still = true, bare = true,
       pose = function(a)
@@ -311,8 +311,8 @@ return function(K)
       end },
     -- Waiting for the background, one: he dozes over the hourglass, tosses it onto his head and balances it until it has run out again.
     --- @action mood.hourglass
-    --- @en Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | Claude is waiting for a background task; takes turns with the coffee
-    --- @zh 守着沙漏打瞌睡，漏完惊醒，把它抛起来用头顶住，摇摇晃晃直到又漏完。 | Claude 在等后台任务，和喝咖啡轮流出现
+    --- @en Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | The agent is waiting for a background task; takes turns with the coffee
+    --- @zh 守着沙漏打瞌睡，漏完惊醒，把它抛起来用头顶住，摇摇晃晃直到又漏完。 | agent 在等后台任务，和喝咖啡轮流出现
     --- @film partly:9
     hourglass = { own = true, still = true,
       pose = function(a)
@@ -346,8 +346,8 @@ return function(K)
       end },
     -- Two: a sip, then all of it at once, which is too much. The mug is empty, and a pot comes down from above.
     --- @action mood.coffee
-    --- @en Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | Claude is waiting for a background task; takes turns with the hourglass
-    --- @zh 抿一口咖啡，再一口闷掉，激动得发抖。杯子只剩一滴，天上伸下来一个咖啡壶续杯。 | Claude 在等后台任务，和玩沙漏轮流出现
+    --- @en Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | The agent is waiting for a background task; takes turns with the hourglass
+    --- @zh 抿一口咖啡，再一口闷掉，激动得发抖。杯子只剩一滴，天上伸下来一个咖啡壶续杯。 | agent 在等后台任务，和玩沙漏轮流出现
     --- @film partly:10
     coffee = { own = true,
       pose = function(a)

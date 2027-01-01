@@ -72,7 +72,7 @@ What Clawd looks like when nothing is going on. Poses change every few minutes a
 | `fan` | Sits in front of a fan and goes "aaah". The fan turns away, and Clawd leans after it. | hot |
 | `mood.sleeping` | Sleeps in a nightcap. | At night, when nothing is going on |
 
-## Events: messages from Claude Code
+## Events: messages from your agent
 
 These hold until the state changes. Tool scenes stay for at least a few seconds.
 
@@ -80,17 +80,17 @@ These hold until the state changes. Tool scenes stay for at least a few seconds.
 
 | Name | What happens | When |
 | --- | --- | --- |
-| `mood.thinking` | A thought bubble appears. | Claude is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark |
+| `mood.thinking` | A thought bubble appears. | The agent is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark |
 | `mood.bulb` | A bulb flickers over its head and lights up. Clawd is delighted, until it goes out again. | The same |
 | `mood.spark` | Paces up and down under the word THINK, with a twinkling star and dots that come and go. | The same; not on a festival's big day, when it wears a hat |
-| `mood.compact` | Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | Claude is compacting its memory |
-| `mood.hourglass` | Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | Claude is waiting for a background task; takes turns with the coffee |
-| `mood.coffee` | Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | Claude is waiting for a background task; takes turns with the hourglass |
+| `mood.compact` | Pages fly out of its head into a case. Clawd stamps it flat, zips it up, and puts the small cube that is left back into its head. | The agent is compacting its memory |
+| `mood.hourglass` | Dozes off over an hourglass, wakes when it has run out, tosses it up and balances it on its head until it is empty again. | The agent is waiting for a background task; takes turns with the coffee |
+| `mood.coffee` | Sips its coffee, downs the rest and gets the jitters. Only a drop is left, until a pot comes down from above and fills the mug again. | The agent is waiting for a background task; takes turns with the hourglass |
 | `tool.read` | Reads a book line by line and turns the page. | Reading and searching files |
 | `tool.term` | Runs on a treadmill in front of a terminal. | Running commands, and any tool not sorted elsewhere |
 | `tool.web` | Surfs. | Looking things up on the web, MCP tools |
 | `tool.pen` | Types on a laptop while code floats up. | Editing code, and starting sub-agents |
-| `mood.waiting` | The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark. | Claude needs your approval or an answer |
+| `mood.waiting` | The clock sinks and Clawd comes to the front and waves. When the agent asks a question, the exclamation mark becomes a question mark. | The agent needs your approval or an answer |
 | `mood.knock` | Comes right up to the glass, knocks on it twice, looks whether you heard, and knocks again. | The same; takes turns with waving |
 | `mood.watch` | Sits down and keeps an eye on its pocket watch, waving now and then. | Still waiting after 1 minute |
 | `mood.asleep` | Has nodded off, but holds up the sign. It droops, and Clawd pulls it up again. | Still waiting after 5 minutes |
@@ -108,7 +108,7 @@ These come on top of the thinking and tool scenes, all of them at once if need b
 
 | Name | What happens | When |
 | --- | --- | --- |
-| `work.wall` | A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | Claude has a plan |
+| `work.wall` | A wall grows left of the clock, one brick for each step of the plan. The next one blinks, and a flag goes up at the end. | The agent has a plan |
 | `work.cups` | Coffee mugs pile up right of the clock. | After 2, 5, 10, 15, 20 and 30 minutes |
 | `work.tired` | Can hardly keep its eyes open, nods off and starts up again. | From 10 to 20 minutes |
 | `work.band` | Has tied on a headband and is wide awake. | After 20 minutes |
@@ -262,7 +262,7 @@ Clawd is standing on the digits when they flip. One kind is drawn each time.
 
 ## Clock: certain times of day
 
-Clawd acts these out by the clock, under any sky and without the outfit. Each plays once, or not at all if Claude is busy until the time has passed. The end of the workday waits up to ten minutes. Lunch and bedtime go on for a while, see [below](#clock-settling-in).
+Clawd acts these out by the clock, under any sky and without the outfit. Each plays once, or not at all if the agent is busy until the time has passed. The end of the workday waits up to ten minutes. Lunch and bedtime go on for a while, see [below](#clock-settling-in).
 
 <!-- actions: timed -->
 
@@ -278,7 +278,7 @@ Clawd acts these out by the clock, under any sky and without the outfit. Each pl
 
 ## Clock: settling in
 
-What goes on during lunch and bedtime. One of these comes up every 10 to 25 seconds, by chance. If Claude or you interrupt, Clawd returns to it afterwards.
+What goes on during lunch and bedtime. One of these comes up every 10 to 25 seconds, by chance. If the agent or you interrupt, Clawd returns to it afterwards.
 
 <!-- actions: stays -->
 

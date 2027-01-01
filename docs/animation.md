@@ -98,7 +98,7 @@ Each festival lasts seven days. All week there are decorations beside the clock 
 - **When two weeks overlap**, a big day comes first, then the festival that is nearer, then the one still to come. If two big days meet, the one that is first in `LIST` wins.
 - **The decorations make way for information**: the left one sinks when the wall goes up, the right one when the cups do, and both go down with the clock.
 - **The visitor only comes while Clawd is idle**, and leaves when a story or work begins.
-- **A hat keeps `head` busy**, so there is no `scratch`, `fly`, `leaf` or `bird` on those days. It is worn in any weather, also while Claude works, and the nightcap changes colour with it. It comes off for stories (except lunch), while Claude compacts its memory and under the umbrella, and stands on the clock while Clawd lies on its back. A way to think that needs the room above its head (`mood.spark`) is left out on those days, and the bubble comes instead.
+- **A hat keeps `head` busy**, so there is no `scratch`, `fly`, `leaf` or `bird` on those days. It is worn in any weather, also while the agent works, and the nightcap changes colour with it. It comes off for stories (except lunch), while the agent compacts its memory and under the umbrella, and stands on the clock while Clawd lies on its back. A way to think that needs the room above its head (`mood.spark`) is left out on those days, and the bubble comes instead.
 - **The date is a rule**: `on(year)` returns that year's month and day, and the week is counted from there. So fixed and movable festivals work the same way. Lunar New Year and Mid-Autumn are tables up to 2050, because a formula that is a few minutes off gets the New Year wrong in 2027 and 2030. After 2050 they need more entries.
 
 To add a festival, put its date in `LIST` in `festivals.lua` and its looks in `scenes()`. The pictures are only made when the week begins, so more festivals do not take more memory.
@@ -109,7 +109,7 @@ Then put its comment above its function, with a date to film it on as `@film`, a
 | Kind | When | Today | Planned |
 | --- | --- | --- | --- |
 | **Idle** | Nothing else is going on | The weather's own idle actions, 13 poses, sleeping at night | |
-| **Event** | The computer reports what Claude is doing | Thinking (3 scenes that take turns), compacting its memory, waiting for the background (2 scenes that take turns), working (4 scenes by tool), waiting for you (3 stages, the first with 2 scenes that take turns), done (3 sizes), called off, error. On top of the work: the wall, the cups, the crew | |
+| **Event** | The computer reports what the agent is doing | Thinking (3 scenes that take turns), compacting its memory, waiting for the background (2 scenes that take turns), working (4 scenes by tool), waiting for you (3 stages, the first with 2 scenes that take turns), done (3 sizes), called off, error. On top of the work: the wall, the cups, the crew | |
 | **Random** | Drawn by the director while idle | 53 gestures, and 30 stories: 19 for certain skies, 11 general | Rare Easter eggs |
 | **Clock** | The clock reaches a moment | The hop at the minute, 9 kinds; 5 timed stories: waking up, on the hour, 9:45 and 21:45, 11:11 and 22:22, the end of the workday; 2 stays: lunch and bedtime | Waking up and the end of the workday as stays |
 | **Touch** | You touch the device | Petting, tilting | |
@@ -158,7 +158,7 @@ flowchart LR
   B -->|a few times an hour| D[Hop with a spin]
   B -->|a few times a day| E[Forgets, and the digits knock it into the air]
   B -->|now and then| L[Somersault, stumble, too lazy, by moonlight, into a puddle, on ice]
-  F[Claude uses a tool] --> G{Which kind}
+  F[The agent uses a tool] --> G{Which kind}
   G -->|read, search| H[Book]
   G -->|edit, sub-agents| K[Typing]
   G -->|web, MCP| J[Surfing]
@@ -167,7 +167,7 @@ flowchart LR
 
 - **Chosen by the situation**: one glance tells you what is going on, as with the tool scenes. Prefer this whenever there is information to show.
 - **Chosen by the time it took**: a nod, confetti or a collapse when a turn is done; waving, checking the watch or falling asleep while waiting for you.
-- **Taking turns**: a new way to think for each prompt, the hourglass and the coffee while Claude waits for the background, and waving or knocking when it needs you. With only two or three to choose from, a draw would often bring the same one twice.
+- **Taking turns**: a new way to think for each prompt, the hourglass and the coffee while the agent waits for the background, and waving or knocking when it needs you. With only two or three to choose from, a draw would often bring the same one twice.
 - **Drawn at random**: a small surprise in something common, like the hop at the minute.
 - **Alternative endings** (planned): a shared beginning and a different end. Fishing could bring up a fish, a sock or a tiny Clawd.
 
@@ -201,7 +201,7 @@ flowchart LR
 | --- | --- | --- |
 | ![Woken by work](media/sleepy.wake.gif) | ![Dozing on its feet](media/sleepy.doze.gif) | ![Dozing while it sits](media/sleepy.sit.gif) |
 
-- **What you have to see is never held up.** When Claude needs you or something failed, Clawd comes to the front at once, in its cap. The text at the bottom is right from the first moment as well.
+- **What you have to see is never held up.** When the agent needs you or something failed, Clawd comes to the front at once, in its cap. The text at the bottom is right from the first moment as well.
 - **It wears off.** Clawd nods off for the first minute, yawns for three more, and then is awake, so you can see what it is doing.
 - **The cap says why.** In a cap, it was got out of bed; without one and drowsy, the turn has been long. After 20 minutes the headband takes the place of the cap.
 - **The long way of waking up is rare.** It takes 5 minutes of sleep.
@@ -235,7 +235,7 @@ From the top, the first one that applies gets the body:
 | 5 | Any other time | Idles |
 
 - **Anything higher interrupts anything lower at once**, and what was interrupted is not made up for. An interrupted story still counts as played.
-- **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, while Claude compacts its memory, with the hourglass and under the word THINK, when a turn is called off, and while Clawd is melting in the heat or curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.
+- **Gestures go on top of these.** Random ones only start while Clawd idles, and a story waits until they are over. The hop at the minute is skipped during alerts, stories, sleep and surfing, while the agent compacts its memory, with the hourglass and under the word THINK, when a turn is called off, and while Clawd is melting in the heat or curled up in a storm. Petting and tilting interrupt a story and get Clawd on its feet; a few seconds later it goes back to its pose.
 - **Any interruption ends a random gesture**, even a change of weather, and it is not made up for.
 - **Of several sessions, only one is shown**: waiting for you > error > working or compacting > thinking or waiting for the background > done. Two that are both busy take turns, at least 20 seconds each, so the wall does not jump about. One that finishes while another is at work only gets a nod, about 4.5 seconds, whatever it took. An error is on for 10 seconds, then gives way and leaves a small red cross in the top right corner until something new happens in that session, or for 4 hours.
 - **The text at the bottom always shows the real state.** Many tools finish within a second. The tool scene lingers for a few seconds, the text does not. Compacting and waiting for the background don't wait for it: their scenes come on at once.
@@ -431,7 +431,7 @@ Stories and gestures also wait for the right moment:
 - A gesture first looks ahead at the weather's own idle action, and doesn't start if Clawd is about to stroll off, shake off the snow or be startled by lightning. The weather's pose says so: `busy` counts while Clawd is on its feet, `jolt` in any pose.
 - A gesture may use the outfit itself: it sets a field on the pose, and the weather draws the sunglasses, the umbrella or the cape accordingly. The top of `gestures_weather.lua` and of `gestures_rough.lua` lists these fields.
 - Timed stories stay out of the draw. `at` tells the director whether their moment has come. They start as soon as Clawd is free, even halfway through a round of "lost weather", and only once; if the moment passes first, they are dropped. When `at` answers `"soon"`, no other story or gesture starts, so the way is clear.
-- A moment is as long as the clock shows that time. The end of the workday gets ten minutes, because Claude is often busy right then; near the end of a minute it answers `"soon"` and waits for the next one.
+- A moment is as long as the clock shows that time. The end of the workday gets ten minutes, because the agent is often busy right then; near the end of a minute it answers `"soon"` and waits for the next one.
 - A **stay** goes on for minutes, because a story of nine seconds once a day is easily missed. It has a beginning and an end, and in between Clawd keeps still, with a small part every now and then, drawn by the same rule as everything else. Its `at` gives the seconds left, so the end comes on time. After an interruption Clawd returns to it, without the beginning. It hops as the minute turns, and petting doesn't end it. No random stories or gestures play meanwhile.
 - If there is not enough of the minute left, the story waits for the next one. If the weather changes in the meantime, the director draws again.
 - The `lost` scene runs a loop of its own. Stories start only between two rounds of it, and only general ones play.
@@ -452,8 +452,8 @@ Stories and gestures also wait for the right moment:
 | `clock.lua`, the digits | Where they stand, how they turn over, sink, light up and carry snow | When they do |
 | `weather_scenes.lua`, the weather | The sky, the outfit, what Clawd does by himself under it, and which parts the outfit needs | When something else goes first |
 | `flat.lua`, the renderer | The order of a frame, who wins, whether something may play right now, and which parts are free | Choosing what plays, and how it is drawn |
-| `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What Claude is doing |
-| `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What Claude is doing, the sleep itself, bedtime |
+| `progress.lua`, the progress | The wall, the cups, the crew, how tired it is, the scenes that depend on how long something took, and those for thinking, compacting and waiting for the background, with whose turn it is | What the agent is doing |
+| `sleepy.lua`, being sleepy | Whether work got Clawd out of bed, its scenes, how sleepy it still is, and the nightcap while it is up | What the agent is doing, the sleep itself, bedtime |
 | `claude.lua`, the events | Turning what the computer reports into a state and a kind of tool | How anything is drawn |
 
 The director never draws, so it can be tested without rendering. Weeks of scheduling run in about a second.

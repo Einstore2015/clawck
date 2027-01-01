@@ -122,8 +122,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   local ACTS = {
     --- @section messages
     --- @action mood.thinking
-    --- @en A thought bubble appears. | Claude is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark
-    --- @zh 头上冒出思考气泡。 | Claude 在思考，或在等模型。气泡、灯泡、THINK 三种，每次提问换下一种
+    --- @en A thought bubble appears. | The agent is thinking, or waiting for the model. Each prompt gets the next of the three: bubble, bulb, spark
+    --- @zh 头上冒出思考气泡。 | agent 在思考，或在等模型。气泡、灯泡、THINK 三种，每次提问换下一种
     --- @film partly
     thinking = {                                           -- a bubble with three dots that bounce
       pose = function(t) return { x = 214, eye = blink(t), lx = 4, ly = -4, ar = -10 + sin(t * 2) * 3, rx2 = -4, sq = sin(t * 2.4) > 0.2 and 2 or 0 } end,
@@ -139,8 +139,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
   }
   local ALERTS = {
     --- @action mood.waiting
-    --- @en The clock sinks and Clawd comes to the front and waves. When Claude asks a question, the exclamation mark becomes a question mark. | Claude needs your approval or an answer
-    --- @zh 时钟沉下去，它走到前面挥手。Claude 提问时，感叹号换成问号。 | 等你确认或回答
+    --- @en The clock sinks and Clawd comes to the front and waves. When the agent asks a question, the exclamation mark becomes a question mark. | The agent needs your approval or an answer
+    --- @zh 时钟沉下去，它走到前面挥手。agent 提问时，感叹号换成问号。 | 等你确认或回答
     --- @film partly:4
     waiting = { c = C.GOLD, pose = function(t)             -- two jumps every 1.8 seconds, and he waves all the time
       local c = t % 1.8
