@@ -1,19 +1,19 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "clawd-cubic",
-  "displayName": "Clawd Cubic",
+  "displayName": "Clawck",
   "version": "0.1.0",
-  "description": "Sends only the hashed session ID, project name (or optional session title if enabled in settings), activity phase, elapsed seconds, plan counts and subagent count to your configured local Clawd Cubic device. Never sends prompts, step text or conversation content.",
+  "description": "Sends only the hashed session ID, project name (or optional session title if enabled in settings), activity phase, elapsed seconds, plan counts and subagent count to your configured local Clawck device. Never sends prompts, step text or conversation content.",
   "extensions": {
     "sh.kettu": {
       "format": 1,
       "api": 1,
       "kettu": ">=0.1.98",
       "script": "./sh.kettu/main.js",
-      "title": { "en": "Clawd Cubic", "zh-CN": "Clawd Cubic" },
+      "title": { "en": "Clawck", "zh-CN": "Clawck" },
       "description": {
-        "en": "Sends only the hashed session ID, project name (or optional session title if enabled in settings), activity phase, elapsed seconds, plan counts and subagent count to your configured local Clawd Cubic device. Never sends prompts, step text or conversation content.",
-        "zh-CN": "仅向你配置的局域网 Clawd Cubic 设备发送会话 ID 的哈希值、项目名（若开启可发送会话标题）、活动阶段、已用秒数、计划进度计数和子代理数量。绝不发送提示词、步骤文本或对话内容。"
+        "en": "Sends only the hashed session ID, project name (or optional session title if enabled in settings), activity phase, elapsed seconds, plan counts and subagent count to your configured local Clawck device. Never sends prompts, step text or conversation content.",
+        "zh-CN": "仅向你配置的局域网 Clawck 设备发送会话 ID 的哈希值、项目名（若开启可发送会话标题）、活动阶段、已用秒数、计划进度计数和子代理数量。绝不发送提示词、步骤文本或对话内容。"
       },
       "permissions": ["sessions.summary", "network.custom"],
       "events": ["session.activityChanged", "session.turnEnded", "session.archived", "session.renamed"],
@@ -41,8 +41,8 @@
           "default": "project",
           "title": { "en": "Display name", "zh-CN": "显示名称" },
           "description": {
-            "en": "Name shown on Clawd Cubic. Choosing Session title sends conversation titles over LAN HTTP.",
-            "zh-CN": "在 Clawd Cubic 上显示的名称。选择“对话标题”会通过局域网明文 HTTP 发送会话标题。"
+            "en": "Name shown on Clawck. Choosing Session title sends conversation titles over LAN HTTP.",
+            "zh-CN": "在 Clawck 上显示的名称。选择“对话标题”会通过局域网明文 HTTP 发送会话标题。"
           },
           "options": [
             { "value": "project", "title": { "en": "Project name", "zh-CN": "项目名" } },
@@ -55,13 +55,13 @@
           "id": "connection",
           "kind": "actions",
           "page": true,
-          "title": { "en": "Clawd Cubic", "zh-CN": "Clawd Cubic" }
+          "title": { "en": "Clawck", "zh-CN": "Clawck" }
         }
       ],
       "actions": [
         {
           "id": "test",
-          "title": { "en": "Send test status to Clawd Cubic", "zh-CN": "向小 Cubic 发一条测试状态" },
+          "title": { "en": "Send test status to Clawck", "zh-CN": "向 Clawck 发一条测试状态" },
           "icon": "play"
         }
       ]

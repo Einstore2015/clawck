@@ -1,4 +1,4 @@
--- HTTP API under /clawd-cubic (see README for the contract).
+-- HTTP API under /clawd-cubic (see docs/api.md for the contract).
 return function(base, dir, h)
   local routes = {}
   local function json(v, status)

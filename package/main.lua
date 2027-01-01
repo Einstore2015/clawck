@@ -1,4 +1,4 @@
--- Clawd Cubic: clock, weather, todos and Claude Code companion.
+-- Clawck: clock, weather, todos and coding agent companion.
 local VERSION = "0.1.0"
 local cur = app.current and app.current()
 local DIR = (cur and type(cur.entry) == "string" and cur.entry:match("^(.*)/[^/]+$")) or "/sd/apps/clawd-cubic"

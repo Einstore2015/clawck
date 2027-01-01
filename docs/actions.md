@@ -7,7 +7,7 @@ To see them move, open the [gallery](gallery.html) in a browser.
 The tables here and the gallery are made from the comments above the actions in `package/`, by `tools/build_gallery.py`. Change the text there, not here. The order of the rows is the one thing that is kept here.
 
 Use a name to film an action: `sim/films.sh name:scene`, for example `sit:snow` or `tool.term:clear`.
-The [README](../README.md#http-api) explains how to preview one on the device.
+The [HTTP API reference](api.md#previewing-scenes-post-show) explains how to preview one on the device.
 
 ## Scenes
 

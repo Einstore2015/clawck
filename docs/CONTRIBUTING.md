@@ -17,7 +17,7 @@ Three ways to contribute an idea:
 
 ```bash
 git clone <your fork>
-cd clawd-cubic
+cd clawck
 sim/films.sh dance:partly      # -> sim/shots/skit_dance.gif, and skit_dance.png with two frames a second
 ```
 

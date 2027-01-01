@@ -9,7 +9,7 @@
 这里的表格和画廊都由 `tools/build_gallery.py` 从 `package/` 里各个动作上方的注释生成。要改文字就改注释，不要改这里；只有行的先后顺序以英文版目录为准。
 
 名字可以用来录像：`sim/films.sh 名字:场景`，比如 `sit:snow`、`tool.term:clear`。
-在设备上预览的方法见 [README](../README.zh-CN.md#http-接口)。
+在设备上预览的方法见 [HTTP 接口文档](api.zh-CN.md#预览场景post-show)。
 
 ## 场景
 

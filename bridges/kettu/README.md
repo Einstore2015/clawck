@@ -1,6 +1,6 @@
-# Clawd Cubic
+# Clawck
 
-In Kettu 0.1.98 or later, add this folder from **Marketplace → Add → From a folder or file…** (or install it through a Kettu agent). On the **Clawd Cubic** plugin page, enter and save **Device address** (for example `http://clocteck-cubic.local` or `http://192.168.1.x`) so Kettu allows LAN HTTP access to that origin. Choose **Display name** to show either **Project name** (default) or **Session title** (falls back to project name when empty). Choose **Send test status**, then **Sync active sessions** to refresh the display. Turn off **Sync session status** to stop sending and clear this host's sessions from the device; changing **Display name** clears them too, then sends the active ones again. On multiple hosts on the same LAN (such as Windows and WSL), install the plugin on each host pointing to the same device to aggregate sessions automatically.
+In Kettu 0.1.98 or later, add this folder from **Marketplace → Add → From a folder or file…** (or install it through a Kettu agent). On the **Clawck** plugin page, enter and save **Device address** (for example `http://clocteck-cubic.local` or `http://192.168.1.x`) so Kettu allows LAN HTTP access to that origin. Choose **Display name** to show either **Project name** (default) or **Session title** (falls back to project name when empty). Choose **Send test status**, then **Sync active sessions** to refresh the display. Turn off **Sync session status** to stop sending and clear this host's sessions from the device; changing **Display name** clears them too, then sends the active ones again. On multiple hosts on the same LAN (such as Windows and WSL), install the plugin on each host pointing to the same device to aggregate sessions automatically.
 
 While a session is working or waiting, the plugin sends every active session again every 30 seconds, so a device that restarted catches up and a long silent command stays on screen. With no active session it sends nothing. When the device does not answer:
 
@@ -12,7 +12,7 @@ Use a trusted LAN. HTTP is unencrypted. The device receives a truncated SHA-256 
 
 ## 中文
 
-在 Kettu 0.1.98 或更高版本中，从「扩展市场 → 添加 → 从文件夹或文件…」添加此目录（或通过 Kettu 助手直接安装）。打开 **Clawd Cubic** 插件页，输入并保存「设备地址」（例如 `http://clocteck-cubic.local` 或 `http://192.168.1.x`）以允许向该局域网地址发起 HTTP 请求。可在「显示名称」中选择「项目名」（默认）或「对话标题」（为空时回退到项目名）。点击「发一条试试」检查连接，点击「立即同步」刷新显示。关闭「同步会话状态」会停止发送，并清掉设备上来自本机的会话；切换「显示名称」也会先清掉，再重新发送进行中的会话。同局域网多端（如 Windows 和 WSL）各自安装并指向同一设备即可自动汇总状态。
+在 Kettu 0.1.98 或更高版本中，从「扩展市场 → 添加 → 从文件夹或文件…」添加此目录（或通过 Kettu agent 直接安装）。打开 **Clawck** 插件页，输入并保存「设备地址」（例如 `http://clocteck-cubic.local` 或 `http://192.168.1.x`）以允许向该局域网地址发起 HTTP 请求。可在「显示名称」中选择「项目名」（默认）或「对话标题」（为空时回退到项目名）。点击「发一条试试」检查连接，点击「立即同步」刷新显示。关闭「同步会话状态」会停止发送，并清掉设备上来自本机的会话；切换「显示名称」也会先清掉，再重新发送进行中的会话。同局域网多端（如 Windows 和 WSL）各自安装并指向同一设备即可自动汇总状态。
 
 只要有会话在干活或等待，插件就每 30 秒把所有活跃会话重发一遍：设备重启后会自动恢复，长时间没动静的命令也不会被当成空闲。没有活跃会话时不发送。设备没有应答时：
 

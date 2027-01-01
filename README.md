@@ -1,33 +1,130 @@
-# Clawd Cubic
+<p align="center">
+  <img src="docs/readme/banner.jpg" alt="Clawck — a pixel companion on HoloCubic" width="840">
+</p>
 
-English | [简体中文](README.zh-CN.md)
+<h1 align="center">Clawck</h1>
 
-Clawd is a pixel companion for the HoloCubic desktop display. Perched on the clock, Clawd follows the time and weather and acts out what your coding agents are doing in [Kettu](https://www.kettu.sh/). You can check your forecast and to-dos, too.
+<p align="center">
+  English | <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-| Sitting in the snow | Fighting over a cookie | Forgot to jump | Searching the web |
-| --- | --- | --- | --- |
-| <img src="docs/readme/01.gif" width="160" alt="Sitting in the snow"> | <img src="docs/readme/02.gif" width="160" alt="Fighting over a cookie"> | <img src="docs/readme/03.gif" width="160" alt="Forgetting to hop"> | <img src="docs/readme/04.gif" width="160" alt="Surfing"> |
+<p align="center">
+  A pixel companion perched on your desk clock for <a href="https://github.com/clocteck/holocubic-apps">HoloCubic</a>.<br>
+  Drawn live in code at 20 fps—no sprite sheets—following the time, weather, moon, festivals, and whatever your coding agents are up to.
+</p>
 
-## Using it
+### Weather, routine & festivals
 
-Press **Up** or **Down** to pet Clawd and **HOME** to exit.
+<table align="center">
+  <tr>
+    <th align="center">Turning off the rain</th>
+    <th align="center">Christmas week</th>
+    <th align="center">6 pm sharp</th>
+    <th align="center">Lost weather</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/01.gif" width="160" alt="Turning off the rain"></td>
+    <td align="center"><img src="docs/readme/02.gif" width="160" alt="Christmas week"></td>
+    <td align="center"><img src="docs/readme/03.gif" width="160" alt="Tossing the laptop at 6 pm"></td>
+    <td align="center"><img src="docs/readme/04.gif" width="160" alt="Bonking a question block in Mushroom Kingdom"></td>
+  </tr>
+</table>
 
-With the app open on the device, visit `http://<device IP>/clawd-cubic` to see your sessions, three-day forecast and to-dos. You can also set your city, birthday, notification light and language (English by default, or Chinese).
+### Playing with the clock
 
-The default city is **Mushroom Kingdom**. There's no forecast there, so Clawd keeps bumping a question block in search of the weather. The wrong thing always falls out. Set a real city for local weather.
+<table align="center">
+  <tr>
+    <th align="center">Forgot to jump</th>
+    <th align="center">Peeking through digits</th>
+    <th align="center">Colon soccer</th>
+    <th align="center">Paper plane</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/05.gif" width="160" alt="Launched by the turning minute digit"></td>
+    <td align="center"><img src="docs/readme/06.gif" width="160" alt="Peeking through the hole of a digit from behind"></td>
+    <td align="center"><img src="docs/readme/07.gif" width="160" alt="Juggling and kicking the top dot of the colon"></td>
+    <td align="center"><img src="docs/readme/08.gif" width="160" alt="Paper plane looping behind the digits and clouds"></td>
+  </tr>
+</table>
+
+### Coding agents at work
+
+<table align="center">
+  <tr>
+    <th align="center">Sub-agent crew</th>
+    <th align="center">Searching the web</th>
+    <th align="center">Compacting memory</th>
+    <th align="center">Waiting for your OK</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/09.gif" width="160" alt="Mini-Clawd sub-agents hauling bricks"></td>
+    <td align="center"><img src="docs/readme/10.gif" width="160" alt="Surfing while searching the web"></td>
+    <td align="center"><img src="docs/readme/11.gif" width="160" alt="Compacting memory into a cube"></td>
+    <td align="center"><img src="docs/readme/12.gif" width="160" alt="Knocking on the glass for confirmation"></td>
+  </tr>
+</table>
 
 ## Life on the clock
 
-Clawd wakes at 7 am, takes a long lunch and goes to bed at 11 pm. On weekdays, the laptop goes flying at 6 pm sharp. On clear or partly cloudy nights, the moon matches the real one. The clock gets [decorations](docs/animation.md#festival-weeks) for holidays and your birthday.
+- **The clock itself is the stage** — Clawd doesn't just sit above a readout; it hops over turning digits (or gets launched if it forgets), hides behind the clock to peek through `0`/`6`/`8`/`9`, kicks the top dot of the colon like a ball, and sends props flying in depth in front of and behind the numbers and clouds.
+- **Pure code, zero sprite sheets** — All 170+ actions are drawn live with rectangles in 32-bit Lua at 20 fps.
+- **Anti-repeat director** — A built-in director tracks cooldowns and freshness for every story so the same skit doesn't repeat back-to-back, weights sky-matched stories higher, holds off right before a minute flip so digits never turn mid-story, and yields to timed routines, pets, or incoming work.
+- **Modular body layering** — Weather outfits, resting poses, and small gestures each declare which body parts they occupy, combining cleanly into hundreds of natural scenes without clashing.
+- **Daily routine, real skies & festival weeks** — Wakes at 7 am, takes a long lunch, flings its laptop at 6 pm sharp on weekdays, and heads to bed at 11 pm. Includes 12 weather scenes, real moon phases on clear or partly cloudy nights (with shooting stars), and [decorations](docs/animation.md#festival-weeks) for 9 festival weeks including your birthday.
+- **Lost in the Mushroom Kingdom** — Until you set a real city, Clawd is stranded in **Mushroom Kingdom** with no forecast—so it keeps bonking a `?` block trying to shake the weather loose, and the wrong thing always pops out.
+- **Agent states & sleepy night shifts** — Hook up any coding agent over LAN HTTP to mirror reading, searching, compacting, sub-agent crews, and waiting for approval. If work wakes Clawd past bedtime, it types groggily in a nightcap and shushes its own celebration.
 
-Every few minutes of idle time, Clawd acts out a short story. Pet Clawd, tilt the display or start a task and the story stops. When your agent reads a file, Clawd opens a book. When it searches the web, Clawd goes surfing.
+Browse all 170+ actions in the [action catalog](docs/actions.md), or run `sim/gallery.sh` to open the interactive [animated gallery](docs/gallery.html) locally.
 
-Browse the [action catalog](docs/actions.md) or run `sim/gallery.sh` and open the [animated gallery](docs/gallery.html) locally.
+## Install on HoloCubic
 
-Want to add an action? No device needed. Open an issue with your idea or follow [Contributing](docs/CONTRIBUTING.md) to see a starter example in motion with two commands.
+Clawck runs on HoloCubic devices using the Lua app runtime from [holocubic-apps](https://github.com/clocteck/holocubic-apps).
+
+1. Clone the repository and configure your device address:
+
+   ```bash
+   cp .env.example .env
+   # Edit .env and set CUBIC_HOST to your device IP or hostname (e.g. clocteck-cubic.local or 192.168.1.100)
+   ```
+
+2. Upload `package/` and launch the app (first install registers it automatically):
+
+   ```bash
+   tools/deploy.sh
+   ```
+
+3. Open `http://<device IP>/clawd-cubic` in your browser to set your city, birthday, notification light, and language (English or Chinese), or check your 3-day forecast, to-dos, and active sessions.
+
+On the device, press **Up** or **Down** to pet Clawd and **HOME** to exit.
+
+## Connect your coding agents
+
+Clawck works great on its own as a desk clock. Whenever you want it to mirror your coding agents, any tool or script on your local network can push live status over HTTP:
+
+```bash
+# Tell Clawd your agent is searching the web
+curl -X POST http://<device IP>/clawd-cubic/api/status \
+  -H 'Content-Type: application/json' \
+  -d '{"s":"demo","p":"my-app","doing":"search","n":1}'
+
+# Or trigger a quick scene preview (snowman in the snow)
+curl -X POST http://<device IP>/clawd-cubic/api/show \
+  -H 'Content-Type: application/json' \
+  -d '{"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}'
+```
+
+See the [HTTP API reference](docs/api.md) for all endpoints, status fields, and preview options.
+
+### Using Kettu?
+
+A ready-made bridge lives in [`bridges/kettu`](bridges/kettu/README.md). In [Kettu](https://www.kettu.sh/) 0.1.98 or later, install `bridges/kettu` via **Marketplace → Add → From a folder or file…**, open **Clawck**, save the **Device address**, and click **Send test status**. Only session status is sent over LAN HTTP; prompts and conversations stay in Kettu.
+
+## Give Clawd a new action
+
+No HoloCubic needed—everything runs in the local simulator. Open an issue with your idea, or follow [Contributing](docs/CONTRIBUTING.md) to drop in a starter action and film it in two commands.
 
 <details>
-<summary>Have a coding agent write and film it (expand to copy the prompt)</summary>
+<summary>Have a coding agent write and film one for you (expand to copy the prompt)</summary>
 
 ```text
 Read AGENTS.md and docs/CONTRIBUTING.md, then check and set up the local simulator.
@@ -37,73 +134,33 @@ Show me a GIF and run sim/test.sh. Don't deploy to the device or commit the chan
 
 </details>
 
-## Connecting Kettu
+## Local simulator & development
 
-In Kettu 0.1.98 or later, install `bridges/kettu` via **Marketplace → Add → From a folder or file…**. Open **Clawd Cubic**, save the **Device address** and click **Send test status**.
-
-The plugin sends session status over unencrypted HTTP. Prompts and conversations stay in Kettu. See the [plugin guide](bridges/kettu/README.md) for the data sent, display names and multi-host setup. Other agents can use [`POST status`](#http-api).
-
-## Development
-
-The simulator runs the device code on Lua 5.5 with 32-bit integers and floats. See [Setup](docs/CONTRIBUTING.md#what-you-need), [Action design](docs/animation.md) and [AGENTS.md](AGENTS.md) for prerequisites, animation and where the code lives.
+The local simulator runs the exact same Lua 5.5 code (with 32-bit integers and floats) as the device. See [Setup](docs/CONTRIBUTING.md#what-you-need), [Action design](docs/animation.md), and [AGENTS.md](AGENTS.md) for prerequisites and code layout.
 
 ```bash
-sim/test.sh                 # Run the tests
-sim/shots.sh                # Save screenshots to sim/shots/
-sim/films.sh dance:partly   # Record one action as a GIF
-sim/gallery.sh              # Record all actions and refresh the catalogs and gallery
+sim/films.sh dance:partly   # Film one action as a GIF in sim/shots/
+sim/shots.sh                # Save scene screenshots to sim/shots/
+sim/test.sh                 # Run the test suite
+sim/gallery.sh              # Film all actions and refresh catalogs + gallery
 ```
 
 <details>
-<summary>More commands and device deployment</summary>
+<summary>More simulator & device helper scripts</summary>
 
 ```bash
 sim/new.sh gesture hiccup --write  # Insert a starter gesture
-tools/build_gallery.py             # Refresh the catalogs and gallery without filming
-tools/build_gallery.py --single    # Embed all GIFs in dist/clawck-gallery.html
+tools/build_gallery.py             # Refresh catalogs and gallery without filming
+tools/build_gallery.py --single    # Embed all GIFs into dist/clawck-gallery.html
+tools/shot.sh out.png              # Capture the real device screen
+tools/tour.sh                      # Cycle through states and weather on the device
 ```
-
-For device access, copy `.env.example` to `.env` and set `CUBIC_HOST`.
-
-```bash
-tools/deploy.sh        # Upload changed files and launch the app
-tools/shot.sh out.png  # Capture the device screen
-tools/tour.sh          # Cycle through states and weather on the device
-```
-
-</details>
-
-### HTTP API
-
-All paths start with `/clawd-cubic/api`. There is no authentication. Use only on a trusted local network.
-
-<details>
-<summary>Endpoints, session updates and preview examples</summary>
-
-`GET state` (`sessions` lists every session, `turn` being how many seconds its turn has run, `weather` today and the next two days, `recent` the last 10 stories, `doing` the current pose, gesture, hop, tool and progress, `moon` the phase and whether it came from the forecast or the formula, `festival` today's festival), `GET shot`, `POST event`, `POST status`, `POST todos`, `POST config`, `POST show`.
-
-`POST status` tells how a session stands now, from any agent. Send it whenever something changes; every field but `s` may be missing:
-`{"s":"id","p":"project","doing":"edit","secs":412,"plan":[3,8],"team":2,"n":123}`
-
-- `doing`: `thinking` `read` `search` `execute` `fetch` `edit` `writing` `working` `compacting` `approval` `question` `waiting_background` `waiting_model`, or nothing between turns. A turn that ended while its sub-agents still work is `waiting_background` with `team`, not `ended`; repeat it within 20 minutes, or the session counts as idle
-- `p`: the name to show; past 96 bytes it is cut and ends in `…`
-- `secs`: how long the turn has run, the wait for its sub-agents included; `plan`: steps done and all steps; `team`: sub-agents at work; `n`: a counter that only goes up, so late messages are dropped
-- As a turn ends, once: `{"s":"id","ended":"done","secs":412}`, or `cancelled` or `error`. When the session closes: `{"s":"id","gone":true}`
-- If no answer came, send it again with a new `n`. Repeat `done` or `cancelled` only within 90 seconds of the first try: after that the session is idle again, and the repeat counts as a new end. The device forgets its sessions when it restarts, so send active ones again from time to time
-
-- Preview a scene: `POST show {"preview":{"hour":17,"kind":"snow","mood":"working","seconds":20}}`
-- Play a story: `POST show {"preview":{"kind":"snow","mood":"idle","skit":"snowman"}}`. `skit` also takes the name of a resting pose or a gesture, if it fits the weather, or of a hop. Gestures wait a few seconds until Clawd has settled, hops wait for the next minute.
-- Show a tool scene: `POST show {"preview":{"kind":"clear","mood":"working","tool":"term","seconds":20}}`, with `read`, `term`, `web` or `pen`. For the background wait: `"mood":"background"` with `"act":"hourglass"` or `"coffee"`, for the ways to think: `"mood":"thinking"` with `"act":"bulb"` or `"spark"`; for compacting: `"mood":"compact"`; for the two ways to wait for you: `"mood":"waiting"` with `"act":"waiting"` or `"knock"`
-- Show progress: add `"plan":[3,8]`, `"turn":700` (seconds so far) or `"team":2` to that. With `"mood":"waiting"`, `"waited":61`; with `"mood":"done"`, `"took":1500`; or `"mood":"cancelled"`
-- Show the lost weather scene: `POST show {"preview":{"lost":true,"mood":"idle","seconds":60}}`. `sim/lost.lua` records the same scene with the network down.
-- Show a phase of the moon: `POST show {"preview":{"hour":22,"kind":"clear","mood":"idle","moon":0.25,"seconds":60}}`. `0` is new, `0.25` first quarter, `0.5` full and `0.75` last quarter.
-- Show a festival: `POST show {"preview":{"kind":"partly","mood":"idle","festival":"halloween","seconds":60}}`, with `spring`, `valentine`, `easter`, `koinobori`, `midautumn`, `coder`, `halloween`, `christmas` or `birthday`. Add `"day":-3` for three days before the day itself. `"festival":false` shows none.
 
 </details>
 
 ## Credits and disclaimer
 
-Clawd Cubic is an unofficial fan project independent of [Anthropic](https://www.anthropic.com/). Anthropic does not sponsor or endorse it. Anthropic owns the copyright in the original Clawd character design and the Claude and Claude Code trademarks. This project grants no rights to that design or those marks.
+Clawck is an unofficial fan project independent of [Anthropic](https://www.anthropic.com/). Anthropic does not sponsor or endorse it. Anthropic owns the copyright in the original Clawd character design and the Claude and Claude Code trademarks. This project grants no rights to that design or those marks.
 
 - [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) ([SIL OFL 1.1](package/font/OFL.txt)).
 - [Clawd 400](https://github.com/khiqwq/clawd-400) by 风花叶 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) provided reference and inspiration for some of Clawd’s actions.

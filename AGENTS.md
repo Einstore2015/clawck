@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Clawd Cubic is a Lua app for a small device. Clawd and everything around him are drawn in code, with rectangles, 20 times a second. There are no image frames.
+Clawck is a Lua app for a small device. Clawd and everything around him are drawn in code, with rectangles, 20 times a second. There are no image frames.
 
 ## Read first
 

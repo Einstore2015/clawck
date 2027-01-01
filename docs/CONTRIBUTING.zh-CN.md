@@ -17,7 +17,7 @@
 
 ```bash
 git clone <你的 fork>
-cd clawd-cubic
+cd clawck
 sim/films.sh dance:partly      # -> sim/shots/skit_dance.gif，还有每秒两帧的 skit_dance.png
 ```
 
