@@ -1,0 +1,55 @@
+name: Action idea / 新动作点子
+description: Suggest a new gesture, mini-story, pose, or clock interaction for Clawd / 给 Clawd 提一个新的小动作、小剧场或时钟互动点子
+title: "[Action] "
+labels: ["action-idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No HoloCubic needed—drop any idea you'd like to see Clawd act out! English or Chinese are both welcome.
+        不需要设备，欢迎直接用中文或英文写下你想让 Clawd 演的小点子。
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind / 动作类型
+      description: What kind of action fits best? / 这个点子最适合哪一类？
+      options:
+        - Gesture (2–5 s small reaction) / 小动作（2～5 秒）
+        - Story (7–10 s mini-story with a twist) / 小剧场（7～10 秒，有转折）
+        - Pose (resting pose for minutes) / 休息姿势（持续几分钟）
+        - Clock interaction (minute flip, colon, digits) / 时钟互动（翻页、冒号、数字）
+        - Agent state (working, waiting, done, etc.) / agent 工作状态
+        - Festival / 节日装饰
+        - Not sure / 还不确定
+    validations:
+      required: true
+
+  - type: input
+    id: scene
+    attributes:
+      label: Weather or trigger / 适合的天气或触发时机
+      description: e.g. Any sky, rainy, snow, night, 6 pm, when an agent waits... / 例如：任意天气、雨天、雪天、夜晚、整分钟翻页、agent 等确认时……
+      placeholder: Any sky / Rain / Snow / Night...
+    validations:
+      required: true
+
+  - type: textarea
+    id: beats
+    attributes:
+      label: What happens? / 分几步怎么演？
+      description: Describe the beginning, the surprise/punchline, and the ending in a few short lines. / 用几句话描述开头、亮点或反转，以及收尾。
+      placeholder: |
+        1. Clawd notices its shadow on the clock.
+        2. Tries to step on it twice, misses both times.
+        3. Whistles and pretends nothing happened.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Want to build it? / 是否打算自己实现？
+      options:
+        - label: Just sharing the idea / 只分享点子
+        - label: I'd like to submit a PR (by hand or with a coding agent) / 我想自己或让 coding agent 提个 PR

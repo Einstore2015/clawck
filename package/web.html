@@ -68,7 +68,7 @@ label.row input[type=text],label.row input[type=number],label.row select{width:1
 <div class="preview" id="city-preview" role="region" aria-label="City search preview" aria-live="polite" hidden></div>
 <label class="row"><span data-t="birthday">Birthday</span><input type="text" id="birthday" maxlength="12" placeholder="e.g. 5-20" autocomplete="off" aria-describedby="birthday-hint"></label>
 <p class="hint" id="birthday-hint" data-t="birthdayHint"></p>
-<label class="row"><span data-t="led">Blink LED when Claude waits</span><input type="checkbox" id="led"></label>
+<label class="row"><span data-t="led">Blink LED when an agent waits</span><input type="checkbox" id="led"></label>
 <button class="main" style="width:100%" data-t="save">Save settings</button>
 </form>
 </main>
@@ -92,7 +92,7 @@ const I18N={
     previewLabel:"City search preview",
     birthday:"Birthday",bdayPh:"e.g. 5-20",
     birthdayHint:"Month-day, no year needed. Cake and balloons appear 6 days before; leave blank to disable.",
-    led:"Blink LED when Claude waits",save:"Save settings",
+    led:"Blink LED when an agent waits",save:"Save settings",
     saved:"Saved",saveErr:"Failed to save. Please try again.",offline:"Device did not respond",
     bdayBad:"Use month-day format, e.g. 5-20",
     wx:{clear:"Clear",partly:"Partly cloudy",cloudy:"Cloudy",fog:"Fog",drizzle:"Drizzle",rain:"Rain",storm:"Thunderstorm",snow:"Snow"},
@@ -124,7 +124,7 @@ const I18N={
     previewLabel:"城市搜索预览",
     birthday:"生日",bdayPh:"如：5-20",
     birthdayHint:"月-日，不用填年份。生日前六天开始摆蛋糕和气球；留空就不过生日。",
-    led:"Claude 等我确认时闪灯",save:"保存设置",
+    led:"agent 等我确认时闪灯",save:"保存设置",
     saved:"已保存",saveErr:"没保存成功，请再试一次",offline:"设备没有响应",
     bdayBad:"生日写成 月-日，比如 5-20",
     wx:{clear:"晴",partly:"多云",cloudy:"阴",fog:"雾",drizzle:"小雨",rain:"雨",storm:"雷雨",snow:"雪"},

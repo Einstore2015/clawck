@@ -20,10 +20,10 @@ local boot = millis()
 local running, frame, tilt = true, nil, 0
 local stats = { frames = 0, ms = 0, fps = 0, draw = 0, err = "" }
 local override                      -- preview hook: {hour=, kind=, mood=, festival=, day=, moon=} for a few seconds
-local mood, kind = "idle", "partly" -- what Claude is up to, and the weather
+local mood, kind = "idle", "partly" -- what the agent is up to, and the weather
 local function T() return (millis() - boot) / 1000 end
 
----------------------------------------------------------------- LED: amber pulse while Claude waits
+---------------------------------------------------------------- LED: amber pulse while an agent waits
 local led_saved, led_on
 local function led(want, t)
   if not (sys.setled and sys.getled) then return end

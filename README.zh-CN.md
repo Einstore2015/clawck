@@ -95,8 +95,6 @@
 
 3. 在浏览器打开 `http://<设备 IP>/clawd-cubic`，即可设置城市、生日、提示灯和语言（默认英文，可切换中文），也能查看未来三天天气、待办和当前会话。
 
-在设备上，按 **上 / 下** 摸摸 Clawd，按 **HOME** 退出。
-
 ## 接入你的 coding agent
 
 不接任何 agent，Clawck 本身就是一个完整的桌面小玩具时钟；需要联动时，局域网内任意 agent 或脚本发一条 HTTP 请求就能驱动它：
@@ -162,5 +160,6 @@ tools/tour.sh                      # 在设备上轮播主要状态和天气
 
 Clawck 是非官方同人作品，与 [Anthropic](https://www.anthropic.com/) 无隶属关系，也未获其赞助或背书。Clawd 原始角色形象的版权及 Claude、Claude Code 商标权归 Anthropic 所有。本项目不授予使用该形象或商标的权利。
 
+- 本仓库中的原创代码采用 [MIT 协议](LICENSE)开源。
 - 字体采用 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font)（[SIL OFL 1.1](package/font/OFL.txt)）。
 - 风花叶的 [Clawd 400](https://github.com/khiqwq/clawd-400)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）为部分动作提供了参考和灵感。

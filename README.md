@@ -95,8 +95,6 @@ Clawck runs on HoloCubic devices using the Lua app runtime from [holocubic-apps]
 
 3. Open `http://<device IP>/clawd-cubic` in your browser to set your city, birthday, notification light, and language (English or Chinese), or check your 3-day forecast, to-dos, and active sessions.
 
-On the device, press **Up** or **Down** to pet Clawd and **HOME** to exit.
-
 ## Connect your coding agents
 
 Clawck works great on its own as a desk clock. Whenever you want it to mirror your coding agents, any tool or script on your local network can push live status over HTTP:
@@ -162,5 +160,6 @@ tools/tour.sh                      # Cycle through states and weather on the dev
 
 Clawck is an unofficial fan project independent of [Anthropic](https://www.anthropic.com/). Anthropic does not sponsor or endorse it. Anthropic owns the copyright in the original Clawd character design and the Claude and Claude Code trademarks. This project grants no rights to that design or those marks.
 
+- Original code in this repository is licensed under the [MIT License](LICENSE).
 - [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) ([SIL OFL 1.1](package/font/OFL.txt)).
 - [Clawd 400](https://github.com/khiqwq/clawd-400) by 风花叶 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) provided reference and inspiration for some of Clawd’s actions.
