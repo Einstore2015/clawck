@@ -12,6 +12,7 @@ cd "$(dirname "$0")"; ./build.sh; export OUT="${OUT:-shots}" PRE="${PRE-skit_}" 
 ../tools/check_names.py
 film() {
   IFS=: read -r s k secs from n <<<"$1"; d=$(mktemp -d)
+  [ "$k" = lost ] && [ -z "${CITY+x}" ] && export CITY=   # show Mushroom Kingdom instead of the sim's default city
   if SKIT=$s KIND=$k SECS=$secs ./host sim.lua ../package "$d" skits.lua 2>"$d/err"; then
     in=(-f rawvideo -pix_fmt rgb565le -s 320x240 -framerate 20 ${from:+-ss "$from"} -i "$d/film.rgb565")
     ffmpeg -loglevel error -y "${in[@]}" -vf "${HALF:+format=rgb24,format=gbrp,scale=iw/2:ih/2:flags=neighbor,}split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" "$OUT/$PRE$n.gif"
