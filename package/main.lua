@@ -74,18 +74,29 @@ local function draw()
 end
 
 local timer = tmr.create()
+local PAD, PAD_EXIT = "ble-main", 0x1000 | 0x8000     -- Bluetooth gamepad SELECT or HOME
+local pad_bound, pad_poll, pad_last
 local function stop()
   if not running then return end
   running = false
   timer:unregister()
   key.off(); app.on("imu", nil)
+  if pad_bound and controller and controller.on then pcall(controller.on, PAD, nil) end
+  pad_bound, pad_poll = false, nil
   weather.stop()
   led(false, 0)
   if frame then frame.stop() end
 end
+local function leave() stop(); pcall(app.exit) end
 local spent, since = 0, millis()
 timer:alarm(50, tmr.ALARM_AUTO, function()
   if app.exiting() then stop(); return end
+  if pad_poll then
+    local ok, st = pcall(pad_poll, PAD)
+    local mask = ok and type(st) == "table" and st.connected ~= false and type(st.buttons) == "number" and (math.floor(st.buttons) & PAD_EXIT) or 0
+    if pad_last and (mask & ~pad_last) ~= 0 then leave(); return end
+    pad_last = mask
+  end
   local a = millis()
   local ok, err = pcall(draw)
   if not ok and stats.err ~= err then stats.err = tostring(err); print("draw", err) end
@@ -101,10 +112,17 @@ end)
 
 ---------------------------------------------------------------- input
 key.on(function(code, ev)
-  if ev ~= key.SHORT then return end
-  if code == key.HOME then stop(); app.exit()
-  elseif code == key.UP or code == key.DOWN then look.pet(T()) end
+  if code == key.HOME and (ev == key.SHORT or (key.LONG_START and ev == key.LONG_START)) then leave()
+  elseif ev == key.SHORT and (code == key.UP or code == key.DOWN) then look.pet(T()) end
 end)
+if controller and controller.on then
+  local ok, val, err = pcall(controller.on, PAD, function(_, st)
+    if type(st) == "table" and st.connected ~= false
+      and type(st.pressed) == "number" and (st.pressed & PAD_EXIT) ~= 0 then leave() end
+  end)
+  pad_bound = ok and val ~= false and not err
+end
+pad_poll = not pad_bound and controller and controller.state
 app.on("imu", function(_, roll) if type(roll) == "number" then tilt = tilt * 0.7 + math.max(-4, math.min(4, roll / 8)) * 0.3 end end)
 
 ---------------------------------------------------------------- web

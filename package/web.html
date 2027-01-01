@@ -73,7 +73,7 @@ label.row input[type=text],label.row input[type=number],label.row select{width:1
 </form>
 </main>
 <script>
-const $=i=>document.getElementById(i),api="/clawd-cubic/api/";
+const $=i=>document.getElementById(i),api=location.pathname.replace(/\/?$/,"/")+"api/";
 const I18N={
   en:{
     htmlLang:"en",title:"Clawck",switchBtn:"中文",switchLabel:"Switch to Chinese",

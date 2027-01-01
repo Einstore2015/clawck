@@ -21,7 +21,7 @@ flat = read("flat.lua")
 known["K"] = set(re.findall(r"(\w+) = ", flat.split("local K = {")[1].split("\n  }")[0])) | set(re.findall(r"\bK\.(\w+)(?= =|, K|\()", flat)) | {"props"}
 MATH = set("abs ceil cos exp floor huge max min pi sin sqrt".split())
 LUA = set("assert collectgarbage dofile error ipairs loadfile math next pairs pcall print select setmetatable string table tonumber tostring type".split())
-FIRMWARE = set("app file http httpd key millis sjson sys time tmr viper wifi LV_IMG_CF_TRUE_COLOR".split())      # and lv_...
+FIRMWARE = set("app controller file http httpd key millis sjson sys time tmr viper wifi LV_IMG_CF_TRUE_COLOR".split())      # and lv_...
 
 files, wrong = sorted(package.glob("*.lua")), []
 say = lambda path, line, text: wrong.append((path.name, int(line), text))
