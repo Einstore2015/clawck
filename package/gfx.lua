@@ -42,6 +42,41 @@ end
 function G.load_fonts(dir)
   G.f12 = load_font(dir .. "/font/f12.bin")
 end
+
+-- Heavy digits for the date and the temperature, cut like the big ones of the clock, with strokes of two cells. They are 11 rows tall and begin
+-- in the first one: f12 has its digits in rows 2 to 10, so draw these 2 pixels higher than f12 and both stand on the same line.
+-- Keep them in the order of their code points, lookup() relies on it.
+local HEAVY = {
+  { "-", "00000 00000 00000 00000 11111 11111" },
+  { "/", "00011 00011 00011 00110 00110 00110 00110 01100 01100 11000 11000" },
+  { "0", "0111110 1111111 1100011 1100011 1100011 1100011 1100011 1100011 1100011 1111111 0111110" },
+  { "1", "001100 011100 111100 001100 001100 001100 001100 001100 001100 111111 111111" },
+  { "2", "1111110 1111111 0000011 0000011 0111111 1111110 1100000 1100000 1100000 1111111 1111111" },
+  { "3", "1111110 1111111 0000011 0000011 0011110 0011110 0000011 0000011 0000011 1111111 1111110" },
+  { "4", "1100011 1100011 1100011 1100011 1111111 0111111 0000011 0000011 0000011 0000011 0000011" },
+  { "5", "1111111 1111111 1100000 1100000 1111110 1111111 0000011 0000011 0000011 1111111 1111110" },
+  { "6", "0111111 1111111 1100000 1100000 1111110 1111111 1100011 1100011 1100011 1111111 0111110" },
+  { "7", "1111111 1111111 0000011 0000011 0000111 0001110 0001100 0001100 0001100 0001100 0001100" },
+  { "8", "0111110 1111111 1100011 1100011 0111110 0111110 1100011 1100011 1100011 1111111 0111110" },
+  { "9", "0111110 1111111 1100011 1100011 1111111 0111111 0000011 0000011 0000011 1111111 1111110" },
+  { "°", "01110 11011 11011 01110" },
+}
+do
+  local GAP, ROWS = 2, 12                                  -- cells between two characters; rows of a glyph, the same as in f12
+  local buf, cps, advs = viper.buf(#HEAVY * ROWS * 2), {}, {}
+  for i, glyph in ipairs(HEAVY) do
+    local cp, row, width = u8.at(glyph[1], 1), 0, 0
+    for bits in glyph[2]:gmatch("%d+") do
+      width = #bits
+      buf:set16((i - 1) * ROWS + row, tonumber(bits, 2) << 16 - width)      -- the first cell is the highest bit
+      row = row + 1
+    end
+    for blank = row, ROWS - 1 do buf:set16((i - 1) * ROWS + blank, 0) end
+    cps[i], advs[i] = string.char(cp & 255, cp >> 8), string.char(width + GAP)
+  end
+  G.heavy = { buf = buf, idx = {}, adv = {}, n = #HEAVY, cps = table.concat(cps), advs = table.concat(advs), gap = GAP }
+end
+
 -- Text is redrawn every frame, so keep decoded codepoints; bad bytes become '?'.
 local decoded, held = {}, 0
 local function codes(s)
@@ -58,8 +93,10 @@ local function codes(s)
   decoded[s] = d
   return d
 end
-function G.width(s)
-  local f, w = G.f12, 0
+-- In pixels of the font, which are two of the screen. f: f12 unless you say G.heavy.
+function G.width(s, f)
+  f = f or G.f12
+  local w = -(f.gap or 0)                                  -- none after the last character
   for _, cp in ipairs(codes(s)) do w = w + f.adv[lookup(f, cp)] end
   return w
 end
@@ -85,9 +122,9 @@ function G.open()
   canvas = lv_canvas_create(root, 320, 240, LV_IMG_CF_TRUE_COLOR)
 end
 -- Glyph index and advance per character, for hires.lua to draw.
-function G.glyphs(s)
+function G.glyphs(s, f)
   local d = {}
-  for i, cp in ipairs(codes(s)) do local g = lookup(G.f12, cp); d[i] = { g, G.f12.adv[g] } end
+  for i, cp in ipairs(codes(s)) do local g = lookup(f, cp); d[i] = { g, f.adv[g] } end
   return d
 end
 function G.present_with(fill)

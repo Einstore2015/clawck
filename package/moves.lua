@@ -42,7 +42,7 @@ return function(K)
     { name = "sit", skies = { clear = 1, partly = 1, cloudy = 1, fog = 1, night = 1, rain = 1, drizzle = 1, snow = 1 }, busy = { feet = true },
       pose = function(P, a)                                              -- on the edge, legs dangling
         local c = a % 10
-        P.duck, P.sit, P.al, P.ar = 16, a, P.al or 14, P.ar or 14
+        P.duck, P.sit, P.al, P.ar = 16, a, P.al or kit.LAP, P.ar or kit.LAP
         if c > 6 and c < 8.6 then P.lx, P.ly = 0, 5; if c > 6.6 and P.eye ~= "x" then P.eye = "happy" end end
       end },
     --- @action flop
@@ -54,7 +54,7 @@ return function(K)
         local c = a % 9
         P.duck, P.sq = 16, 24 - (P.sq or 0) - arc(c, 6, 7.6) * 8
         P.lx2, P.rx2, P.al, P.ar = 6, 6, K.colon() and 8 or 14, P.ar or 14
-        P.lx, P.ly = c < 3 and -8 or c < 6 and 0 or 4, -2
+        P.lx, P.ly = c < 3 and -8 or c < 6 and 0 or 4, kit.CHIN_UP
         P.eye = c > 6 and c < 8.4 and "shut" or c % 2.7 > 2.5 and "blink" or "half"
       end,
       front = function(a, B)
@@ -150,7 +150,7 @@ return function(K)
       pose = function(P, a)                                              -- has the best seat in the house, and gives every bolt a score
         local c, n = K.strike(), score()
         fresh(P)
-        P.duck, P.sit, P.al, P.ar, P.lx, P.ly = 16, a, 14, 14, -6, -5
+        P.duck, P.sit, P.al, P.ar, P.lx, P.ly = 16, a, kit.LAP, kit.LAP, -6, -5
         P.eye = c < 0.5 and "wide" or c < 1.2 and "half" or blink(a); P.up = 8 * arc(c, 0, 0.3)
         if c > 0.5 and c < 1.2 then P.lx, P.ly, P.lean = 4, -6, 6        -- let me think
         elseif c >= 1.2 and c < 4.1 then
@@ -242,7 +242,7 @@ return function(K)
       pose = function(P, a)                                              -- in front of a fan. It turns away, and he goes after it
         local q = away(a)
         fresh(P)
-        P.cool, P.duck, P.sit, P.al, P.ar = true, 16, a, 14, 14
+        P.cool, P.duck, P.sit, P.al, P.ar = true, 16, a, kit.LAP, kit.LAP
         P.lean = -4 - 18 * q; P.lx, P.ly = -5 - 3 * q, 0
         P.eye = q > 0.4 and "half" or a % 9 < 4 and a % 9 > 0.4 and "happy" or blink(a)
         P.mouth = q > 0.4 and "flat" or a % 9 > 1.4 and a % 9 < 3.6 and "o" or nil      -- aaaah

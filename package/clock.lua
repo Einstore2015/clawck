@@ -1,6 +1,6 @@
 -- The digits of the clock. They are the stage as well: he stands on their upper edge.
 -- Takes R (draws one rectangle), ev (rounds to the grid of 2 pixels), kit, the palette, and DIGITS, their pictures. Returns
---   TOP, BOT: their upper and lower edge. DX: where each of the four begins
+--   TOP, BOT: their upper and lower edge. DX: where each of the four begins, WIDTH: how wide each is
 --   draw(now, t, sink, snow, dip, dots, gold): draws them, once a frame
 --     now: hour and min; t: seconds since the app started
 --     sink: 0..1, how far the clock has gone down to make way for an alert; snow: there is snow on them
@@ -11,10 +11,9 @@
 --   shown(i): what digit i shows, 0 to 9. colon_on(t): is the colon lit?
 return function(R, ev, kit, palette, DIGITS)
   local min, max, clamp, C = math.min, math.max, kit.clamp, palette.C
-  local M = { TOP = 132, BOT = 200, DX = { 54, 104, 174, 224 } }
-  local TOP, BOT, DX = M.TOP, M.BOT, M.DX
+  local M = { TOP = 132, BOT = 200, DX = { 54, 104, 174, 224 }, WIDTH = 40 }      -- 40 is 10 cells
+  local TOP, BOT, DX, WIDTH = M.TOP, M.BOT, M.DX, M.WIDTH
   local CELL = 4                                           -- pixels
-  local WIDTH = 40                                         -- of a digit: 10 cells
   local COLON_X, DOT = 152, 12
   local COLON = { { COLON_X, TOP + 16 }, { COLON_X, TOP + 44, true } }      -- the lower dot is a darker tone, like the lower part of the digits
 

@@ -33,8 +33,12 @@ function M.yawning(P, a, s)                                                     
   local q = M.span(a, s, s + 0.7, s + 1.8, s + 2.3); P.sq, P.lean, P.al, P.ar = lerp(P.sq or 0, -10, q), lerp(P.lean or 0, -8, q), lerp(P.al or 0, -4, q), lerp(P.ar or 0, -4, q)
   if a > s and a < s + 2.2 then P.eye = "shut" end
 end
+-- How far his hands hang while he sits or sleeps, for al and ar. Any lower and they are level with the bottom of his body: from afar he looks like a hat.
+M.LAP = 8
+-- Where his eyes are while he lies on his belly, for ly. Any lower and they touch the ground, or his sunglasses hide his chin.
+M.CHIN_UP = -8
 function M.dozy(t, x)                                                                                        -- sits there half asleep, legs dangling, by the common time t
-  return { x = x, duck = 16, sit = t * 0.3, sq = sin(t * 1.4) > 0 and 4 or 0, al = 14, ar = 14, eye = t % 4.3 > 4 and "blink" or "half", ly = 3, lean = sin(t * 0.8) * 5 }
+  return { x = x, duck = 16, sit = t * 0.3, sq = sin(t * 1.4) > 0 and 4 or 0, al = M.LAP, ar = M.LAP, eye = t % 4.3 > 4 and "blink" or "half", ly = 3, lean = sin(t * 0.8) * 5 }
 end
 function M.breathe(a) return sin(a * 2.6) > 0.2 and 2 or 0 end
 

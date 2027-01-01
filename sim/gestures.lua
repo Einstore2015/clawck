@@ -45,7 +45,7 @@ for _, m in ipairs(SIM.acts("moves").rest) do
         local want = has(outfit, g.name) and has(POSE[m.name], g.name)
         if sec() > 40 then till(3) end
         eq(show(kind, g.name).ok, true, g.name)
-        -- Up to a minute: a long one such as polish has to fit in between two strolls, 18 seconds apart, and before the minute turns
+        -- Up to a minute: a long one such as polish has to wait until he is back from his stroll, and be over before the minute turns
         local got; for _ = 1, want and 1200 or 4 do run(50); local d = doing(); if d == g.name then got = d; break end end
         eq(got, want and g.name or nil, g.name .. " / " .. m.name .. " / " .. kind)
         if got then eq(st().doing.rest, m.name, "the pose stays") end

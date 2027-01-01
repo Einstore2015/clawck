@@ -29,7 +29,7 @@ for i = 1, 4 * 3600 * 2 do
       if last and not cut then assert(t - last > 59000, "two in a row after " .. (t - last) // 1000 .. " s") end
       runs, since = runs + 1, t; gestures(g)
     end
-    if kind == "clear" and rest == "stand" then local c = t / 1000 % 18; assert(not (c > 7.5 and c < 9.6 or c > 15.1 and c < 17.2), g .. " on a stroll") end
+    if kind == "clear" and rest == "stand" then local c = t / 1000 % 110; assert(not (c > 9.5 and c < 12.4 or c > 16.9 and c < 19.8), g .. " on a stroll") end      -- OUT and BACK in weather_scenes.lua
     last = t
   elseif was then cut = s.skit ~= nil; assert(t - since <= (DUR[was] + 0.6) * 1000, was .. " goes on for too long") end
   was = g

@@ -39,7 +39,7 @@ return function(K)
   --- @film partly
   new("glance", 3, QUIET, { "face" }, {                                  -- a look at you, head to one side
     pose = function(P, a, v)
-      P.lx, P.ly = 0, flat(P) and -2 or 0; if upright(P) then to(P, "lean", v.side * 16, span(a, 0.2, 0.45, 2.4, 2.8)) end
+      P.lx, P.ly = 0, flat(P) and kit.CHIN_UP or 0; if upright(P) then to(P, "lean", v.side * 16, span(a, 0.2, 0.45, 2.4, 2.8)) end
       add(P, "sq", 4 * arc(a, 0.05, 0.4))
       P.eye = (a > 0.8 and a < 0.92 or a > 1.1 and a < 1.22) and "blink" or a > 1.5 and a < 2.5 and "happy" or "open"
     end })
@@ -226,7 +226,7 @@ return function(K)
   new("wink", 2.4, QUIET, { "face" }, {                                  -- at you, with a little star
     pose = function(P, a, v)
       if a > 2.2 then return end
-      P.lx, P.ly, P.eye = 0, flat(P) and -2 or 0, "open"
+      P.lx, P.ly, P.eye = 0, flat(P) and kit.CHIN_UP or 0, "open"
       if a > 0.6 and a < 1.5 then P.eye = v.side < 0 and { "happy", "open" } or { "open", "happy" } end
       if upright(P) then to(P, "lean", v.side * 9, span(a, 0.3, 0.6, 1.6, 2)); if a > 0.6 and a < 1.8 and tall(P) then P.mouth = "smile" end end
     end,
@@ -351,7 +351,7 @@ return function(K)
     pose = function(P, a)
       if a < 0.2 or a > 3.3 then return end
       P.al = a < 0.45 and -4 or a < 1.7 and 8 + press(a) or a < 2.6 and -14 or 8      -- 8: the hand just touches the dot
-      P.lx, P.ly = a < 2.8 and (P.sip ~= nil and -4 or -8) or 0, a > 1.7 and a < 2.3 and -6 or -2
+      P.lx, P.ly = a < 2.8 and (P.sip ~= nil and -4 or -8) or 0, a > 1.7 and a < 2.3 and -6 or kit.CHIN_UP      -- wide eyes need the room above them
       P.eye = a < 1.6 and "open" or a < 2.2 and (P.sip == nil and "wide" or "open") or a < 3.1      -- wide eyes show above his sunglasses
         and "happy" or "open"
       if a > 1.7 and a < 1.95 then add(P, "up", 6 * arc(a, 1.7, 1.95)) end

@@ -80,14 +80,15 @@ int32_t f(uint8_t *d, int32_t x, int32_t y, int32_t w, int32_t h, int32_t cell, 
   return 0;
 }]=])
   local function rect(x, y, w, h, c) c_rect(fb, floor(x), floor(y), floor(w), floor(h), c) end
-  local function text_clip(s, x, y, x0, x1, c)
+  local function text_clip(s, x, y, x0, x1, c, font)       -- font: f12 unless you say G.heavy
+    font = font or G.f12
     x, y, x0, x1 = floor(x), floor(y), floor(x0), floor(x1)
     if x0 < 0 then x0 = 0 elseif x0 > 320 then x0 = 320 end
     if x1 < 0 then x1 = 0 elseif x1 > 320 then x1 = 320 end
     if x0 >= x1 then return end
     local clip = x0 | (x1 << 10)
-    for _, g in ipairs(G.glyphs(s)) do
-      if x + 24 > x0 and x < x1 then c_glyph2(fb, G.f12.buf, g[1], x, y, clip, c) end
+    for _, g in ipairs(G.glyphs(s, font)) do
+      if x + 24 > x0 and x < x1 then c_glyph2(fb, font.buf, g[1], x, y, clip, c) end
       x = x + g[2] * 2
     end
   end

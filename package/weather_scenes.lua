@@ -39,6 +39,12 @@ return function(K)
     end
   end
   local WX = {}
+
+  -- His round under a clear sky, in seconds. It begins with a sip and a stroll to the left end of the clock, then nothing much happens for a long while.
+  -- The left end is in front of the sun, so he does not stay. 110 seconds and not two minutes, or he would be on his way at every other hop.
+  local ROUND, SIPS, SIP = 110, { 4, 46, 78 }, 1.5         -- when he drinks, and for how long
+  local OUT, BACK, WALK = 9, 16.4, 3.4                     -- he leaves, he turns back, and how long he walks each way
+  local FAR = 102                                          -- where all four feet are on the hour, as they are on the minutes at HOME
   --- @section scenes
   --- @action clear
   --- @en Strolls and sips a drink. | Clear
@@ -46,16 +52,21 @@ return function(K)
   --- @film clear:18
   WX.clear = {
     back = function(t)
-      local f = floor(t * 2) % 2
       art(SUN, 42, 24, 6, GOLD)
-      for _, q in ipairs(f == 1 and { { 64, 14, 4, 6 }, { 64, 76, 4, 6 }, { 30, 46, 8, 4 }, { 94, 46, 8, 4 } } or { { 34, 18, 6, 6 }, { 92, 18, 6, 6 }, { 34, 72, 6, 6 }, { 92, 72, 6, 6 } }) do R(q[1], q[2], q[3], q[4], AMBER) end
+      -- Eight rays: the straight ones and the slanting ones grow in turn, 2 pixels at a time, once in seven seconds
+      local long = ev(8 + 2.4 * sin(t * 0.9))              -- 6 to 10
+      R(64, 20 - long, 4, long, AMBER); R(64, 76, 4, long, AMBER); R(38 - long, 46, long, 4, AMBER); R(94, 46, long, 4, AMBER)
+      for k = 0, long < 10 and 1 or 0 do                   -- in steps, there are no slanting lines
+        local a, b = 36 - k * 4, 92 + k * 4
+        R(a, a - 18, 4, 4, AMBER); R(b, a - 18, 4, 4, AMBER); R(a, b - 18, 4, 4, AMBER); R(b, b - 18, 4, 4, AMBER)
+      end
     end,
     pose = function(t)
-      local c = t % 18
-      local P = { x = HOME, eye = blink(t), sq = sin(t * 2.6) > 0.2 and 2 or 0 }
-      if c > 7 and c < 9.6 then P.x = lerp(HOME, 102, (c - 7) / 2.6); P.walk = t elseif c >= 9.6 and c < 14.6 then P.x = 102
-      elseif c >= 14.6 and c < 17.2 then P.x = lerp(102, HOME, (c - 14.6) / 2.6); P.walk = t end
-      P.sip = not P.walk and c % 4.6 > 2.6 and c % 4.6 < 3.9
+      local c = t % ROUND
+      local away = clamp((c - OUT) / WALK, 0, 1) - clamp((c - BACK) / WALK, 0, 1)      -- 0 at HOME, 1 at the far end
+      local P = { x = lerp(HOME, FAR, away), eye = blink(t), sq = sin(t * 2.6) > 0.2 and 2 or 0, sip = false }
+      if away > 0 and away < 1 then P.walk = t * 0.75 end      -- short steps, he is in no hurry
+      for _, at in ipairs(SIPS) do if c >= at and c < at + SIP then P.sip = true end end
       P.ar = P.sip and -6 or 8
       return P
     end,
@@ -69,7 +80,7 @@ return function(K)
         local k = P.askew or 0
         if k == 0 then R(x + 24, y - 2, 72, 4, 0) else R(x + 24, y - 2 + k, 36, 4, 0); R(x + 60, y - 2 - k, 36, 4, 0) end
         R(x + 24, y - 2 + k, 28, 20, 0); R(x + 68, y - 2 - k, 28, 20, 0)
-        local g = t % 4 * 60
+        local g = t % 9 * 60                               -- a gleam runs over the glasses
         if g < 20 then R(x + 28 + g, y + 4, 4, 4, WHITE); R(x + 74 + g, y + 4, 4, 4, WHITE) end
         R(x + 28, y + 2 + k, 4, 2, SOFT); R(x + 72, y + 2 - k, 4, 2, SOFT)
       end
@@ -266,7 +277,7 @@ return function(K)
   --- @zh 戴着睡帽睡觉。 | 夜里没有事时
   --- @film night
   local SLEEP = {
-    pose = function(t) return { x = HOME, duck = 16, sq = sin(t * 1.4) > 0 and 4 or 0, al = 14, ar = 14, eye = "shut" } end,
+    pose = function(t) return { x = HOME, duck = 16, sq = sin(t * 1.4) > 0 and 4 or 0, al = kit.LAP, ar = kit.LAP, eye = "shut" } end,
     front = function(t, B)
       local y, f = B.top, sin(t * 1.4) > 0 and 2 or 0
       nightcap(B.L, y, f)

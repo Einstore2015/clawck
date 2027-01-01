@@ -209,7 +209,7 @@ return function(K, props)
         local P = { x = HOME, eye = "half", sq = breathe(a * 0.7) }
         if a < OUT then yawning(P, a, 0.8); if a < 0.4 then P.eye = "open" end
         elseif a < 6 then props.cap_on(P, a - OUT); if a >= CAP then P.eye, P.mouth = "happy", a > 5.4 and "smile" or nil end
-        else local q = sm(a, 6.1, 6.6); P = dozy(t); P.duck, P.al, P.ar, P.up = 16 * q, 14 * q, 14 * q, 14 * arc(a, 6.05, 6.65); P.lean = P.lean * sm(a, 6.4, 7.4); if q < 1 then P.sit = nil end end
+        else local q = sm(a, 6.1, 6.6); P = dozy(t); P.duck, P.al, P.ar, P.up = 16 * q, kit.LAP * q, kit.LAP * q, 14 * arc(a, 6.05, 6.65); P.lean = P.lean * sm(a, 6.4, 7.4); if q < 1 then P.sit = nil end end
         return P
       end,
       front = function(a, B, P, t)
@@ -251,7 +251,7 @@ return function(K, props)
         pose = function(a, t)
           local P, w = dozy(t), span(a, 1.7, 1.9, 3.1, 3.3)
           P.lean = P.lean * (1 - span(a, 0, 0.6, 4.6, 5.6))
-          if a > 1.4 and a < 3.1 then P.eye, P.mouth = "none", "o"; P.al, P.ar = lerp(14, -4 + floor(a * 7) % 2 * 10, w), lerp(14, -4 + floor(a * 7 + 1) % 2 * 10, w); P.dx = floor(a * 7) % 2 * 2
+          if a > 1.4 and a < 3.1 then P.eye, P.mouth = "none", "o"; P.al, P.ar = lerp(kit.LAP, -4 + floor(a * 7) % 2 * 10, w), lerp(kit.LAP, -4 + floor(a * 7 + 1) % 2 * 10, w); P.dx = floor(a * 7) % 2 * 2
           elseif a >= 3.1 and a < 3.6 then P.al, P.ar, P.eye, P.sq = -26, -26, "wide", 8 * arc(a, 3.1, 3.4)
           elseif a >= 3.6 and a < 4.6 then P.eye, P.mouth = a > 3.9 and a < 4.02 and "blink" or "open", "flat"; P.ly = -6 end
           return P

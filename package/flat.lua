@@ -209,7 +209,7 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     end
     local colours = sky
     if sky ~= "lost" then
-      if night then colours = "night"
+      if night then colours = sky == "night" and "moon" or "night"      -- the moon is only out in a clear sky
       elseif (sky == "clear" or sky == "partly") and (hour < sunrise + GOLDEN or hour > sunset - GOLDEN) then colours = "dusk" end
     end
     palette.light(colours, night)
@@ -594,11 +594,21 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
 
   ------------------------------------------------------------ step 7: the line under the clock
   local LINE_Y, MIDDLE = 208, 160
-  local LINE_L, LINE_R = 26, 294                           -- its edges when it is full
+  local LEFT, RIGHT = dial.DX[1], dial.DX[4] + dial.WIDTH  -- it is as wide as the clock above, one thing in each corner
+  local LINE_L, LINE_R = 26, 294                           -- as far as it may go when that is not enough
+  local GAP = 12                                           -- at least, between two things
   local TINT = { idle = C.SOFT, thinking = C.VIOLET, working = C.CYAN, compact = C.AMBER, background = C.VIOLET, waiting = C.GOLD, done = C.MINT, error = C.RED, cancelled = C.SOFT }
-  -- G.width counts the pixels of the font, which are two of the screen: so half a width is G.width itself. hi.text wants the middle.
-  local function text_from(s, x, c) hi.text(s, x + G.width(s), LINE_Y, c) end
-  local function text_up_to(s, x, c) hi.text(s, x - G.width(s), LINE_Y, c) end
+  -- Both draw from x on, or up to x if you say so, and return how wide it is. f12 leaves 2 pixels free after each letter: they may stick out on the right.
+  local function thin(s, x, c, up_to)
+    local w = G.width(s) * 2
+    hi.text_clip(s, up_to and x + 2 - w or x, LINE_Y, 0, 320, c)
+    return w
+  end
+  local function heavy(s, x, c, up_to)
+    local w = G.width(s, G.heavy) * 2
+    hi.text_clip(s, up_to and x - w or x, LINE_Y - 2, 0, 320, c, G.heavy)
+    return w
+  end
 
   -- A name too long for its box scrolls. It starts from the beginning when it changes, or comes into view, not when it only moves.
   local rolls = setmetatable({}, { __mode = "k" })         -- session -> { name, from: when it started, at: when it was last drawn }
@@ -620,6 +630,58 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
     if x + round < x1 then hi.text_clip(name, x + round, LINE_Y, x0, x1, c) end
   end
 
+  -- While somebody works: what Claude does on the left, in which session on the right
+  local function draw_work(L)
+    local mood, session = F.mood, F.session
+    local label = session and session.state ~= "idle" and claude.describe(session, store.cfg.lang) or L.claude[mood]
+    local name = session and session.name or ""
+    local need = G.width(label) * 2 + GAP + G.width(name) * 2
+    local x0, x1 = LEFT, RIGHT
+    if name ~= "" and need > RIGHT - LEFT then             -- too long for the corners: it grows to both sides
+      x0 = max(LINE_L, ev((LEFT + RIGHT - need) / 2))
+      x1 = min(LINE_R, x0 + need)
+    end
+    local label_w = thin(label, x0, TINT[mood])
+    if need <= LINE_R - LINE_L then thin(name, x1, C.SOFT, true)
+    else marquee(session, name, x0 + label_w + GAP, x1, C.SOFT) end
+  end
+
+  -- While nobody works: the date on the left, the temperature on the right. ranged: how cold and how warm it gets today, in place of the temperature
+  local function draw_date(L, ranged)
+    local quiet, free = palette.quiet(), RIGHT             -- free: up to where there is room for the day of the week
+    if weather.ok and not F.env.lost then
+      if ranged then
+        local today = weather.days[1]
+        free = RIGHT - thin(today.lo .. "~" .. today.hi .. "°", RIGHT, quiet, true)
+      else free = RIGHT - heavy(weather.temp .. "°", RIGHT, C.EDGE, true) end
+    end
+    local month, day = L:date(F.now)
+    local x = LEFT
+    if month then x = x + thin(month, x, C.EDGE) + 6 end
+    x = x + heavy(day, x, C.EDGE) + GAP
+    local wday = L.wday[F.now.wday]
+    if x + G.width(wday) * 2 + GAP <= free then thin(wday, x, quiet) end      -- a long date and a long range: the day of the week steps aside
+  end
+
+  -- A message has the line for itself. It begins below the clock, and further to the left if it is long. tail: what must not be cut off
+  local LONGEST = (LINE_R - LINE_L) // 2                   -- G.width counts pixels of the font, which are two of the screen
+  local function draw_message(s, tail)
+    s = G.fit(s, LONGEST - G.width(tail)) .. tail
+    thin(s, min(LEFT, LINE_R - G.width(s) * 2), C.EDGE)
+  end
+
+  -- They take turns, in seconds. Most of the time it is the date and the temperature; without a message they stay for longer.
+  local CALM, SHARED, RANGE, MESSAGE = 24, 12, 6, 12
+  local function draw_idle(L)
+    local lost, todo = F.env.lost, store.next_todo()
+    local first = (lost or todo) and SHARED or CALM
+    local second = lost and MESSAGE or weather.ok and RANGE or 0
+    local q = F.t % (first + second + (todo and MESSAGE or 0))
+    if q >= first + second then draw_message(todo, "")
+    elseif lost and q >= first then draw_message(store.city(), L.lost_tail)
+    else draw_date(L, q >= first) end
+  end
+
   local function draw_line()
     local mood, session, alert, language = F.mood, F.session, F.alert, store.cfg.lang
     local L = lang.of(language)
@@ -629,29 +691,8 @@ return function(G, claude, weather, store, hi, dir, moon, festivals, lang)
       if mood == "waiting" then words = session and session.state == "waiting" and claude.describe(session, language) or L.claude.waiting
       elseif mood == "done" then words = L.done_alert end
       hi.text(words or L.claude.error, MIDDLE, LINE_Y, alert.c)
-    elseif ACTS[F.act] then                                -- what Claude does, and in which session
-      local label = session and session.state ~= "idle" and claude.describe(session, language) or L.claude[mood]
-      local name = session and session.name or ""
-      local label_w = G.width(label)
-      local half = label_w + (name ~= "" and 6 or 0) + G.width(name)
-      if half * 2 <= LINE_R - LINE_L then
-        text_from(label, MIDDLE - half, TINT[mood])
-        text_up_to(name, MIDDLE + half, C.WHITE)
-      else
-        text_from(label, LINE_L, TINT[mood])
-        marquee(session, name, LINE_L + label_w * 2 + 12, LINE_R, C.WHITE)
-      end
-    else                                                   -- the date, the weather and the next to-do take turns
-      local lines = { L:date(F.now) }
-      if F.env.lost then lines[2] = G.fit(store.city(), L.lost_fit) .. L.lost_tail
-      elseif weather.ok then
-        local today = weather.days[1]
-        lines[2] = L.weather[weather.kind] .. " " .. weather.temp .. "°  " .. today.lo .. "~" .. today.hi .. "°"
-      end
-      local todo = store.next_todo()
-      if todo then lines[#lines + 1] = G.fit(todo, 136) end
-      hi.text(lines[floor(F.t / 6) % #lines + 1], MIDDLE, LINE_Y, C.EDGE)
-    end
+    elseif ACTS[F.act] then draw_work(L)
+    else draw_idle(L) end
     if claude.failed() then art(MARK.error, 280, 14, 2, C.RED) end      -- a small cross in the corner for a session that failed
   end
 

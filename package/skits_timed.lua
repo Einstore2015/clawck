@@ -139,7 +139,7 @@ return function(K, props)
     pose = function(a, t)
       if a < 1.2 then return K.sleep.pose(t) end
       local lie = 1 - sm(a, 2.9, 3.3)
-      local P = { x = HOME, eye = "half", sq = breathe(a * 0.7), duck = 16 * lie, al = 14 * lie, ar = 14 * lie }
+      local P = { x = HOME, eye = "half", sq = breathe(a * 0.7), duck = 16 * lie, al = kit.LAP * lie, ar = kit.LAP * lie }
       if a < 1.9 then P.eye, P.lx = { "open", "shut" }, -4                -- one eye. Not yet
       elseif a < 2.5 then P.eye = "shut"; P.sq = 4
       elseif a < 3.5 then P.eye = a > 3.3 and a < 3.42 and "blink" or "half"

@@ -2,6 +2,7 @@
 -- Takes G (gfx.lua) and kit (kit.lua). Returns
 --   C: the numbers by name, C.GOLD and so on, for everything that draws. 0 is black, which the prism lets through.
 --   light(sky, night): call it on every frame. It gives the digits the colours of that sky, and dims everything at night.
+--   quiet(): the number for words that matter less, such as the day of the week: the lower part of the digits, or their upper part where that is too dark to read.
 --   hot(): are the digits in the colours of a hot day? Gold does not show on them.
 --   MIST, THIN_MIST: add one of them to a number for the same colour behind misty glass, see fog() in flat.lua.
 return function(G, kit)
@@ -50,13 +51,16 @@ return function(G, kit)
 
   -- What the digits look like. One family per kind of weather, so a glance at the clock already tells it.
   -- { upper part, light on the edges, shade }; the lower part is a mix of the first and the last.
+  -- The light has the colour of the sun or the moon: that ties the clock to the sky. Clawd keeps his own colours, and has no light down his sides:
+  -- it makes a box of him and cuts his hands off.
   local family = {
-    clear = { 0xFFFFFF, 0xBFE8FF, 0x3E8FC8 },
-    dusk = { 0xFFD9A0, 0xFFF1D4, 0xC8623C },
-    night = { 0x7480EE, 0xAEB8FF, 0x363C98 },
+    clear = { 0xE4EEF8, 0xFFE9A8, 0x3E8FC8 },              -- not quite white, or the digits outshine him
+    dusk = { 0xFFD9A0, 0xFFECB4, 0xC8623C },
+    moon = { 0x7480EE, 0xFFF0D0, 0x363C98 },               -- a clear night
+    night = { 0x7480EE, 0xAEB8FF, 0x363C98 },              -- any other
     cloudy = { 0xD6E0EE, 0xFFFFFF, 0x66789A },
     rain = { 0x9CCBF5, 0xE0F2FF, 0x3A6C9C },
-    snow = { 0x5E8CF0, 0x8FB2FF, 0x2C4CA0 },
+    snow = { 0x5E8CF0, 0x8FB2FF, 0x2C4CA0 },               -- here it is the white that ties the picture together
     storm = { 0x9C9CF0, 0xD2D2FF, 0x4A4A9C },
     hot = { 0xFFC24A, 0xFFEAA8, 0xD0601E },
     wind = { 0xF0C98A, 0xFFEBC8, 0x9A6430 },
@@ -100,6 +104,11 @@ return function(G, kit)
       mist(number, M.MIST, number == 0 and THICK_ON_BLACK or THICK, bright)
       mist(number, M.THIN_MIST, THIN, bright)
     end
+  end
+  local READABLE = 140                                     -- of 255. Rain is just above it, a storm just below
+  function M.quiet()
+    local r, g, b = split(rgb[C.LOW])
+    return r * 0.3 + g * 0.59 + b * 0.11 >= READABLE and C.LOW or C.DIG      -- how bright each of them looks
   end
   function M.hot() return lit_sky == "hot" end
   return M

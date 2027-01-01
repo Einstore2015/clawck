@@ -14,7 +14,7 @@ read = lambda name: (package / name).read_text(encoding="utf-8")
 kit, props = read("kit.lua").split("function M.props(K)")
 known = {
     "C": set(re.findall(r'\{ "(\w+)", 0', read("palette.lua"))),
-    "kit": set(re.findall(r"^function M\.(\w+)", kit, re.M)) | {"clamp", "lerp", "sm", "props"},
+    "kit": set(re.findall(r"^(?:function )?M\.(\w+)", kit, re.M)) | {"clamp", "lerp", "sm", "props"},
     "props": set(re.findall(r"^  (?:function )?P\.(\w+)", props, re.M)),
 }
 flat = read("flat.lua")

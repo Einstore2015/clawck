@@ -47,7 +47,7 @@ The scene is always there, and actions play on top of it. It sets three things: 
 
 | Scene | When | Digits | Outfit | The weather's own idle action | Other poses |
 | --- | --- | --- | --- | --- | --- |
-| `clear` | Clear | White | Sunglasses, drink | Strolls, sips | Sit, belly down |
+| `clear` | Clear | White | Sunglasses, drink | Sips; now and then a stroll | Sit, belly down |
 | `partly` | Partly cloudy | White | None | Looks around | Sit, belly down, on its back, back to you |
 | `cloudy` | Overcast | Pale grey | None | Looks around, waves | Same |
 | `fog` | Fog | Pale grey | None | Looks around | Same |
@@ -60,6 +60,8 @@ The scene is always there, and actions play on top of it. It sets three things: 
 | `lost` | No forecast | Purple | None | Bumps a question-mark block | None |
 
 - **Colours follow the time.** Clear and partly cloudy skies turn warm gold around sunrise and sunset. At night every scene except `lost` turns indigo and dims.
+- **The light has the colour of the sky.** The yellow of the sun, or the cream of the moon, is also on the upper edges of the digits and in the date and the temperature, so the picture holds together. In snow it is the white that does this. Clawd keeps his own colours under every sky, a light top and a dark bottom and nothing down the sides: with an edge all round he looks like a box, and his hands come off.
+- **The line under the clock is as wide as the clock**, with one thing in each corner: the date and the temperature, or what the agent does and in which session. What matters is in heavy digits in the colour of the light, the rest is thin and quieter. Every half minute the lowest and highest temperature of the day take the right corner for six seconds. Only a to-do, or weather that got lost, has the line for itself for a while.
 - **The moon is the real one**, in eight pictures. The phase comes with the forecast; `moon.lua` works it out from the clock when the forecast has none. At new moon a dark disc stays, so that Clawd has something to watch.
 - **An outfit takes up part of the body**, which limits what Clawd can do: no lying on its back in sunglasses, no lying down under an umbrella.
 - **Festival weeks** go on top of any scene, see [below](#festival-weeks).
@@ -313,7 +315,7 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 ## 6. What makes a good action
 
 - **A small creature that finds things to do on its own.** There is something new to notice when you glance over.
-- **It doesn't distract from work.** Too little movement is better than too much. The bigger the movement, the rarer it should be.
+- **It doesn't distract from work.** Too little movement is better than too much. The bigger the movement, the rarer it should be. That goes for the weather's own idle action as well: it is what you see most of the time, so leave some twenty quiet seconds between two movements.
 - **The time comes first.** The digits stay readable. Stories and random gestures never run across a minute change, because Clawd is standing on the digits that are about to flip. The one exception is bedtime, which is over when 23:00 arrives: by then Clawd is asleep.
 - **Surprise comes from rarity, not quantity.** With 30 gestures and one every 30 seconds, you would see them all within an hour.
 - **Change the body before the props.** In the first 18 stories Clawd faces you and almost always stands, so they look alike whatever it is holding.
@@ -334,7 +336,7 @@ The display sits behind a real prism, so there is a real pane between Clawd and 
 | A random gesture | Random, gesture | `gestures.lua`; for one kind of weather `gestures_weather.lua` (clear, rain, snow) or `gestures_rough.lua` (storm, wind, heat) | `uses` `dur` `pose` `front`; `skies` `poses` if it only goes with some |
 | A story for one sky | Random, story | `weather.<kind>` in `skits_weather.lua` for calm skies, `skits_wet.lua` for rain and snow, `skits_rough.lua` for storm, wind and heat | `dur` `pose` `back` `front` `deep`; `skies` if it suits more than one, `rain` if it changes how much falls |
 | A general story | Random, story | `skits_any.lua` | Same, plus `when` if it needs certain digits |
-| A weather scene | Scene | `WX` in `weather_scenes.lua`; the colours of the digits: `family` in `palette.lua` | `back` `pose` `front` `fall` |
+| A weather scene | Scene | `WX` in `weather_scenes.lua`; the colours of the digits and the light: `family` in `palette.lua` | `back` `pose` `front` `fall` |
 | A timed story | Clock, story | `skits_timed.lua` | As above, plus `at`, which says when |
 | Something about being sleepy | Event, hold | `sleepy.lua` | `own` `pose` `front` `dur`; `on` to carry on from the pose before, `P.cap` to move the cap |
 | A stay | Clock, hold | `stays.lua` | `at` `first` `stay` `parts` `last` `again`, see `director.lua` |
@@ -446,7 +448,7 @@ Stories and gestures also wait for the right moment:
 | `skits.lua` `skits_*.lua` `stays.lua`, the stories | Their own poses, props and timing | When their turn comes |
 | `gestures.lua` `gestures_*.lua`, the random gestures | Their own changes to the pose, small props, and which parts they use | When their turn comes, what the outfit needs |
 | `moves.lua`, everything else between stories | Poses, the hop at the minute, tool scenes | When they come up |
-| `palette.lua`, the colours | Every colour by name, the digits' colours for each sky, the dimming at night, the colours behind mist | Where a colour is used |
+| `palette.lua`, the colours | Every colour by name, the digits' colours and the light for each sky, the dimming at night, the colours behind mist | Where a colour is used |
 | `shapes.lua`, the pictures | Turning text into a picture and drawing it, the shapes of the digits, the signs for waiting, done and failed | Pictures that only one file uses, and how the digits move |
 | `body.lua`, the body | What Clawd looks like in a pose, and where the parts ended up | Which pose, and what Clawd wears |
 | `clock.lua`, the digits | Where they stand, how they turn over, sink, light up and carry snow | When they do |
